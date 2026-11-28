@@ -212,10 +212,10 @@ try:
 
     # the price floor and ceiling have to be exactly the agreed amounts
     import pricing as _p2
-    if abs(_p2.FLOOR - 1.0) > 0.001 or abs(_p2.CEILING - 10.0) > 0.001:
+    if abs(_p2.FLOOR - 1.0) > 0.001 or abs(_p2.CEILING - 5.0) > 0.001:
         problems.append(("-", f"price range moved: "
                              f"{_p2.FLOOR:.2f} to {_p2.CEILING:.2f}"))
-    for _raw, _want in ((-99, 1.0), (0, 1.0), (5.0, 5.0), (99, 10.0)):
+    for _raw, _want in ((-99, 1.0), (0, 1.0), (5.0, 5.0), (99, 5.0)):
         if abs(_p2.clamp(_raw) - _want) > 0.001:
             problems.append(("-", f"clamp({_raw}) is {_p2.clamp(_raw)}, "
                                  f"expected {_want}"))

@@ -85,8 +85,21 @@ def main() -> int:
     try:
         code, final, body = get("https://tbougnar.github.io/Slingshot-Tools/")
         say(code == 200, "the live site answers", f"{code}")
-        say("password-manager" in body or "password" in body.lower(),
-            "the live site mentions the product")
+        # The redesigned store renders product names from apps.json in the
+        # browser, so the raw HTML no longer contains them. Check the catalog
+        # the live page actually fetches instead of a string in a template.
+        try:
+            cat_code, _, cat_body = get(
+                "https://tbougnar.github.io/Slingshot-Tools/apps.json")
+            live_apps = json.loads(cat_body) if cat_code == 200 else []
+            live_titles = [str(a.get("title", "")).lower() for a in live_apps
+                           if isinstance(a, dict) and a.get("tier") == "full"]
+            say(cat_code == 200 and any("password" in t
+                                        for t in live_titles),
+                "the live site mentions the product",
+                f"catalog HTTP {cat_code}, {len(live_titles)} paid app(s)")
+        except Exception as e:  # noqa: BLE001
+            say(False, "the live site mentions the product", str(e)[:60])
         say('id="countdown"' in body, "the live site has the countdown")
         say("groupProducts" in body and "key:k" not in body,
             "the live site runs the fixed homepage script")

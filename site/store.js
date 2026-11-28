@@ -1,16 +1,20 @@
 /* Shared storefront behaviour: cart, previews and safe links.
  *
- * Payment is never taken here. Every product is paid for on its own itch.io
- * page, so the cart is only a list of things the visitor intends to buy; its
- * checkout button opens cart.html, which links to each product's real store
- * page. This also means a new app in apps.json appears in the store without
- * anybody editing these files.
+ * Payment is never taken here. When Payhip is configured the cart opens a
+ * documented multi-product Payhip checkout, where Payhip calculates the
+ * total. Until then (and always as a fallback) each product keeps its own
+ * itch.io link. A new app in apps.json appears in the store without anybody
+ * editing these files.
  */
 (function () {
   "use strict";
 
   var KEY = "slingshot-cart-v1";
   var CATALOG = [];
+  /* Public Payhip configuration. Keys are product keys, never API secrets.
+   * An empty config keeps the old itch.io flow working while products are
+   * still being added to Payhip. */
+  var PAYHIP = {enabled: false, store: "https://payhip.com", products: {}};
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -57,6 +61,54 @@
 
   function productUrl(item) {
     return "product.html?slug=" + encodeURIComponent(slugOf(item));
+  }
+
+  /* Payhip's documented checkout URL accepts several product keys in one
+   * order: /buy?cart_links[]=KEY1&cart_links[]=KEY2. It computes the total.
+   * Only keys from payhip.json may go into that URL, so a bad catalog value
+   * can never turn a checkout link into something else. */
+  function setPayhip(cfg) {
+    var products = {};
+    var raw = (cfg && cfg.products && typeof cfg.products === "object")
+      ? cfg.products : {};
+    Object.keys(raw).forEach(function (slug) {
+      var key = String(raw[slug] || "");
+      if (/^[a-z0-9-]{1,80}$/.test(slug) && /^[A-Za-z0-9]{3,20}$/.test(key)) {
+        products[slug] = key;
+      }
+    });
+    var store = String((cfg && cfg.store) || "https://payhip.com");
+    if (!/^https:\/\/[a-z0-9.-]+\.payhip\.com\/?$/i.test(store)) {
+      store = "https://payhip.com";
+    }
+    PAYHIP = {enabled: cfg && cfg.enabled === true && Object.keys(products).length > 0,
+              store: store.replace(/\/$/, ""), products: products};
+    renderDrawer(CATALOG);
+    document.dispatchEvent(new CustomEvent("slingshot-payhip"));
+  }
+
+  function payhipKey(item) {
+    return PAYHIP.products[slugOf(item)] || "";
+  }
+
+  /* Accepts either product families or slugs, so the drawer, the cart page
+   * and the buy button all build the same URL from the same rules. */
+  function payhipUrl(items) {
+    if (!PAYHIP.enabled || !Array.isArray(items) || !items.length) return "";
+    var keys = [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var key = payhipKey(typeof item === "string" ? {key: item} : item);
+      if (!key || keys.indexOf(key) !== -1) return "";
+      keys.push(key);
+    }
+    return PAYHIP.store + "/buy?" +
+      keys.map(function (k) { return "cart_links[]=" + encodeURIComponent(k); })
+          .join("&");
+  }
+
+  function checkoutUrl(items) {
+    return payhipUrl(items) || "";
   }
 
   /* The itch URL comes from the catalogue, and is validated before it is
@@ -122,6 +174,17 @@
     var ink = light ? "#1b1716" : "#ededed";
     var dim = light ? "#7d7370" : "#9a9a9a";
     var accent = "#c1272d";
+
+    /* shot_app.py saves a real PNG for each app. Prefer it: the inline SVG
+     * stays as the fallback for a new app whose screenshot has not been
+     * rendered yet, so a build can never ship a broken image. */
+    var shots = (a.shots && typeof a.shots === "object") ? a.shots : {};
+    var src = shots[mode || "dark"];
+    if (typeof src === "string" &&
+        /^shots\/[a-z0-9-]+\.(png|jpe?g|webp)$/.test(src)) {
+      return '<img src="' + esc(src) + '" alt="Preview of ' + title +
+        '" loading="lazy">';
+    }
 
     var nav = ["Overview", "Library", "Settings", "Help"];
     var sidebar = nav.map(function (n, i) {
@@ -211,7 +274,17 @@
       }, 0).toFixed(2);
     }
     var go = document.getElementById("cartGo");
-    if (go) go.href = "cart.html";
+    var pay = checkoutUrl(chosen);
+    if (go) {
+      go.href = pay || "cart.html";
+      go.textContent = pay ? "Go to Checkout" : "Review cart";
+    }
+    var note = document.getElementById("cartNote");
+    if (note) {
+      note.textContent = pay
+        ? "Payhip calculates tax and the final total. The itch.io links stay in the cart."
+        : "Payment is taken on each product's own itch.io page. This site never sees your card.";
+    }
   }
 
   function openDrawer() {
@@ -248,7 +321,8 @@
       '<div class="cart-foot"><div class="cart-total-row"><span>Total</span>' +
       '<strong id="cartTotal">$0.00</strong></div>' +
       '<a id="cartGo" class="cart-go" href="cart.html">Review cart</a>' +
-      '<p>Payment is taken on each product&rsquo;s own itch.io page. ' +
+      '<a id="cartReview" class="cart-review" href="cart.html">Review cart &amp; pay options</a>' +
+      '<p id="cartNote">Payment is taken on each product&rsquo;s own itch.io page. ' +
       'This site never sees your card.</p></div></div>';
     document.body.appendChild(d);
   }
@@ -286,12 +360,20 @@
       renderDrawer(CATALOG);
     });
     renderDrawer(CATALOG);
+    /* file:// blocks fetch, and a missing config simply means "still on
+     * itch.io". Nothing here can break the page if Payhip is not set up. */
+    fetch("payhip.json", {cache: "no-store"})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cfg) { if (cfg) setPayhip(cfg); })
+      .catch(function () {});
   }
 
   window.SlingshotStore = {
     esc: esc, onSale: onSale, family: family, slugOf: slugOf,
     titleOf: titleOf, priceOf: priceOf, productUrl: productUrl,
     buyUrl: buyUrl, shot: shot, cart: cart, add: add, remove: remove,
+    setPayhip: setPayhip, payhipKey: payhipKey, payhipUrl: payhipUrl,
+    checkoutUrl: checkoutUrl,
     clear: clear, init: init, setCatalog: setCatalog,
     openDrawer: openDrawer,
     closeDrawer: closeDrawer, renderDrawer: renderDrawer

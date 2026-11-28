@@ -16,6 +16,7 @@ caught before it reaches GitHub Pages.
 """
 from __future__ import annotations
 
+import json
 import pathlib
 import sys
 
@@ -75,7 +76,9 @@ check("an empty cart has a way back",
       "Nothing in the cart yet" in cart and 'href="./"' in cart)
 
 print("\nTHE PREVIEW IS A REAL PICTURE OF THE APP\n")
-check("previews are inline SVG, so a new app needs no binary asset",
+check("a rendered PNG is preferred when shot_app.py made one",
+      'typeof src === "string"' in store and '/^shots\\/[a-z0-9-]+\\.(png|jpe?g|webp)$/' in store)
+check("the inline SVG remains the fallback for a new app",
       "'<svg viewBox=" in store)
 check("the preview carries the app's name for screen readers",
       'aria-label="Preview of ' in store)
@@ -85,6 +88,36 @@ check("light mode has its own palette",
       'var ink = light ?' in store and 'var dim = light ?' in store)
 check("detail mode changes what the preview shows",
       'var panel = detail' in store)
+
+print("\nPAYHIP REPLACES CHECKOUT WITHOUT DELETING ITCH.IO\n")
+cfg_path = SITE / "payhip.json"
+try:
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    cfg = {}
+check("the config exists and is public-safe",
+      cfg_path.exists() and "enabled" in cfg and "products" in cfg
+      and "api_key" not in json.dumps(cfg).lower())
+check("it starts disabled until products are added",
+      cfg.get("enabled") is False and cfg.get("products") == {}, str(cfg))
+check("the store URL is a Payhip host",
+      str(cfg.get("store", "")).startswith("https://")
+      and "payhip.com" in str(cfg.get("store", "")))
+check("the cart uses the documented multi-item checkout",
+      "cart_links[]=" in store and "/buy?" in store)
+check("product keys are validated before they reach the URL",
+      "/^[A-Za-z0-9]{3,20}$/" in store)
+check("the drawer offers a Payhip checkout and a review link",
+      'id="cartGo" class="cart-go"' in store
+      and 'id="cartReview" class="cart-review"' in store)
+check("the cart page shows Payhip and still lists itch.io",
+      "S.checkoutUrl(chosen)" in cart and "S.buyUrl(p)" in cart
+      and "Payhip calculates tax" in cart)
+check("the product page keeps the itch.io fallback",
+      "Buy on itch.io" in product and "S.checkoutUrl([item])" in product)
+check("the footer keeps the itch.io link on every page",
+      all("https://slingshot-tools.itch.io" in body
+          for body in (home, product, cart)))
 
 # The text checks above keep the promises visible in source. These checks
 # execute the store in a browser, where a typo in a function body would still
@@ -114,10 +147,22 @@ try:
             const preview = S.shot({key:'unit-converter', lead:{
                 title:'Unit converter', tag:'unit', price:3,
                 itch_url:'https://slingshot-tools.itch.io/unit-converter'}}, 'dark');
+            const png = S.shot({key:'x', lead:{title:'X',
+                shots:{dark:'shots/x-dark.png'}}}, 'dark');
+            S.setPayhip({enabled:true, store:'https://payhip.com', products:{
+                'unit-converter':'Ab12cd', 'password-manager':'Xy98za'}});
+            const pay = S.payhipUrl([{key:'unit-converter'},
+                                     {key:'password-manager'}]);
+            S.setPayhip({enabled:true, store:'https://payhip.com', products:{
+                'unit-converter':'javascript:alert(1)'}});
+            const payEvil = S.payhipUrl([{key:'unit-converter'}]);
+            S.setPayhip({enabled:false, store:'https://payhip.com', products:{}});
             S.remove('unit-converter');
             return {once, empty: S.cart().length === 0, good, evil,
                     svg: preview.indexOf('<svg') === 0,
                     named: preview.indexOf('Unit converter') !== -1,
+                    png: png.indexOf('<img src="shots/x-dark.png"') === 0,
+                    pay, payEvil,
                     counted: document.querySelectorAll('[data-cart-count]').length};
         }""")
         browser.close()
@@ -130,6 +175,14 @@ try:
     check("an injected URL is refused", got.get("evil") == "", str(got.get("evil")))
     check("the preview is an SVG showing this app",
           got.get("svg") is True and got.get("named") is True)
+    check("a rendered picture is used instead when one exists",
+          got.get("png") is True, str(got.get("png")))
+    check("two products become one documented Payhip checkout",
+          str(got.get("pay")) ==
+          "https://payhip.com/buy?cart_links[]=Ab12cd&cart_links[]=Xy98za",
+          str(got.get("pay")))
+    check("a bad Payhip key is refused", got.get("payEvil") == "",
+          str(got.get("payEvil")))
     check("the cart badge is present on page load",
           got.get("counted", 0) >= 1)
     check("no script error on load",

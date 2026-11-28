@@ -20,12 +20,15 @@
   .note{margin-top:16px;padding:12px;border-radius:9px;font-size:13.5px;background:#1b1418;border:1px solid #2a2026;color:#d9cdd3}
   ol{padding-left:20px;color:var(--dim);font-size:14px}
   a.back{color:var(--dim);font-size:13px;text-decoration:none}
+  .mini-links{display:flex;flex-wrap:wrap;gap:18px}
+  .mini-links a{color:var(--dim);font:12px ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+  .mini-links a:hover{color:var(--txt)}
 </style>
 </head>
 <body>
 <div class="card">
   <h1 id="h">Full edition</h1>
-  <p class="sub">Checkout is handled by itch.io, our store. It takes card and PayPal.</p>
+  <p class="sub">This is the itch.io handoff, kept as a fallback. When Payhip is set up the cart sends the whole order there and Payhip calculates the total.</p>
   <div class="row"><span id="lbl">Full edition</span><span class="amt" id="amt">$0.00</span></div>
   <a class="go" id="go" href="#">Continue to checkout</a>
   <div id="soon" class="note" style="display:none">
@@ -42,6 +45,13 @@
   <p id="ss" style="display:none;margin-top:14px;padding:12px;border-radius:9px;font-size:13.5px;background:#1b1418;border:1px solid #2a2026;color:#d9cdd3"><b>Windows may show &ldquo;Windows protected your PC&rdquo;.</b><br>This is because the installer is not signed yet. Click <b>More info</b>, then <b>Run anyway</b>. It installs normally.</p>
   <p style="margin-top:20px"><a class="back" href="./">&larr; Back to all apps</a></p>
 </div>
+<nav class="mini-links" aria-label="Slingshot Tools" style="max-width:480px;margin:24px auto 0">
+  <a href="https://tbougnar.github.io/Slingshot-Tools/" rel="noopener" target="_blank">Website</a>
+  <a href="https://slingshot-tools.itch.io" rel="noopener" target="_blank">itch.io</a>
+  <a href="https://www.youtube.com/@Slingshot_Tools" rel="noopener" target="_blank">YouTube</a>
+  <a href="https://discord.gg/GpYKHRp73z" rel="noopener" target="_blank">Discord</a>
+  <a href="https://github.com/tbougnar/Slingshot-Tools" rel="noopener" target="_blank">GitHub</a>
+</nav>
 <script>
 // The catalog carries the itch.io page for each product. This page only
 // forwards to it, so no payment details ever touch this site.
@@ -50,7 +60,7 @@ const itch=q.get('itch')||'';
 const title=q.get('title')||'Slingshot Tools';
 const price=parseFloat(q.get('price')||'0');
 document.getElementById('h').textContent=title;
-document.getElementById('amt').textContent=price>0?'$'+price.toFixed(2):'Free';
+document.getElementById('amt').textContent=price>0?'$'+price.toFixed(2):'Not on sale yet';
 const cancelled=q.get('cancelled');
 const paid=q.get('paid');
 if(cancelled){

@@ -147,8 +147,7 @@ check("every day of a year plans into the future", not bad_dates,
 
 print("\nPRICE CLAMP BOUNDARIES\n")
 cases = [(-99, 1.0), (-0.01, 1.0), (0, 1.0), (0.999, 1.0), (1.0, 1.0),
-         (1.001, 1.001), (5.0, 5.0), (9.999, 9.999), (10.0, 10.0),
-         (10.001, 10.0), (99, 10.0)]
+         (1.004, 1.0), (4.999, 5.0), (5.0, 5.0), (5.001, 5.0), (99, 5.0)]
 bad = []
 for raw, want in cases:
     got = pricing.clamp(raw)
@@ -183,7 +182,7 @@ def settle(sales, views, cur):
     return pricing.clamp(pricing.charm(new)), why, "moved"
 
 out_of_range = []
-for cur in [1.0 + i / 100 for i in range(0, 901)]:
+for cur in [1.0 + i / 100 for i in range(0, 401)]:
     for sales, views in ((0, 0), (6, 400), (50, 5000), (60, 400), (500, 1000)):
         try:
             got, _, _ = settle(sales, views, cur)
@@ -192,7 +191,7 @@ for cur in [1.0 + i / 100 for i in range(0, 901)]:
             continue
         if not (pricing.FLOOR - 1e-9 <= got <= pricing.CEILING + 1e-9):
             out_of_range.append(f"{cur:.2f} + {sales}/{views} -> {got:.4f}")
-check("no price decision can leave $1-$10, over 4505 cases", not out_of_range,
+check("no price decision can leave $1-$5, over 2005 cases", not out_of_range,
       "; ".join(out_of_range[:3]))
 
 drift = []

@@ -1,0 +1,66 @@
+# Payhip checkout setup
+
+The storefront is ready for Payhip but stays on itch.io until you add products.
+Payhip is a **hosted checkout**, so it calculates the total for two or more
+apps itself; this site never handles card details and never fakes a total.
+
+## 1. Create one digital product per app
+
+In Payhip: **Products → Add new product → Digital Product**.
+
+- Title: the exact title from `site/apps.json`.
+- Price: the price from `site/apps.json` (the $1–$5 band).
+- File: zip the installer first. Payhip rejects a bare `.exe`, `.iso`, `.dmg`
+  or `.jar`, but accepts `Installer.zip`.
+- Set up licence keys if you want them (**Products → Licence keys**).
+
+Copy the product key from the edit-product URL:
+
+```text
+https://payhip.com/b/ean3D   →   key is ean3D
+```
+
+## 2. Fill `site/payhip.json`
+
+Only public identifiers belong in this file. Do **not** put an API key here —
+it ships to every browser.
+
+```json
+{
+  "enabled": true,
+  "store": "https://payhip.com",
+  "products": {
+    "unit-converter": "ean3D",
+    "password-manager": "Ab12Cd"
+  }
+}
+```
+
+The left side is the `slug` from `site/apps.json`; the right side is the
+Payhip product key. When every item in the cart has a key, the cart button
+becomes **Go to Checkout** and opens Payhip with all of them:
+
+```text
+https://payhip.com/buy?cart_links[]=ean3D&cart_links[]=Ab12Cd
+```
+
+If even one product has no key, the site falls back to the per-product itch.io
+links. The itch.io links are also kept in the cart and the footer either way —
+Payhip replaces the checkout, it does not delete the old store.
+
+## 3. Optional: receipts
+
+Payhip's paid webhook posts to an endpoint you configure in
+**Settings → Developer**. Verify `signature` against
+`sha256(PAYHIP_API_KEY)` before trusting a payment, and only mark an order
+paid on that webhook — a browser redirect is not proof of payment. Store the
+API key as a server secret; the static site has no use for it.
+
+## What is documented and what is not
+
+Payhip documents the product URL `https://payhip.com/b/KEY`, single checkout
+`https://payhip.com/buy?link=KEY`, multi-product checkout
+`https://payhip.com/buy?cart_links[]=KEY1&cart_links[]=KEY2`, and webhooks.
+It does **not** publish a raw add-to-cart URL, a standalone cart link, or a
+price-override parameter. This integration deliberately uses only the
+documented multi-item checkout URL and never invents prices in a link.

@@ -25,7 +25,7 @@ jobs:
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       SITE_URL: ${{ vars.SITE_URL }}
       PRICE_FLOOR: '1.00'
-      PRICE_CEILING: '10.00'
+      PRICE_CEILING: '5.00'
       PRICE_START: "3.00"
       DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
       DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
@@ -111,6 +111,13 @@ jobs:
 
       - name: Decide the price
         run: python pricing.py
+
+      # Give every catalog entry a real PNG preview before the verifier and
+      # Pages see it. shot_app.py renders the generated app when its HTML is
+      # available and simulates it from the catalog otherwise, so a new tool
+      # never shows a placeholder drawing.
+      - name: Render product screenshots
+        run: python shot_app.py
 
       # paid/ is deliberately gitignored, and the verifier is a separate
       # workflow_run on a fresh checkout. Committing candidate.json alone was

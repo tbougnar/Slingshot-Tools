@@ -303,8 +303,8 @@ if _cat:
             _price = float(_e.get("price") or 0)
         except (TypeError, ValueError):
             _price = 0.0
-        if not 2.99 <= _price <= 4.99:
-            _drift.append(f"{_base}: ${_price:.2f} is outside the paid bundle")
+        if not 1.00 <= _price <= 5.00:
+            _drift.append(f"{_base}: ${_price:.2f} is outside the $1-$5 band")
         if _e.get("published") is True and not str(
                 _e.get("itch_url") or "").startswith("https://"):
             _drift.append(f"{_base}: advertised as live with no store URL")

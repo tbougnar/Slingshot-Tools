@@ -33,7 +33,7 @@ PAID = ROOT / "paid"
 CATALOG = ROOT / "site" / "apps.json"
 
 PRICE_FLOOR = float(__import__("os").environ.get("PRICE_FLOOR", "1.00"))
-PRICE_CEILING = float(__import__("os").environ.get("PRICE_CEILING", "10.00"))
+PRICE_CEILING = float(__import__("os").environ.get("PRICE_CEILING", "5.00"))
 USER = os.environ.get("ITCH_USER", "").strip()
 
 def log(msg: str) -> None:

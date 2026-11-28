@@ -19,7 +19,13 @@
     "badge": "New",
     "date": "2026-11-25",
     "itch_url": "https://slingshot-tools.itch.io/unit-converter",
-    "built": true
+    "built": true,
+    "shots": {
+      "dark": "shots/unit-converter-dark.png",
+      "light": "shots/unit-converter-light.png",
+      "detail": "shots/unit-converter-detail.png"
+    },
+    "shot_source": "simulated"
   },
   {
     "slug": "dev-converter",
@@ -42,7 +48,13 @@
     "published": true,
     "badge": "New",
     "date": "2026-11-25",
-    "itch_url": "https://slingshot-tools.itch.io/dev-converter"
+    "itch_url": "https://slingshot-tools.itch.io/dev-converter",
+    "shots": {
+      "dark": "shots/dev-converter-dark.png",
+      "light": "shots/dev-converter-light.png",
+      "detail": "shots/dev-converter-detail.png"
+    },
+    "shot_source": "simulated"
   },
   {
     "slug": "file-renamer",
@@ -65,7 +77,13 @@
     "badge": "New",
     "date": "2026-11-24",
     "itch_url": "https://slingshot-tools.itch.io/file-renamer",
-    "built": true
+    "built": true,
+    "shots": {
+      "dark": "shots/file-renamer-dark.png",
+      "light": "shots/file-renamer-light.png",
+      "detail": "shots/file-renamer-detail.png"
+    },
+    "shot_source": "simulated"
   },
   {
     "slug": "password-manager",
@@ -86,6 +104,12 @@
     "published": true,
     "badge": "New",
     "date": "2026-11-24",
-    "itch_url": "https://slingshot-tools.itch.io/password-manager"
+    "itch_url": "https://slingshot-tools.itch.io/password-manager",
+    "shots": {
+      "dark": "shots/password-manager-dark.png",
+      "light": "shots/password-manager-light.png",
+      "detail": "shots/password-manager-detail.png"
+    },
+    "shot_source": "app"
   }
 ]

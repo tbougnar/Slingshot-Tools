@@ -18,9 +18,10 @@
       <nav class="nav-links" aria-label="Main">
         <a href="./#apps">Store</a><a href="./#votes">Votes</a><a href="./#events">Events</a>
       </nav>
-      <div class="spacer"></div>
-      <button class="btn icon-btn" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
-      <button class="cart-btn" type="button" data-cart-open>Cart <span data-cart-count>0</span></button>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
+        <button class="cart-btn" type="button" data-cart-open>Cart <span data-cart-count>0</span></button>
+      </div>
     </div>
   </header>
 
@@ -32,6 +33,13 @@
     <div class="wrap">
       <p><strong>Slingshot Tools</strong> — small apps that just work.</p>
       <p>Paid once, yours forever. Works offline. Your data stays on your device.</p>
+      <nav class="mini-links" aria-label="Slingshot Tools">
+        <a href="https://tbougnar.github.io/Slingshot-Tools/" rel="noopener" target="_blank">Website</a>
+        <a href="https://slingshot-tools.itch.io" rel="noopener" target="_blank">itch.io</a>
+        <a href="https://www.youtube.com/@Slingshot_Tools" rel="noopener" target="_blank">YouTube</a>
+        <a href="https://discord.gg/GpYKHRp73z" rel="noopener" target="_blank">Discord</a>
+        <a href="https://github.com/tbougnar/Slingshot-Tools" rel="noopener" target="_blank">GitHub</a>
+      </nav>
     </div>
   </footer>
 
@@ -47,12 +55,15 @@
 
     const page=document.getElementById("page");
     const wanted=new URLSearchParams(location.search).get("slug")||"";
+    let CURRENT=null;
 
     function render(item){
+      CURRENT=item;
       const a=item.lead;
       const title=S.titleOf(item);
       const price="$"+S.priceOf(item).toFixed(2);
       const buy=S.buyUrl(item);
+      const pay=S.checkoutUrl([item]);
       const esc=S.esc;
       const thumb=(mode,label)=>'<button class="thumb'+(mode==="dark"?" on":"")+'" type="button" data-shot="'+mode+'" aria-label="'+esc(label)+'">'+S.shot(item,mode)+'</button>';
       page.innerHTML=
@@ -63,12 +74,13 @@
           '<div class="buy-panel">'+
             '<span class="label">'+esc(a.tag||"tool")+' · Windows · paid app</span>'+
             '<h1>'+esc(title)+'</h1>'+
-            '<div class="buy-price">'+price+'</div>'+
+            '<div class="buy-price tabular">'+price+'</div>'+
             '<div class="buy-buttons">'+
+              (pay?'<a class="btn primary" href="'+esc(pay)+'">Buy on Payhip</a>':'')+
               '<button class="btn primary" type="button" data-add="'+esc(S.slugOf(item))+'">Add to cart</button>'+
-              (buy?'<a class="btn" href="'+esc(buy)+'">Buy now on itch.io</a>':'')+
+              (buy?'<a class="btn" href="'+esc(buy)+'">Buy on itch.io</a>':'')+
             '</div>'+
-            '<p class="buy-note">One payment, no subscription. The download lives on this product&rsquo;s own itch.io page.</p>'+
+            '<p class="buy-note">One payment, no subscription. Payhip calculates tax and the final total; the itch.io link stays here as a fallback.</p>'+
             '<p class="product-desc">'+esc(a.blurb||"")+'</p>'+
             '<div class="details">'+
               '<div><span>Platform</span><span>Windows</span></div>'+
@@ -89,6 +101,7 @@
       document.title=title+" — Slingshot Tools";
     }
 
+    document.addEventListener("slingshot-payhip",function(){if(CURRENT)render(CURRENT);});
     fetch("apps.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
       const all=Array.isArray(d)?d:(d.apps||[]);
       S.setCatalog(all);

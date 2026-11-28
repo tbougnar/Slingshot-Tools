@@ -38,7 +38,7 @@ jobs:
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       SITE_URL: ${{ vars.SITE_URL }}
       PRICE_FLOOR: '1.00'
-      PRICE_CEILING: '10.00'
+      PRICE_CEILING: '5.00'
       PRICE_START: "3.00"
       SLINGSHOT_MONTHLY_HOURS: "9999"
       SLINGSHOT_EMERGENCY_HOURS: "9999"
@@ -107,6 +107,13 @@ jobs:
       - name: Verify in a real browser, repair, and publish only if clean
         if: steps.fresh.outputs.fresh == 'yes'
         run: python verify_app.py
+
+      # The candidate on disk has the real generated HTML here, so its dark
+      # preview is a capture of the app the buyer gets. The other two views
+      # are rendered from the catalog entry.
+      - name: Render product screenshots
+        if: always()
+        run: python shot_app.py
 
       - name: Confirm nothing paid is public
         if: always()
@@ -191,7 +198,7 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       PRICE_FLOOR: '1.00'
-      PRICE_CEILING: '10.00'
+      PRICE_CEILING: '5.00'
       PRICE_START: "3.00"
     steps:
       # main, not the commit that triggered this run. That commit predates the

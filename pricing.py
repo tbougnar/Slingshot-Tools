@@ -27,7 +27,7 @@ CATALOG = ROOT / "site" / "apps.json"
 # had to be repeated here or the price advisor silently stopped working.
 
 FLOOR = float((os.environ.get("PRICE_FLOOR") or "").strip() or "1.00")
-CEILING = float((os.environ.get("PRICE_CEILING") or "").strip() or "10.00")
+CEILING = float((os.environ.get("PRICE_CEILING") or "").strip() or "5.00")
 START_PRICE = float((os.environ.get("PRICE_START") or "").strip() or "3.00")
 MIN_SALES_BEFORE_MOVE = int((os.environ.get("PRICE_MIN_SAMPLES") or "").strip() or "5")
 STEP = float((os.environ.get("PRICE_STEP") or "").strip() or "0.50")

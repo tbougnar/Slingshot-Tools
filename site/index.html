@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Slingshot Tools — small software, made properly</title>
-  <meta name="description" content="Slingshot Tools makes small, fast, paid apps that solve everyday problems. Buy once, keep it, work offline.">
+  <title>Slingshot Tools — objects of utility</title>
+  <meta name="description" content="Small, focused Windows apps. Buy once, keep it, work offline.">
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="icon-512.png">
   <link rel="stylesheet" href="store.css">
@@ -21,30 +21,32 @@
         <a href="#votes">Votes</a>
         <a href="#events">Events</a>
       </nav>
-      <div class="spacer"></div>
-      <button class="btn icon-btn" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
-      <button class="cart-btn" type="button" data-cart-open>
-        Cart <span data-cart-count>0</span>
-      </button>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
+        <button class="cart-btn" type="button" data-cart-open>Cart <span data-cart-count>0</span></button>
+      </div>
     </div>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="wrap">
-        <span class="label">Slingshot Tools · small software, made properly</span>
-        <h1>Small tools.<br><em>Done right.</em></h1>
-        <p class="sub">Focused Windows apps for the annoying little jobs. One price, no account, no subscription, and nothing leaves your machine.</p>
-        <div class="cta">
-          <a class="btn primary" href="#apps">Browse the tools</a>
-          <a class="btn" href="#votes">Vote on what's next</a>
-        </div>
-      </div>
-    </section>
-
     <div class="wrap">
+      <h1 class="sr-only">Slingshot Tools — small software, made properly</h1>
       <!-- Filled from update.json only while a release is genuinely coming. -->
       <div class="countdown" id="countdown" role="status" aria-live="polite"></div>
+
+      <section class="section" id="apps" style="border-top:0;padding-top:40px">
+        <div class="section-head"><h2>The tools</h2><p>Every app has its own page and its own store listing.</p></div>
+        <div class="products" id="appsGrid"></div>
+        <noscript>
+          <div class="empty">
+            <strong>The catalog needs JavaScript to load.</strong><br>
+            Every tool is listed on the store, each on its own page:<br>
+            <a href="https://slingshot-tools.itch.io">slingshot-tools.itch.io</a><br>
+            The source and releases are on
+            <a href="https://github.com/tbougnar/Slingshot-Tools">GitHub</a>.
+          </div>
+        </noscript>
+      </section>
 
       <section class="section" id="votes">
         <div class="section-head"><h2>Votes</h2><p>What gets built next. Results sync with Discord.</p></div>
@@ -54,20 +56,6 @@
       <section class="section" id="events">
         <div class="section-head"><h2>Events</h2><p>Updates and releases.</p></div>
         <div id="eventsContent" class="events-content"><div class="empty">No events scheduled.</div></div>
-      </section>
-
-      <section class="section" id="apps" style="border-bottom:0">
-        <div class="section-head"><h2>The tools</h2><p>Every app has its own page and its own store listing.</p></div>
-        <div class="products" id="appsGrid"></div>
-        <noscript>
-          <div class="empty">
-            <strong>The catalog needs JavaScript to load.</strong><br>
-            Every tool is also listed on the store, each on its own page:<br>
-            <a href="https://slingshot-tools.itch.io">slingshot-tools.itch.io</a><br>
-            The source and releases are on
-            <a href="https://github.com/tbougnar/Slingshot-Tools">GitHub</a>.
-          </div>
-        </noscript>
       </section>
     </div>
   </main>
@@ -136,9 +124,8 @@
     // unpublished paid tools on the home page as "Free", which gave away
     // what is sold on the store and broke the single-product rule.
     function groupProducts(list){const byBase={}; list.forEach(a=>{const k=a.base_slug||a.slug; (byBase[k]=byBase[k]||[]).push(a);}); return Object.values(byBase).map(pair=>{const full=pair.find(x=>x.tier!=="basic")||null; const paidLive=!!(full&&full.published!==false&&full.itch_url); if(!paidLive)return null; return{full:full,basic:null,lead:full,onSale:true,key:(full.base_slug||full.slug),diffs:full.differences||[]};}).filter(Boolean);}
-    // Cards now lead to the product's own page. The image, the title and the
-    // price are one link; Add to cart and Quick view sit outside it so they
-    // remain real buttons rather than links pretending to be buttons.
+    // Cards lead to the product page. The image, title and price are one link;
+    // Add to cart and Quick view sit outside it so they stay real buttons.
     function render(){const products=groupProducts(APPS); const list=active==="all"?products:products.filter(p=>(p.lead.tag||"")===active); if(!list.length){appsEl.innerHTML='<div class="empty"><strong>Nothing here yet.</strong><br>New tools land here soon.</div>'; return;} appsEl.innerHTML=list.map((item,idx)=>{const f=item.lead; const price='$'+Number(f.price||0).toFixed(2); const href=SlingshotStore.productUrl(item); const slug=SlingshotStore.slugOf(item); const shown=String(f.title||'').replace(/\s*\(basic\)\s*$/i,''); return '<article class="product-card"><a class="pc-link" href="'+esc(href)+'"><span class="shot">'+SlingshotStore.shot(item,'dark')+'</span><div class="pc-meta"><div><h3 class="pc-title">'+esc(shown)+'</h3><p class="pc-sub">'+esc(f.blurb)+'</p></div><span class="pc-price">'+price+'</span></div><div class="tag-row">'+(f.tags||[]).slice(0,3).map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div></a><div class="pc-actions"><button class="pc-add" type="button" data-add="'+esc(slug)+'">Add to cart</button><button class="pc-quick" type="button" onclick="openDialogByIndex('+idx+')">Quick view</button></div></article>';}).join(''); VIEW=list;}
     // Cards pass an index, not their own JSON. Serialising the product into
     // the onclick attribute put double quotes inside a double-quoted attribute,
@@ -171,6 +158,7 @@
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault(); first.focus();}
     });
     fetch("apps.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{APPS=Array.isArray(d)?d:(d.apps||[]); SlingshotStore.setCatalog(APPS); render();}).catch(()=>{appsEl.innerHTML='<div class="empty"><strong>Slingshot Tools</strong><br>The catalog loads on first build.</div>';});
+    document.addEventListener("slingshot-payhip",()=>{render();});
 
     // Votes and Events
     (function(){

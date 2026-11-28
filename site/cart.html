@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Your cart — Slingshot Tools</title>
-  <meta name="description" content="Your Slingshot Tools cart. Payment is handled on each product's own itch.io page.">
+  <meta name="description" content="Your Slingshot Tools cart. Payhip calculates the total when configured; itch.io links stay as a fallback.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="favicon.png">
   <link rel="stylesheet" href="store.css">
@@ -18,9 +18,10 @@
       <nav class="nav-links" aria-label="Main">
         <a href="./#apps">Store</a><a href="./#votes">Votes</a><a href="./#events">Events</a>
       </nav>
-      <div class="spacer"></div>
-      <button class="btn icon-btn" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
-      <button class="cart-btn" type="button" data-cart-open>Cart <span data-cart-count>0</span></button>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
+        <button class="cart-btn" type="button" data-cart-open>Cart <span data-cart-count>0</span></button>
+      </div>
     </div>
   </header>
 
@@ -34,6 +35,13 @@
     <div class="wrap">
       <p><strong>Slingshot Tools</strong> — small apps that just work.</p>
       <p>Paid once, yours forever. Works offline. Your data stays on your device.</p>
+      <nav class="mini-links" aria-label="Slingshot Tools">
+        <a href="https://tbougnar.github.io/Slingshot-Tools/" rel="noopener" target="_blank">Website</a>
+        <a href="https://slingshot-tools.itch.io" rel="noopener" target="_blank">itch.io</a>
+        <a href="https://www.youtube.com/@Slingshot_Tools" rel="noopener" target="_blank">YouTube</a>
+        <a href="https://discord.gg/GpYKHRp73z" rel="noopener" target="_blank">Discord</a>
+        <a href="https://github.com/tbougnar/Slingshot-Tools" rel="noopener" target="_blank">GitHub</a>
+      </nav>
     </div>
   </footer>
 
@@ -48,6 +56,7 @@
     S.init();
 
     const lines=document.getElementById("cartLines");
+    let LAST=[];
     function render(catalog){
       const all=S.family(catalog);
       const chosen=S.cart().map(id=>all.filter(p=>S.slugOf(p)===id)[0]).filter(Boolean);
@@ -57,21 +66,29 @@
         return;
       }
       const total=chosen.reduce((sum,p)=>sum+S.priceOf(p),0);
-      lines.innerHTML=chosen.map(function(p){
+      const pay=S.checkoutUrl(chosen);
+      const checkout=pay?
+        '<div class="payhip-checkout"><span class="label">Payhip checkout</span>'+
+        '<a class="btn primary" href="'+S.esc(pay)+'">Go to Checkout</a>'+
+        '<p class="cart-note">Payhip calculates tax and the final total for all '+chosen.length+' item(s). This site never sees your card.</p></div>':
+        '';
+      lines.innerHTML=checkout+chosen.map(function(p){
         const buy=S.buyUrl(p);
+        const single=S.checkoutUrl([p]);
         return '<div class="cart-line" data-slug="'+S.esc(S.slugOf(p))+'">'+
           '<a class="cart-thumb" href="'+S.esc(S.productUrl(p))+'">'+S.shot(p,"dark")+'</a>'+
           '<div><div class="cart-line-title"><a href="'+S.esc(S.productUrl(p))+'">'+S.esc(S.titleOf(p))+'</a></div>'+
           '<div class="cart-line-sub">'+S.esc(p.lead.tag||"tool")+' · Windows · one-time</div>'+
           '<button class="cart-remove" type="button" data-remove="'+S.esc(S.slugOf(p))+'">Remove</button></div>'+
           '<div class="cart-line-price">$'+S.priceOf(p).toFixed(2)+'</div>'+
-          (buy?'<a class="cart-buy" href="'+S.esc(buy)+'">Pay for this one on itch.io &rarr;</a>':
-              '<div class="cart-buy muted">Not on sale yet</div>')+
+          (single?'<a class="cart-pay" href="'+S.esc(single)+'">Pay for this one on Payhip &rarr;</a>':'')+
+          (buy?'<a class="cart-buy" href="'+S.esc(buy)+'">Pay for this one on itch.io &rarr;</a>':'')+
           '</div>';
       }).join('')+
-        '<div class="cart-summary"><span class="label">Total</span><strong>$'+total.toFixed(2)+'</strong></div>'+
-        '<p class="cart-disclaimer">There is no single mixed checkout: each app is sold on its own itch.io page. '+
-        'Use the link beside each item to pay, and it will keep your download in your itch.io account.</p>'+
+        '<div class="cart-summary"><span class="label">Estimated total</span><strong class="tabular">$'+total.toFixed(2)+'</strong></div>'+
+        '<p class="cart-disclaimer">When Payhip is set up for every tool, its hosted cart calculates tax and the total. '+
+        'If Payhip is not set up for a tool, there is no single mixed checkout: each app is sold on its own itch.io page. '+
+        'The itch.io links stay here either way, including at the bottom of every page.</p>'+
         '<p style="margin-top:26px"><a class="btn" href="./">&larr; Keep browsing</a></p>';
     }
 
@@ -80,12 +97,12 @@
         setTimeout(function(){render(LAST);},0);
       }
     });
-    let LAST=[];
+    document.addEventListener("slingshot-cart",function(){render(LAST);});
+    document.addEventListener("slingshot-payhip",function(){render(LAST);});
     fetch("apps.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
       LAST=Array.isArray(d)?d:(d.apps||[]);
       S.setCatalog(LAST); render(LAST);
     }).catch(()=>{lines.innerHTML='<div class="empty">The catalog did not load.</div>';});
-    document.addEventListener("slingshot-cart",function(){render(LAST);});
   </script>
 </body>
 </html>

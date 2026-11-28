@@ -36,6 +36,7 @@ from datetime import date
 from pathlib import Path
 
 import buglog
+import popularity
 import qa_loop
 
 ROOT = Path(__file__).resolve().parent
@@ -78,10 +79,12 @@ SITE_BASE = SITE_URL.rstrip("/")
 # itch.io is the store. A product is only shown for sale once its itch_url is
 # in the catalog, which only a person sets, so there is no payment code here.
 LICENSE_SECRET = (os.environ.get("LICENSE_SECRET") or "").strip()
-PRICE_FLOOR = float((os.environ.get("PRICE_FLOOR") or "").strip() or 2.99)
-PRICE_START = float((os.environ.get("PRICE_START") or "").strip() or 3.49)
-# Hard bounds the AI may never leave: $2.99 to $4.99.
-PRICE_CEILING = float((os.environ.get("PRICE_CEILING") or "").strip() or 4.99)
+PRICE_FLOOR = float((os.environ.get("PRICE_FLOOR") or "").strip() or 1.00)
+PRICE_START = float((os.environ.get("PRICE_START") or "").strip() or 3.00)
+# Hard bounds the AI may never leave: $1.00 to $5.00. popularity.choose_price()
+# picks the launch price from sales, itch views and Discord votes inside this
+# band; the catalog records why it was chosen.
+PRICE_CEILING = float((os.environ.get("PRICE_CEILING") or "").strip() or 5.00)
 
 CATEGORIES = [
     ("password-manager", "offline password manager with vault encryption and a generator"),
@@ -1694,6 +1697,24 @@ def publish(concept, app_dir, installer, tier="full", brand="", differences=None
         except OSError:
             html = ""
         differences = paid_differences(html, differences)
+    # A new tool has no sales yet, so the old flat $3.00 start treated a
+    # heavily requested app and an unheard-of one the same. Ask the price
+    # advisor once, using the signals we already have, and write the reason
+    # into the catalog so the Friday review can see it. An explicit override
+    # (verify_app re-publishing an existing price) always wins.
+    pricing = None
+    if tier == "full":
+        if price_override is None:
+            pricing = popularity.choose_price(
+                concept["slug"], tag=concept.get("tag", ""),
+                title=brand or concept.get("title", ""),
+                blurb=paid_blurb or concept.get("blurb", ""))
+            chosen_price = float(pricing["price"])
+        else:
+            chosen_price = float(price_override)
+    else:
+        chosen_price = 0.0
+
     entry = {
         "slug": concept["slug"],
         "base_slug": base,
@@ -1716,14 +1737,19 @@ def publish(concept, app_dir, installer, tier="full", brand="", differences=None
                 if tier == "basic" else ""),
         "download": "",
         "price": (0.0 if tier == "basic" else
-                  max(PRICE_FLOOR, min(PRICE_CEILING,
-                      PRICE_START if price_override is None else price_override))),
+                  max(PRICE_FLOOR, min(PRICE_CEILING, chosen_price))),
         "free": tier == "basic",
         "differences": differences or [],
         "published": published,
         "badge": "New",
         "date": date.today().isoformat(),
     }
+    if tier == "full":
+        entry["price_source"] = (pricing or {}).get("source", "manual")
+        entry["price_reason"] = (pricing or {}).get(
+            "reason", "price supplied by the verification step")
+        if pricing:
+            entry["popularity"] = pricing["signals"]
     if installer and installer.exists() and tier == "full":
         # site/ is public, so the paid app and installer are never copied into
         # it. They live in paid/ (kept out of the published folder) and are
@@ -1738,7 +1764,8 @@ def publish(concept, app_dir, installer, tier="full", brand="", differences=None
     # marker.
     previous = next((a for a in apps if a.get("slug") == concept["slug"]
                      and isinstance(a, dict)), {})
-    for keep in ("itch_url", "built"):
+    for keep in ("itch_url", "built", "shots", "price_source",
+                 "price_reason", "popularity"):
         if previous.get(keep) and not entry.get(keep):
             entry[keep] = previous[keep]
     apps = [a for a in apps if a.get("slug") != concept["slug"]]
