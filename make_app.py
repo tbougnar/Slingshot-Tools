@@ -735,8 +735,10 @@ def compact_builder_prompt(concept, lessons, attempt=1, feedback=""):
         "- A genuinely useful tool for the app above, polished enough to sell.\n"
         "- Responsive layout, dark and light themes through a data-theme "
         "attribute, readable labels, keyboard-reachable controls.\n"
-        "- All state saved in localStorage. No external URL, script, font, "
-        "fetch, or network call.\n"
+        "- Persistence is mandatory. The JavaScript must contain the exact "
+        "identifier localStorage (or indexedDB), and save state with "
+        "localStorage.setItem / localStorage.getItem. An app with no storage "
+        "call is rejected. No external URL, script, font, fetch, or network call.\n"
         "- One empty state that tells the user what to do first.\n"
         "- Footer says \"Full edition\".\n"
         "- Paid-only: every limit is fixed in the file. Never read the edition, "
@@ -2031,13 +2033,14 @@ def remake_apps(slugs: list[str] | None = None) -> int:
         }
         log(f"remaking {slug} at ${price:.2f}")
         done = False
+        feedback = ""
         # At most two developer calls per app, and only when a static gate
         # rejected the first file. A paid model is never asked to keep guessing.
         for attempt in (1, 2):
             try:
                 html, _, notes = build_html_raw(
                     concept, lessons, attempt=attempt, attempts=4,
-                    compact=True)
+                    compact=True, feedback=feedback)
                 for note in notes or []:
                     log(f"note: {note}")
             except Exception as e:  # noqa: BLE001
@@ -2050,6 +2053,10 @@ def remake_apps(slugs: list[str] | None = None) -> int:
                 detail = f"{slug} attempt {attempt} rejected: {issues}"
                 log(detail)
                 record_failure(slug, detail)
+                # Tell the second attempt the exact fault. Repeating the same
+                # prompt after a static rejection wasted a whole paid call on
+                # the same missing-storage file.
+                feedback = "; ".join(issues)
                 continue
             probe = PAID_DIR / f"{slug}.qa.html"
             probe.write_text(html, encoding="utf-8")

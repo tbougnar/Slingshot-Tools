@@ -97,6 +97,10 @@ check("the remake uses a compact prompt on a small balance",
       'def compact_builder_prompt' in maker and 'compact=True' in maker)
 check("the builder lowers output when the prompt itself is too costly",
       'maximum cost exceeds' in maker and 'int(budget * 0.7)' in maker)
+check("the compact prompt names the exact storage API the gate requires",
+      "identifier localStorage" in maker and "localStorage.setItem" in maker)
+check("a rejected remake feeds its exact fault to the next attempt",
+      "feedback=feedback" in maker and "feedback = \"; \".join(issues)" in maker)
 flow = (ROOT / ".github" / "workflows" / "remake-paid.yml").read_text(
     encoding="utf-8")
 check("the workflow sets a 3000-token builder budget",
