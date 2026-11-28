@@ -60,8 +60,8 @@
       </section>
 
       <section class="section" id="events">
-        <div class="section-head"><h2>Events</h2><p>Updates and releases.</p></div>
-        <div id="eventsContent" class="events-content"><div class="empty">No events scheduled.</div></div>
+        <div class="section-head"><h2>Events</h2><p>Next update and fixes.</p></div>
+        <div id="eventsContent" class="events-content"><div class="empty">No updates right now.</div></div>
       </section>
     </div>
   </main>
@@ -193,11 +193,11 @@
       fetch("events.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{
         if(!eventsEl) return;
         if(!data || !data.events || !data.events.length){
-          eventsEl.innerHTML='<div class="empty">No events scheduled.</div>';
+          eventsEl.innerHTML='<div class="empty">No updates right now.</div>';
           return;
         }
         eventsEl.innerHTML = data.events.map(ev=>'<div class="event-item"><div class="event-title">'+esc(ev.title||'')+'</div><div class="event-desc">'+esc(ev.description||'')+'</div>'+(ev.date?'<div class="event-date">'+esc(ev.date)+'</div>':'')+'</div>').join('');
-      }).catch(()=>{if(eventsEl) eventsEl.innerHTML='<div class="empty">No events scheduled.</div>';});
+      }).catch(()=>{if(eventsEl) eventsEl.innerHTML='<div class="empty">No updates right now.</div>';});
     })();
 
     // Release countdown. Reads update.json, which update_state.py writes.

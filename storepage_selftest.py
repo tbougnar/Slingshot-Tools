@@ -125,6 +125,23 @@ check("the footer keeps the itch.io link on every page",
       all("https://slingshot-tools.itch.io" in body
           for body in (home, product, cart)))
 
+print("\nEVENTS SHOW CHANGES, NOT A WEEKLY SCHEDULE\n")
+events_page = (SITE / "events.html").read_text(encoding="utf-8")
+try:
+    events = json.loads((SITE / "events.json").read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    events = {}
+items = events.get("events") if isinstance(events, dict) else []
+titles = " ".join(str(e.get("title", "")) for e in items).lower()
+dates = " ".join(str(e.get("date", "")) for e in items).lower()
+check("events name the next update and fixes",
+      "next update" in titles and "fix" in titles, titles)
+check("the old Sunday/Tuesday/Friday schedule is gone",
+      not any(day in dates for day in ("sunday", "tuesday", "friday")), dates)
+check("both event surfaces use the same local data and heading",
+      "Next update and fixes." in home and "Next update and fixes." in events_page
+      and "events.json" in home and "events.json" in events_page)
+
 # The text checks above keep the promises visible in source. These checks
 # execute the store in a browser, where a typo in a function body would still
 # pass a grep.

@@ -1,19 +1,14 @@
 {
   "events": [
     {
-      "title": "Weekly Vote",
-      "date": "Sunday",
-      "description": "Vote for the next tool to build on Discord #polls."
+      "title": "Next update",
+      "date": "2026-11-29",
+      "description": "Payhip checkout rolls out for all four paid tools. PayPal is connected, and the itch.io links stay as the fallback."
     },
     {
-      "title": "Review & Learn",
-      "date": "Tuesday",
-      "description": "AI reviews community feedback and improves the roadmap."
-    },
-    {
-      "title": "Build & Publish",
-      "date": "Friday",
-      "description": "New paid bundle update goes live on itch.io."
+      "title": "Fixes",
+      "date": "2026-11-28",
+      "description": "Translucent header, readable text sizes, web icons, and the scroll-down layout are restored. Buttons are unchanged."
     }
   ]
 }
