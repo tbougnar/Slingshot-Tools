@@ -95,6 +95,17 @@ flow = (ROOT / ".github" / "workflows" / "remake-paid.yml").read_text(
     encoding="utf-8")
 check("the workflow sets a 3000-token builder budget",
       "BUILDER_MAX_TOKENS: '3000'" in flow)
+check("the remake waits out a transient credit hold",
+      '"in-flight" in last' in maker and "attempts=3" in maker)
+check("the builder prompt forbids URL-based editions",
+      "HARD RULE" in maker and "adding ?paid" in maker)
+provider = (ROOT / "providers.py").read_text(encoding="utf-8")
+check("an OpenRouter reply without choices explains itself",
+      "OpenRouter reply without choices" in provider)
+check("the builder client waits for the 480B model",
+      "TIMEOUT = 600" in provider)
+check("the remake lets credit reservations settle",
+      "time.sleep(20)" in maker)
 apps = json.loads((ROOT / "site" / "apps.json").read_text(encoding="utf-8"))
 paid = [a for a in apps if isinstance(a, dict) and a.get("published")
         and a.get("tier") == "full"]

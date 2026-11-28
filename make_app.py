@@ -731,6 +731,10 @@ def builder_prompt(concept, lessons, attempt=1, feedback=""):
     user = (
         "Build this app.\n\n"
         + APP_SPEC
+        + "\n\nHARD RULE: this is a paid-only file. Never decide the edition, "
+          "limits or paid status from the URL, query string, hash, or any "
+          "user-visible switch. Every limit is fixed in the file itself; "
+          "adding ?paid, ?full or ?premium must change nothing.\n"
         + f"\n\nTHE APP: {json.dumps(concept, indent=2)}\n"
         + "\n\nPATTERNS YOU MUST FOLLOW:\n" + patterns()
         + f"\n\nKNOWN BUGS TO AVOID:\n{lessons or '(none yet)'}"
@@ -759,8 +763,10 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
     as prose, or fenced, or truncated mid-object. Asking for the HTML directly
     removes the parse step entirely, which is the whole failure mode.
 
-    ``attempts=1`` is used by the remake lane: a static rejection can ask once
-    more, but the paid allowance stays predictable. Friday keeps the old loop.
+    The remake lane uses a small ``attempts`` value so a paid model is not asked
+    to keep guessing. A transient credit reservation is the one exception: it
+    is retried after a short wait instead of failing four paid apps at once.
+    Friday keeps the old loop.
     """
     system = (
         "You write one complete, self-contained HTML file. You reply with the "
@@ -777,7 +783,7 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
             raw = groq(system, user, max_tokens=BUILDER_MAX_TOKENS, temperature=0.35,
                        tries=1, role="builder")
         except Exception as e:  # noqa: BLE001
-            last = str(e)[:200]
+            last = str(e)[:600]
             raw = None
         if raw:
             doc = _salvage_html(raw)
@@ -786,12 +792,17 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
                     return doc, "raw", []
                 return doc, "trimmed", []
             last = "the reply contained no html"
-        if "429" in last or "Rate limit" in last or "still processing" in last:
-            if attempts == 1:
+        transient = (
+            "429" in last or "Rate limit" in last or "still processing" in last
+            or "in-flight" in last or "available credits" in last
+            or "without choices" in last
+        )
+        if transient:
+            if attempt + 1 >= attempts:
                 break
-            wait = min(90, 30 + attempt * 15)
-            log(f"model allowance is full ({last[:60]}); waiting {wait}s "
-                f"for it to refill, attempt {attempt + 1}/{attempts}")
+            wait = min(90, 25 + attempt * 20)
+            log(f"model is temporarily unavailable ({last[:120]}); "
+                f"waiting {wait}s, attempt {attempt + 2}/{attempts}")
             time.sleep(wait)
             continue
         break
@@ -1968,7 +1979,7 @@ def remake_apps(slugs: list[str] | None = None) -> int:
         for attempt in (1, 2):
             try:
                 html, _, notes = build_html_raw(
-                    concept, lessons, attempt=attempt, attempts=1)
+                    concept, lessons, attempt=attempt, attempts=3)
                 for note in notes or []:
                     log(f"note: {note}")
             except Exception as e:  # noqa: BLE001
@@ -2021,6 +2032,10 @@ def remake_apps(slugs: list[str] | None = None) -> int:
             break
         if not done:
             failures.append(slug)
+        # OpenRouter reserves the cost of a request until it settles. Give the
+        # next app a moment so a finished build cannot be refused as in-flight.
+        if len(targets) > 1:
+            time.sleep(20)
     if failures:
         log("remake failed for: " + ", ".join(failures))
         return 1

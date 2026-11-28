@@ -32,7 +32,11 @@ import time
 import urllib.error
 import urllib.request
 
-TIMEOUT = 180
+# Qwen3 Coder 480B can think for minutes. The old 180s client timeout cut the
+# connection while OpenRouter was still generating, and the next app then hit
+# "available credits given your current in-flight requests". A long timeout
+# keeps the client alive until the model actually answers.
+TIMEOUT = 600
 BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36")
 
@@ -303,8 +307,14 @@ def openrouter_chat(model: str, system: str, user: str, temperature: float,
               {"Authorization": f"Bearer {key}",
                "HTTP-Referer": "https://tbougnar.github.io/Slingshot-Tools/",
                "X-Title": "Slingshot Tools"})
+    # A 200 with no choices is an API-level refusal (for example a provider
+    # error wrapped as a normal reply). Indexing it bare raised KeyError('choices')
+    # and hid the actual message from the build log, so surface the body.
+    choices = d.get("choices") or []
+    if not choices or "message" not in choices[0]:
+        raise RuntimeError(f"OpenRouter reply without choices: {str(d)[:500]}")
     _account(d, model, "openrouter")
-    return d["choices"][0]["message"]["content"] or ""
+    return choices[0]["message"].get("content") or ""
 
 
 def cerebras_available() -> bool:
