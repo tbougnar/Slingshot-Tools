@@ -102,7 +102,9 @@ flow = (ROOT / ".github" / "workflows" / "remake-paid.yml").read_text(
 check("the workflow sets a 3000-token builder budget",
       "BUILDER_MAX_TOKENS: '3000'" in flow)
 check("the remake waits out a transient credit hold",
-      '"in-flight" in last' in maker and "attempts=3" in maker)
+      '"in-flight" in last' in maker and "attempts=4" in maker)
+check("an in-flight hold gets a real cooldown",
+      "min(240, 90 + call * 60)" in maker)
 check("the builder prompt forbids URL-based editions",
       "HARD RULE" in maker and "adding ?paid" in maker)
 provider = (ROOT / "providers.py").read_text(encoding="utf-8")
@@ -114,6 +116,12 @@ check("the remake lets credit reservations settle",
       "time.sleep(20)" in maker)
 check("the remake does not block on unpatchable control warnings",
       "accept_unpatched_controls=True" in maker)
+qa = (ROOT / "qa_loop.py").read_text(encoding="utf-8")
+check("a remake skips rate-limited debug votes when the page has no errors",
+      "remake accepted without debug votes" in qa
+      and "not _n(scan.get(\"errors\"))" in qa)
+check("a partial remake still commits finished catalog entries",
+      flow.count("if: always()") >= 4)
 apps = json.loads((ROOT / "site" / "apps.json").read_text(encoding="utf-8"))
 paid = [a for a in apps if isinstance(a, dict) and a.get("published")
         and a.get("tier") == "full"]

@@ -854,7 +854,10 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8,
         if transient:
             if call + 1 >= attempts:
                 break
-            wait = min(90, 25 + call * 20)
+            # An in-flight reservation can stay open while a large generation
+            # drains. The old 25/45s wait was shorter than that, so the next
+            # attempt was refused again and again. Give it a real window.
+            wait = min(240, 90 + call * 60)
             log(f"model is temporarily unavailable ({last[:120]}); "
                 f"waiting {wait}s, attempt {call + 2}/{attempts}")
             time.sleep(wait)
@@ -2033,7 +2036,7 @@ def remake_apps(slugs: list[str] | None = None) -> int:
         for attempt in (1, 2):
             try:
                 html, _, notes = build_html_raw(
-                    concept, lessons, attempt=attempt, attempts=3,
+                    concept, lessons, attempt=attempt, attempts=4,
                     compact=True)
                 for note in notes or []:
                     log(f"note: {note}")

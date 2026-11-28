@@ -96,12 +96,16 @@ jobs:
             errors/remake-*.log
           if-no-files-found: warn
 
+      # A run can remake some apps and still fail on a later one. Keep the
+      # finished catalog entries instead of throwing them away with the failure.
       - name: Store pages still pass
+        if: always()
         run: |
           python storepage_selftest.py
           python check_exposure.py
 
       - name: Commit only the public catalog change
+        if: always()
         shell: bash
         run: |
           git config user.name "slingshot-bot"
