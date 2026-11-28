@@ -93,14 +93,15 @@ CHAT_ROLE = "chat"
 
 # OpenRouter checks max_tokens against the credits left before it starts. The
 # old 14,000-token ceiling was four times a finished app and killed the remake
-# lane with HTTP 402 on a healthy key. 6,000 tokens is still room for a full
-# single-file app; the workflow can tune it without another code change.
+# lane with HTTP 402 on a healthy key. The account currently affords 3,632
+# tokens per request, so the default stays below that with a safety margin.
+# The workflow can tune the budget without another code change.
 def _builder_budget() -> int:
     try:
-        want = int((os.environ.get("BUILDER_MAX_TOKENS") or "").strip() or 6000)
+        want = int((os.environ.get("BUILDER_MAX_TOKENS") or "").strip() or 3000)
     except ValueError:
-        want = 6000
-    return max(2000, min(14000, want))
+        want = 3000
+    return max(1000, min(14000, want))
 
 
 BUILDER_MAX_TOKENS = _builder_budget()

@@ -93,8 +93,8 @@ check("the builder budget is capped for the paid key",
       and 'max_tokens=BUILDER_MAX_TOKENS' in maker)
 flow = (ROOT / ".github" / "workflows" / "remake-paid.yml").read_text(
     encoding="utf-8")
-check("the workflow sets a 6000-token builder budget",
-      "BUILDER_MAX_TOKENS: '6000'" in flow)
+check("the workflow sets a 3000-token builder budget",
+      "BUILDER_MAX_TOKENS: '3000'" in flow)
 apps = json.loads((ROOT / "site" / "apps.json").read_text(encoding="utf-8"))
 paid = [a for a in apps if isinstance(a, dict) and a.get("published")
         and a.get("tier") == "full"]
