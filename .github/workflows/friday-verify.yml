@@ -315,11 +315,30 @@ jobs:
       # a missing cookie or a bot check leaves the itch.io checkout in place,
       # and the commit at the end records any public keys that were verified.
       - name: Create and verify the Payhip products
+        id: payhip
         continue-on-error: true
         run: python payhip_publish.py
         env:
           PAYHIP_SESSION_COOKIE: ${{ secrets.PAYHIP_SESSION_COOKIE }}
           PAYHIP_COOKIE_NAME: ${{ vars.PAYHIP_COOKIE_NAME }}
+
+      # Payhip can refuse a headless runner even with a valid session cookie.
+      # That must be visible in the run summary instead of quietly leaving the
+      # site on itch.io. The failure itself is also written under errors/ by
+      # payhip_publish.py; this only makes the outcome impossible to miss.
+      - name: Report the Payhip checkout state
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Payhip checkout"
+            if [ "${{ steps.payhip.outcome }}" = "success" ]; then
+              echo "- Payhip products verified: **yes**"
+            else
+              echo "- Payhip products verified: **no**"
+              echo "- Checkout stays on itch.io; see errors/ for the reason."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # The record step needs an id of its own. Without one, PUBLISHED was
       # written to an output belonging to this step and read by nothing, so

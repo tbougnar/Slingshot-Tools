@@ -2,7 +2,9 @@
 
 Payhip has no public API for creating products: the documented API covers
 coupons and licence keys only. So this script does what a seller does, in a real
-browser, with a stored ``payhip_session`` cookie from GitHub Secrets.
+browser, with a stored Payhip session cookie from GitHub Secrets. Payhip's
+session cookie is normally named ``cisession``; older accounts used
+``payhip_session``.
 
 The order is deliberately conservative:
 
@@ -51,7 +53,8 @@ MAX_PRICE = 5.0
 
 COOKIE = os.environ.get("PAYHIP_SESSION_COOKIE", "").strip()
 COOKIE_NAMES = [n.strip() for n in os.environ.get(
-    "PAYHIP_COOKIE_NAME", "payhip_session,PHPSESSID").split(",") if n.strip()]
+    "PAYHIP_COOKIE_NAME", "cisession,payhip_session,PHPSESSID").split(",")
+    if n.strip()]
 
 KEY_RE = re.compile(
     r"(?:[?&]product_key=|/product/edit/|/b/|/product/)([A-Za-z0-9]{3,20})"

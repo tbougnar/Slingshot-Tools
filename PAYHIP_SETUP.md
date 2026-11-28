@@ -12,11 +12,14 @@ or stored in the repository. If the cookie is missing or Payhip blocks the
 browser, the job logs the failure under `errors/` and leaves the itch.io
 checkout working.
 
-To get the cookie, sign in to Payhip in Chrome, press **F12**, open
-**Application → Cookies → payhip.com** and copy the value of `payhip_session`.
+To get the cookie, sign in to Payhip in the connected Chrome, press **F12**,
+open **Application → Cookies → payhip.com** and copy the value of `cisession`.
 If your account uses a differently named session cookie, set
 `PAYHIP_COOKIE_NAME` as a repository variable. The script never solves a
-captcha or a bot check; it reports it and stops.
+captcha or a bot check; it reports it and stops. A headless runner may still be
+refused by Payhip's bot protection; in that case create the products in the
+connected real Chrome and put only the verified public `/b/KEY` values in
+`site/payhip.json`, leaving the itch.io checkout as the fallback.
 
 Dry run before adding the secret:
 
