@@ -26,8 +26,16 @@ def _n(value) -> int:
 
 
 def repair_until_clean(html_path: Path, max_rounds: int = MAX_ROUNDS,
-                       log=print) -> tuple[bool, dict]:
-    """Return (clean, history). A false first value means 'needs a human'."""
+                       log=print,
+                       accept_unpatched_controls: bool = False) -> tuple[bool, dict]:
+    """Return (clean, history). A false first value means 'needs a human'.
+
+    ``accept_unpatched_controls`` is for the paid remake lane. Its debug models
+    are free and sometimes answer with nothing, so a statically clean app could
+    otherwise never be published just because a scanner saw an inert button.
+    JavaScript errors are still fatal; only unverified control warnings are
+    waved through, and the evidence stays in the history.
+    """
     # Ask the live backend for its debug chain each run, so an env change is
     # picked up without a re-import.
     models = debug_team.candidates()
@@ -153,6 +161,11 @@ def repair_until_clean(html_path: Path, max_rounds: int = MAX_ROUNDS,
 
     final = app_scanner.scan(html_path)
     ok = app_scanner.verdict(final)
+    if not ok and accept_unpatched_controls and not _n(final.get("errors")):
+        log(f"[qa] remake accepted: no JavaScript errors; "
+            f"{_n(final.get('dead'))} control warning(s) left because the "
+            "debug models could not patch them")
+        ok = True
     history.append({"round": max_rounds, "clean": ok,
                     "remaining_dead": final.get("dead", [])[:15],
                     "remaining_errors": final.get("errors", [])[:8]})

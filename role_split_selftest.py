@@ -106,6 +106,8 @@ check("the builder client waits for the 480B model",
       "TIMEOUT = 600" in provider)
 check("the remake lets credit reservations settle",
       "time.sleep(20)" in maker)
+check("the remake does not block on unpatchable control warnings",
+      "accept_unpatched_controls=True" in maker)
 apps = json.loads((ROOT / "site" / "apps.json").read_text(encoding="utf-8"))
 paid = [a for a in apps if isinstance(a, dict) and a.get("published")
         and a.get("tier") == "full"]

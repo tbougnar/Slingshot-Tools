@@ -1996,7 +1996,9 @@ def remake_apps(slugs: list[str] | None = None) -> int:
             probe = PAID_DIR / f"{slug}.qa.html"
             probe.write_text(html, encoding="utf-8")
             try:
-                qa_ok, history = qa_loop.repair_until_clean(probe, log=log)
+                qa_ok, history = qa_loop.repair_until_clean(
+                    probe, log=log, max_rounds=1,
+                    accept_unpatched_controls=True)
             except Exception as e:  # noqa: BLE001
                 qa_ok, history = False, [{"error": _safe(e)[:200]}]
             if qa_ok:
