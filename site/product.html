@@ -6,7 +6,8 @@
   <title>Product — Slingshot Tools</title>
   <meta name="description" content="A small, focused Windows app from Slingshot Tools. Buy once, keep it forever.">
   <meta name="robots" content="noindex">
-  <link rel="icon" href="favicon.png">
+  <link rel="icon" href="icons/web.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" sizes="any">
   <link rel="stylesheet" href="store.css">
 </head>
 <body>
@@ -24,8 +25,8 @@
           <select class="country-pick" data-country aria-label="Country for local prices"></select>
           <span class="currency-note" data-currency-note>USD</span>
         </label>
-        <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
-        <button class="cart-btn" type="button" data-cart-open>Cart <span data-cart-count>0</span></button>
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark mode"><img src="icons/moon.svg" alt="" width="18" height="18"></button>
+        <button class="cart-btn" type="button" data-cart-open><img src="icons/cart.svg" alt="" width="16" height="16">Cart <span data-cart-count>0</span></button>
       </div>
     </div>
   </header>
@@ -52,7 +53,7 @@
   <script>
     const S=window.SlingshotStore;
     const THEME_KEY="slingshot-theme"; const btn=document.getElementById("themeBtn"); const root=document.documentElement;
-    function paint(t){root.dataset.theme=t; btn.textContent=t==="dark"?"◐":"☀";}
+    function paint(t){root.dataset.theme=t; const img=btn&&btn.querySelector("img"); if(img) img.src=t==="dark"?"icons/moon.svg":"icons/sun.svg"; else if(btn) btn.textContent=t==="dark"?"◐":"☀";}
     let saved=null; try{saved=localStorage.getItem(THEME_KEY);}catch(e){}
     if(!saved)saved=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
     paint(saved); btn.onclick=()=>{const next=root.dataset.theme==="dark"?"light":"dark"; paint(next); try{localStorage.setItem(THEME_KEY,next);}catch(e){}};

@@ -173,6 +173,20 @@ check("and they are rendered",
 check("the style for them exists",
       ".optDiffs{" in css and ".diff{" in css)
 
+# --------------------------------------------------- the visible shell
+# A fixed, fully transparent bar let product text run underneath it on scroll,
+# and shrinking the whole type scale made the store feel broken. These are the
+# two things a visitor notices first, so keep them in the suite.
+check("the header stays translucent on scroll",
+      re.search(r"\.site-head\{[^}]*position:sticky", css, re.S) is not None
+      and "backdrop-filter:blur(14px)" in css)
+check("the body text keeps its readable size", "font:15px/1.6" in css)
+check("the header uses real local icons",
+      all(s in html for s in ("icons/globe.svg", "icons/moon.svg",
+                              "icons/cart.svg", "icons/web.svg")))
+check("the cart button keeps its icon when the theme changes",
+      'btn.querySelector("img")' in html)
+
 # --------------------------------------------------------------- countdown
 check("the countdown element exists", 'id="countdown"' in html)
 check("it is hidden until there is something to count",

@@ -115,26 +115,19 @@ def css() -> str:
     """Stying for that row, kept beside the markup so they cannot disagree."""
     return """
 .site-links {
-  display: flex; flex-wrap: wrap; gap: 10px;
+  display: flex; flex-wrap: wrap; gap: 18px;
   justify-content: center; align-items: center; margin: 28px 0 0;
 }
 .site-links a {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 9px 16px; border-radius: 999px;
-  border: 1px solid rgba(255,255,255,.14);
-  color: #f5f1ea; text-decoration: none;
-  font: 500 14px/1 system-ui, sans-serif; letter-spacing: .02em;
-  transition: border-color .18s, background .18s, transform .18s;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 0; border-bottom: 1px solid transparent;
+  color: inherit; text-decoration: none; color: var(--dim);
+  font: 500 13px/1.4 system-ui, sans-serif; letter-spacing: .02em;
+  transition: color .18s, border-color .18s;
 }
-.site-links a:hover {
-  border-color: #e45e5f; background: rgba(228,94,95,.10);
-  transform: translateY(-1px);
-}
-.site-links a.primary { border-color: rgba(228,94,95,.55); }
-.site-links img { width: 18px; height: 18px; flex: none; display: block; }
-@media (prefers-reduced-motion: reduce) {
-  .site-links a:hover { transform: none; }
-}
+.site-links a:hover { color: var(--fg); border-color: var(--fg); }
+.site-links a.primary { color: var(--fg); border-color: var(--line); }
+.site-links img { width: 16px; height: 16px; flex: none; display: block; color: currentColor; }
 """.strip()
 
 

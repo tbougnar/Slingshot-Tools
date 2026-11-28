@@ -36,6 +36,21 @@ for c in links.all_links():
     if not ok:
         fails.append(c["key"])
 
+# The footer icons are local files, not remote images or hand-written paths.
+# A missing SVG renders as an empty space beside the link, which looks worse
+# than no icon at all.
+for c in links.all_links():
+    src = links.icon_src(c["icon"])
+    if not src:
+        continue
+    where = ROOT / "site" / src
+    ok = where.exists() and (
+        "currentColor" in where.read_text(encoding="utf-8")
+        or "#FFFFFF" in where.read_text(encoding="utf-8"))
+    print(("  ok   " if ok else "  FAIL ") + f" local icon for {c['label']}")
+    if not ok:
+        fails.append(f"icon/{c['key']}")
+
 # the two primary destinations must be inside the footer, not elsewhere
 foot = re.search(r"<footer.*?</footer>", html, re.S)
 if foot:
