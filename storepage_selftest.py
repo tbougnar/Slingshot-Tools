@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -98,8 +99,13 @@ except (OSError, ValueError):
 check("the config exists and is public-safe",
       cfg_path.exists() and "enabled" in cfg and "products" in cfg
       and "api_key" not in json.dumps(cfg).lower())
-check("it starts disabled until products are added",
-      cfg.get("enabled") is False and cfg.get("products") == {}, str(cfg))
+products = cfg.get("products") if isinstance(cfg.get("products"), dict) else {}
+check("it holds only public keys, and enabled follows them",
+      isinstance(products, dict)
+      and all(re.fullmatch(r"[a-z0-9-]{1,80}", s)
+              and re.fullmatch(r"[A-Za-z0-9]{3,20}", str(k))
+              for s, k in products.items())
+      and cfg.get("enabled") is bool(products), str(cfg))
 check("the store URL is a Payhip host",
       str(cfg.get("store", "")).startswith("https://")
       and "payhip.com" in str(cfg.get("store", "")))
