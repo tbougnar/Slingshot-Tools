@@ -108,9 +108,15 @@ jobs:
           # nothing, and "|| true" hid that. Add each generated file only when
           # it exists and is not ignored.
           for f in data/self_upgrade.json data/improve_daily.json \
-                   data/goals.json data/signals.json errors/client-*.log; do
+                   data/goals.json data/signals.json; do
             [ -e "$f" ] || continue
             git check-ignore -q "$f" || git add "$f"
+          done
+          # errors/ holds huge workflow logs and is ignored as a whole, but the
+          # small browser-failure log is the one exception that must be kept.
+          for f in errors/client-*.log; do
+            [ -e "$f" ] || continue
+            git add -f "$f"
           done
           # The accepted patch is a tracked source file. Staging only data/
           # left the patch on the runner while data/self_upgrade.json recorded
