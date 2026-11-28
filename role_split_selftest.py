@@ -72,7 +72,7 @@ expect = {
     "update_trailer_script.py": ['best_model("updater")', 'role="updater"'],
     "learning_day_scan.py": ['best_model("updater")', 'role="updater"'],
     "kerit_ai_monitor.py": ['best_model("updater")', 'role="updater"'],
-    "debug_team2.py": ['role="debug"'],
+    "debug_team.py": ['role="debug"'],
 }
 for name, needles in expect.items():
     text = (ROOT / name).read_text(encoding="utf-8", errors="replace")

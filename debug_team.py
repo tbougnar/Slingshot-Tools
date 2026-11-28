@@ -13,7 +13,7 @@ import re
 
 
 def candidates() -> list[str]:
-    """The debug models for the live backend (OpenRouter first, Groq back).
+    """The remaining models, which are the only ones allowed to debug.
 
     This used to be a hard-coded list of Groq ids. Under any other backend
     every one of them is a 404, which the team reports as "no bugs found" --
@@ -52,7 +52,8 @@ def call(model: str, system: str, user: str, temperature: float = 0.2,
          max_tokens: int = 6000, reasoning: bool = False) -> str | None:
     try:
         import providers
-        return providers.chat(model, system, user, temperature, max_tokens)
+        return providers.chat(model, system, user, temperature, max_tokens,
+                              role="debug")
     except Exception as e:  # noqa: BLE001
         # keep the reason: a silent failure here looks identical to "the models
         # all refused", which is how a token limit hid for a whole run
