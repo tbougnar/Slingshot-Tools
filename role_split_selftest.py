@@ -143,6 +143,18 @@ for p in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         bad.append(p.name)
 check("no workflow supplies a Groq key", not bad, ", ".join(bad))
 
+print("\nNO SCHEDULED JOB MAY SPEND THE PAID BUILDER BLIND\n")
+builder_markers = ("self_upgrade.py", "stage_app.py", "--remake")
+scheduled_builder = []
+for p in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+    text = p.read_text(encoding="utf-8", errors="replace")
+    active_cron = any(line.strip().startswith("- cron:")
+                      for line in text.splitlines())
+    if active_cron and any(marker in text for marker in builder_markers):
+        scheduled_builder.append(p.name)
+check("paid-builder lanes are manual while credits are low",
+      not scheduled_builder, ", ".join(scheduled_builder))
+
 print()
 print("FAILURES:", fails if fails else "none")
 sys.exit(1 if fails else 0)

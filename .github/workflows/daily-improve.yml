@@ -15,9 +15,11 @@ name: Slingshot — daily self-improvement
 #   how a codebase becomes impossible to read and slow to change safely.
 
 on:
-  schedule:
-    # 06:00 UTC, Monday to Saturday
-    - cron: "0 6 * * 1,2,3,4,5,6"
+  # PAUSED 2026-11-29: self_upgrade.py uses the sole paid builder. With no
+  # OpenRouter balance this job can only fail or spend money the user does not
+  # have. Re-enable the cron below after credits are added.
+  # schedule:
+  #   - cron: "0 6 * * 1,2,3,4,5,6"
   workflow_dispatch:
     inputs:
       force:

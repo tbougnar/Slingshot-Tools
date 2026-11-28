@@ -1,12 +1,11 @@
 name: Slingshot — Friday, generate the week's tool
 
 on:
-  schedule:
-    # Friday 07:00 UTC. An hour before verification, deliberately: the model
-    # allowance is per minute for the whole account, so verifying in the same
-    # minute as generating leaves the repair step with nothing, and then no
-    # app can ever pass QA.
-    - cron: "0 7 * * 5"
+  # PAUSED 2026-11-29: stage_app.py builds with the sole paid developer. Keep
+  # this manual until credits exist; the remake lane is manual for the same
+  # reason. Re-enable the cron below when the balance is restored.
+  # schedule:
+  #   - cron: "0 7 * * 5"
   workflow_dispatch:
 
 permissions:
