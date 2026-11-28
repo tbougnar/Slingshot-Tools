@@ -68,9 +68,14 @@ def candidates(limit: int = BALLOT_SIZE) -> list:
 
 def open_ballot(force: bool = False) -> dict | None:
     """Open a ballot for the next build, unless one is already running."""
-    if dd.open_poll():
+    if dd.open_poll() and not force:
         log("a ballot is already open")
         return None
+    if not force:
+        visible = live_ballot_message()
+        if visible:
+            log("a ballot is already in #polls; not posting another")
+            return None
 
     opts = candidates()
     if len(opts) < 2:
@@ -107,6 +112,22 @@ def open_ballot(force: bool = False) -> dict | None:
     else:
         log(f"ballot recorded locally (discord: {dp.describe()})")
     return poll
+
+
+def live_ballot_message() -> dict | None:
+    """The newest ballot still visible in #polls, regardless of local state.
+
+    CI starts from a fresh checkout every week and data/polls.json is kept off
+    git on purpose: it holds Discord user ids. Reading the channel itself is
+    the only idempotence that survives that. The marker is a spoiler, so the
+    search cannot mistake an ordinary reply for a ballot.
+    """
+    for msg in dp.messages(BALLOT_CHANNEL, 100):
+        blob = ((msg.get("content") or "")
+                + json.dumps(msg.get("embeds") or [])).lower()
+        if "||ballot-" in blob:
+            return msg
+    return None
 
 
 def remember_message(pid: str) -> str | None:
@@ -255,11 +276,14 @@ def main() -> int:
             log("no ballot is open; one would be created")
         return 0
 
-    # close any aged ballot first, so a winner can steer the build that the
-    # new ballot is being raised for
+    # --force is the Friday close step. It closes the ballot that steers the
+    # build and does not open another one: the Monday job owns new ballots.
+    # Opening here was why a single week could show several vote messages.
     closed = close_ballot(force=force)
     if closed:
         log(f"winner: {closed.get('winner') or 'tie'}")
+    if force and "--open" not in sys.argv:
+        return 0
     open_ballot()
     return 0
 

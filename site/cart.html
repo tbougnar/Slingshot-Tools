@@ -19,6 +19,11 @@
         <a href="./#apps">Store</a><a href="./#votes">Votes</a><a href="./#events">Events</a>
       </nav>
       <div class="nav-actions">
+        <label class="country-wrap" title="Prices follow your country; change it any time">
+          <img src="icons/globe.svg" alt="" width="14" height="14">
+          <select class="country-pick" data-country aria-label="Country for local prices"></select>
+          <span class="currency-note" data-currency-note>USD</span>
+        </label>
         <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
         <button class="cart-btn" type="button" data-cart-open>Cart <span data-cart-count>0</span></button>
       </div>
@@ -36,11 +41,11 @@
       <p><strong>Slingshot Tools</strong> — small apps that just work.</p>
       <p>Paid once, yours forever. Works offline. Your data stays on your device.</p>
       <nav class="mini-links" aria-label="Slingshot Tools">
-        <a href="https://tbougnar.github.io/Slingshot-Tools/" rel="noopener" target="_blank">Website</a>
-        <a href="https://slingshot-tools.itch.io" rel="noopener" target="_blank">itch.io</a>
-        <a href="https://www.youtube.com/@Slingshot_Tools" rel="noopener" target="_blank">YouTube</a>
-        <a href="https://discord.gg/GpYKHRp73z" rel="noopener" target="_blank">Discord</a>
-        <a href="https://github.com/tbougnar/Slingshot-Tools" rel="noopener" target="_blank">GitHub</a>
+        <a href="https://tbougnar.github.io/Slingshot-Tools/" rel="noopener" target="_blank"><img src="icons/globe.svg" alt="">Website</a>
+        <a href="https://slingshot-tools.itch.io" rel="noopener" target="_blank"><img src="icons/itch.svg" alt="">itch.io</a>
+        <a href="https://www.youtube.com/@Slingshot_Tools" rel="noopener" target="_blank"><img src="icons/play.svg" alt="">YouTube</a>
+        <a href="https://discord.gg/GpYKHRp73z" rel="noopener" target="_blank"><img src="icons/chat.svg" alt="">Discord</a>
+        <a href="https://github.com/tbougnar/Slingshot-Tools" rel="noopener" target="_blank"><img src="icons/code.svg" alt="">GitHub</a>
       </nav>
     </div>
   </footer>
@@ -80,12 +85,12 @@
           '<div><div class="cart-line-title"><a href="'+S.esc(S.productUrl(p))+'">'+S.esc(S.titleOf(p))+'</a></div>'+
           '<div class="cart-line-sub">'+S.esc(p.lead.tag||"tool")+' · Windows · one-time</div>'+
           '<button class="cart-remove" type="button" data-remove="'+S.esc(S.slugOf(p))+'">Remove</button></div>'+
-          '<div class="cart-line-price">$'+S.priceOf(p).toFixed(2)+'</div>'+
+          '<div class="cart-line-price">'+S.formatPrice(S.priceOf(p))+'</div>'+
           (single?'<a class="cart-pay" href="'+S.esc(single)+'">Pay for this one on Payhip &rarr;</a>':'')+
           (buy?'<a class="cart-buy" href="'+S.esc(buy)+'">Pay for this one on itch.io &rarr;</a>':'')+
           '</div>';
       }).join('')+
-        '<div class="cart-summary"><span class="label">Estimated total</span><strong class="tabular">$'+total.toFixed(2)+'</strong></div>'+
+        '<div class="cart-summary"><span class="label">Estimated total</span><strong class="tabular">'+S.formatPrice(total)+'</strong></div>'+
         '<p class="cart-disclaimer">When Payhip is set up for every tool, its hosted cart calculates tax and the total. '+
         'If Payhip is not set up for a tool, there is no single mixed checkout: each app is sold on its own itch.io page. '+
         'The itch.io links stay here either way, including at the bottom of every page.</p>'+
@@ -99,6 +104,7 @@
     });
     document.addEventListener("slingshot-cart",function(){render(LAST);});
     document.addEventListener("slingshot-payhip",function(){render(LAST);});
+    document.addEventListener("slingshot-currency",function(){render(LAST);});
     fetch("apps.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
       LAST=Array.isArray(d)?d:(d.apps||[]);
       S.setCatalog(LAST); render(LAST);

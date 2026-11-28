@@ -194,14 +194,6 @@ INTRO = {
             "**Support:** ask in <#1558218181175156826>"),
         "color": BRAND,
     },
-    "owner-room": {
-        "title": "Owner",
-        "description": (
-            "Private. Just you and the bot.\n\n"
-            "Notes, secrets to paste, and anything that should not be read by "
-            "accident."),
-        "color": BRAND,
-    },
 }
 
 # Channels whose content goes stale as products ship, so they are refreshed

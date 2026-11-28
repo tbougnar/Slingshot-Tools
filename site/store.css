@@ -49,6 +49,12 @@ button{font:inherit;color:inherit}
 .nav-links a{font-size:13px;color:var(--dim);transition:color .15s var(--ease)}
 .nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--fg)}
 .nav-actions{display:flex;align-items:center;gap:4px;justify-self:end}
+.country-wrap{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 6px;border:1px solid var(--line)}
+.country-wrap img{width:14px;height:14px;opacity:.7}
+.country-pick{max-width:150px;height:34px;border:0;background:transparent;color:var(--dim);font:400 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.country-pick option{color:#111;background:#fff}
+.country-pick:hover,.country-pick:focus{color:var(--fg)}
+.currency-note{font:400 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 .spacer{display:none}
 .cart-btn{
   display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;
@@ -220,7 +226,8 @@ main{padding-top:var(--header)}
 .site-foot p{margin:0 0 6px}
 .site-foot strong{color:var(--fg);font-weight:600}
 .mini-links{display:flex;flex-wrap:wrap;gap:18px;margin-top:24px}
-.mini-links a{font:400 12px/18px var(--mono);text-transform:uppercase;color:var(--dim);border-bottom:1px solid transparent}
+.mini-links a{display:inline-flex;align-items:center;gap:7px;font:400 12px/18px var(--mono);text-transform:uppercase;color:var(--dim);border-bottom:1px solid transparent}
+.mini-links a img{width:14px;height:14px;display:block}
 .mini-links a:hover{color:var(--fg);border-color:var(--fg)}
 
 @media(prefers-reduced-motion:reduce){

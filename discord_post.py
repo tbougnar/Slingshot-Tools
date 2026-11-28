@@ -48,6 +48,22 @@ CHANNELS = {
 # working for anything that still asks for it.
 ALIASES = {"tools": "catalog"}
 
+# Only these channels are owned by the automation. A generic webhook used to
+# send ballots, articles and introductions all to whichever channel happened
+# to own that webhook; an explicit allowlist makes a wrong name a no-op instead
+# of a message in the wrong place. #owner-room is deliberately absent: it is a
+# private room, not a channel the bot writes to.
+POST_CHANNELS = {
+    "announcements", "polls", "results", "articles", "store", "roadmap",
+    "catalog", "rules", "downloads", "showcase", "support",
+    "checkout-help", "ideas", "idea-rating", "how-it-works", "changelog",
+    "links",
+}
+
+# A generic DISCORD_WEBHOOK_URL has no channel id, so it can only stand in for
+# the channel it was created in. Announcements are the one safe use.
+GENERIC_WEBHOOK_CHANNELS = {"announcements"}
+
 
 def log(msg: str) -> None:
     print(f"[discord] {msg}", flush=True)
@@ -250,23 +266,40 @@ def post_channel(name: str, payload: dict) -> bool:
 
 
 def post(name: str, payload: dict, webhook: str = "") -> bool:
-    """Send to a channel by name, falling back between webhook and bot.
+    """Send to a channel by name, in a fixed and predictable order.
 
-    ``webhook`` overrides the default webhook for this channel, for the poll
-    and result webhooks that may be set separately.
+    1. an explicit webhook for this call or this channel (already tied to the
+       right place);
+    2. the bot, resolving the name to an id in the configured guild;
+    3. the generic webhook, only for announcements - it points at one channel
+       and using it for ballots or results put them in the wrong room.
+
+    A name outside ``POST_CHANNELS`` is refused, so a typo cannot post into a
+    channel the automation does not own.
     """
-    target = webhook or (CHANNELS.get(name, "").strip() if name in CHANNELS
-                         else "") or WEBHOOK
-    if target.startswith("https://"):
-        if post_webhook(target, payload):
+    name = str(name or "").strip().lower()
+    alias = ALIASES.get(name, "")
+    if name not in POST_CHANNELS and alias not in POST_CHANNELS:
+        log(f"#{name} is not a channel this bot owns; nothing was posted")
+        return False
+
+    explicit = webhook.strip() if webhook else ""
+    if not explicit:
+        explicit = CHANNELS.get(name, "").strip()
+    if not explicit and alias:
+        explicit = CHANNELS.get(alias, "").strip()
+    if explicit.startswith("https://"):
+        if post_webhook(explicit, payload):
             return True
         log("webhook post failed, trying the bot instead")
 
+    # Bot routing must come before the generic webhook. find_channel honours
+    # an explicit numeric id and otherwise resolves the plain channel name.
     if post_channel(name, payload):
         return True
 
-    if target.startswith("https://") or not TOKEN:
-        return False
+    if name in GENERIC_WEBHOOK_CHANNELS and WEBHOOK.startswith("https://"):
+        return post_webhook(WEBHOOK, payload)
     return False
 
 

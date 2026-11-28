@@ -130,10 +130,10 @@ def main() -> int:
     log(f"the page lists {listed}, which is this product's build")
 
     price = float(paid.get("price") or 0)
-    if not (1.0 <= price <= 10.0):
-        log(f"the price ${price:.2f} is outside the $1-$10 rule, refusing")
+    if not (1.0 <= price <= 5.0):
+        log(f"the price ${price:.2f} is outside the $1-$5 rule, refusing")
         auditlog.blocked("publish-paid", job=slug,
-                         reason=f"price ${price:.2f} is outside the $1-$10 rule",
+                         reason=f"price ${price:.2f} is outside the $1-$5 rule",
                          evidence={"price": price})
         return 1
 

@@ -2,10 +2,8 @@ name: Slingshot — Sunday, open the weekly ballot
 
 on:
   schedule:
-    # Sunday 09:00 UTC
+    # Sunday 09:00 UTC. One schedule only: three crons posted three ballots.
     - cron: "0 9 * * 0"
-    - cron: "5 9 * * 0"
-    - cron: "10 9 * * 0"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +21,11 @@ jobs:
       DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
       DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      # Explicit ids win over the generic webhook, so the ballot lands in
+      # #polls and the result in #results rather than wherever a webhook was
+      # created. Empty secrets are fine: find_channel falls back to the name.
+      DISCORD_POLLS_CHANNEL_ID: ${{ secrets.DISCORD_POLLS_CHANNEL_ID }}
+      DISCORD_RESULTS_CHANNEL_ID: ${{ secrets.DISCORD_RESULTS_CHANNEL_ID }}
       SLINGSHOT_MONTHLY_HOURS: "9999"
       SLINGSHOT_EMERGENCY_HOURS: "9999"
     steps:
@@ -46,9 +49,8 @@ jobs:
         run: |
           python discord_intro.py --check
 
-      - name: Record the ballot
-        continue-on-error: true
-        run: python discord_polls.py
+      # weekly_cycle.py monday already runs discord_polls.py. A second call
+      # used to be a second chance to post a duplicate ballot.
 
       - name: Commit the ballot
         run: |

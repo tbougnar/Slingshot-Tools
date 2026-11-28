@@ -77,29 +77,36 @@ def all_links() -> list[dict]:
     return list(CHANNELS)
 
 
+# Real, white icons downloaded from Simple Icons and Lucide. The old hand-made
+# path strings looked like every other generated shape; these are the actual
+# brand marks. They are local files, so the page stays offline-friendly and no
+# external URL is added to the footer.
+ICON_FILES = {
+    "globe": "icons/globe.svg",
+    "bag": "icons/itch.svg",
+    "play": "icons/play.svg",
+    "chat": "icons/chat.svg",
+    "code": "icons/code.svg",
+}
+
+
+def icon_src(key: str) -> str:
+    """The local white SVG for a channel key, never a remote URL."""
+    return ICON_FILES.get(key, "")
+
+
 def footer_html() -> str:
     """The link row for the site, in the order the brand wants them read."""
-    icons = {
-        "globe": ("M12 2a10 10 0 100 0 10 10 0 000-20zm0 0c2.5 2.4 3.8 5.6 "
-                  "3.8 10S14.5 19.6 12 22m0-20C9.5 4.4 8.2 7.6 8.2 12S9.5 "
-                  "19.6 12 22"),
-        "bag": ("M6 8h12l1 12H5L6 8zm3 0V6a3 3 0 016 0v2"),
-        "play": ("M10 8l6 4-6 4V8zM3 5h18v14H3z"),
-        "chat": ("M4 5h16v11H8l-4 4V5z"),
-        "code": ("M9 8l-4 4 4 4m6-8l4 4-4 4m-3-10l-2 12"),
-    }
     out = ['<nav class="site-links" aria-label="Slingshot Tools">']
     for c in CHANNELS:
-        path = icons.get(c["icon"], "")
+        src = icon_src(c["icon"])
         prim = ' class="primary"' if c.get("primary") else ""
+        icon = (f'<img src="{src}" alt="" width="18" height="18">'
+                if src else "")
         out.append(
             f'  <a href="{c["url"]}"{prim} rel="noopener" '
             f'target="_blank" title="{c["label"]}">'
-            f'<svg viewBox="0 0 24 24" aria-hidden="true">'
-            f'<path d="{path}" fill="none" stroke="currentColor" '
-            f'stroke-width="1.6" stroke-linecap="round" '
-            f'stroke-linejoin="round"/></svg>'
-            f'<span>{c["label"]}</span></a>')
+            f'{icon}<span>{c["label"]}</span></a>')
     out.append("</nav>")
     return "\n".join(out)
 
@@ -124,8 +131,7 @@ def css() -> str:
   transform: translateY(-1px);
 }
 .site-links a.primary { border-color: rgba(228,94,95,.55); }
-.site-links svg { width: 18px; height: 18px; flex: none; }
-.site-links a.primary svg { color: #e45e5f; }
+.site-links img { width: 18px; height: 18px; flex: none; display: block; }
 @media (prefers-reduced-motion: reduce) {
   .site-links a:hover { transform: none; }
 }

@@ -16,6 +16,167 @@
    * still being added to Payhip. */
   var PAYHIP = {enabled: false, store: "https://payhip.com", products: {}};
 
+  /* Country detection and local currency. Prices stay in USD in the catalog
+   * and in Payhip/itch.io; this layer only changes what the visitor sees. A
+   * country selector lets anybody override a VPN or a wrong geolocation. */
+  var MONEY_KEY = "slingshot-country-v1";
+  var ERROR_KEY = "slingshot-client-errors-v1";
+  var MONEY = {countries: {}, rates: {USD: 1}, estimated: [],
+               code: "US", currency: "USD"};
+
+  function reportFailure(where, problem) {
+    var line = where + ": " + String(problem && problem.message || problem);
+    try { console.warn("[store] " + line); } catch (e) {}
+    /* A static site cannot write to errors/, but a local browser check reads
+     * this queue and appends it there. It is still a durable record on the
+     * machine that ran the check. */
+    try {
+      var arr = JSON.parse(localStorage.getItem(ERROR_KEY) || "[]");
+      if (!Array.isArray(arr)) arr = [];
+      arr.push({at: new Date().toISOString(), text: line.slice(0, 400)});
+      localStorage.setItem(ERROR_KEY, JSON.stringify(arr.slice(-50)));
+    } catch (e) {}
+  }
+
+  function storedCountry() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(MONEY_KEY) || "null");
+      if (raw && /^[A-Z]{2}$/.test(raw.code || "") &&
+          Date.now() - Number(raw.at || 0) < 86400000) return raw.code;
+    } catch (e) {}
+    return "";
+  }
+
+  function rememberCountry(code) {
+    try {
+      localStorage.setItem(MONEY_KEY, JSON.stringify(
+        {code: code, at: Date.now()}));
+    } catch (e) {}
+  }
+
+  function setCountry(code) {
+    var c = String(code || "").toUpperCase();
+    if (!/^[A-Z]{2}$/.test(c)) return;
+    if (MONEY.countries[c]) {
+      MONEY.code = c;
+      MONEY.currency = MONEY.countries[c].currency || "USD";
+    } else {
+      MONEY.code = c;
+      MONEY.currency = "USD";
+    }
+    rememberCountry(MONEY.code);
+    paintCountry();
+    document.dispatchEvent(new CustomEvent("slingshot-currency"));
+  }
+
+  function paintCountry() {
+    var sel = document.querySelector("[data-country]");
+    if (!sel) return;
+    if (!sel.options.length) {
+      var frag = document.createDocumentFragment();
+      Object.keys(MONEY.countries).sort(function (a, b) {
+        return String(MONEY.countries[a].name).localeCompare(
+          String(MONEY.countries[b].name));
+      }).forEach(function (code) {
+        var o = document.createElement("option");
+        o.value = code;
+        o.textContent = MONEY.countries[code].name + " (" +
+          MONEY.countries[code].currency + ")";
+        frag.appendChild(o);
+      });
+      sel.appendChild(frag);
+    }
+    sel.value = MONEY.code;
+    var note = document.querySelector("[data-currency-note]");
+    if (note) {
+      note.textContent = MONEY.currency +
+        (MONEY.estimated.indexOf(MONEY.currency) >= 0 ? " (estimated)" : "");
+    }
+  }
+
+  function setCurrency(data) {
+    var countries = (data && data.countries && typeof data.countries === "object")
+      ? data.countries : {};
+    var rawRates = (data && data.rates && typeof data.rates === "object")
+      ? data.rates : {};
+    var rates = {USD: 1};
+    Object.keys(rawRates).forEach(function (code) {
+      var n = Number(rawRates[code]);
+      if (/^[A-Z]{3}$/.test(code) && isFinite(n) && n > 0) rates[code] = n;
+    });
+    MONEY.countries = countries;
+    MONEY.rates = rates;
+    MONEY.estimated = Array.isArray(data.estimated_currencies)
+      ? data.estimated_currencies : [];
+    setCountry(storedCountry() || MONEY.code);
+  }
+
+  function formatPrice(usd) {
+    var amount = Number(usd) || 0;
+    var code = MONEY.currency || "USD";
+    /* A country with no usable rate keeps USD. Without this, Intl prints a
+     * made-up currency symbol (or "XXX 3.00") and looks like a real quote. */
+    if (!Object.prototype.hasOwnProperty.call(MONEY.rates, code)) code = "USD";
+    var rate = Number(MONEY.rates[code] || 1);
+    var value = code === "USD" ? amount : amount * rate;
+    var digits = (code === "KPW" || code === "JPY" || code === "KRW") ? 0 : 2;
+    var lang = (typeof navigator !== "undefined" && navigator.language) ||
+      "en-US";
+    try {
+      var text = new Intl.NumberFormat(lang, {
+        style: "currency", currency: code, maximumFractionDigits: digits,
+        minimumFractionDigits: digits
+      }).format(value);
+      return (MONEY.estimated.indexOf(code) >= 0 ? "\u2248 " : "") + text;
+    } catch (e) {
+      return "$" + amount.toFixed(2);
+    }
+  }
+
+  function countryFromLookup(url, field) {
+    var ctrl = (typeof AbortController === "function")
+      ? new AbortController() : null;
+    var timer = null;
+    if (ctrl) timer = setTimeout(function () { ctrl.abort(); }, 5000);
+    return fetch(url, ctrl ? {signal: ctrl.signal} : {})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var code = d && d[field];
+        return (typeof code === "string" && /^[A-Za-z]{2}$/.test(code))
+          ? code.toUpperCase() : "";
+      })
+      .catch(function () { return ""; })
+      .then(function (code) { if (timer) clearTimeout(timer); return code; });
+  }
+
+  function detectCountry() {
+    var known = storedCountry();
+    if (known) { setCountry(known); return; }
+    if (typeof fetch !== "function") return;
+    countryFromLookup("https://ipwho.is/", "country_code")
+      .then(function (code) {
+        return code || countryFromLookup("https://ipinfo.io/json", "country");
+      })
+      .then(function (code) {
+        if (code) setCountry(code);
+        else reportFailure("country detection", new Error("no country returned"));
+      });
+  }
+
+  function initCurrency() {
+    /* file:// (used by the offline selftests) blocks fetch, and a page opened
+     * from disk has no trustworthy public IP anyway. */
+    if (typeof location !== "undefined" && location.protocol === "file:") {
+      return;
+    }
+    detectCountry();
+    if (typeof fetch !== "function") return;
+    fetch("currency.json", {cache: "no-store"})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { if (data) setCurrency(data); })
+      .catch(function (e) { reportFailure("currency data", e); });
+  }
+
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
@@ -245,7 +406,7 @@
       '<div class="cart-line-body"><div class="cart-line-title">' + esc(titleOf(item)) + '</div>' +
       '<div class="cart-line-sub">' + esc((a.tag || "tool")) + ' · Windows · one-time</div>' +
       '<button class="cart-remove" type="button" data-remove="' + esc(slugOf(item)) + '">Remove</button></div>' +
-      '<div class="cart-line-price">$' + priceOf(item).toFixed(2) + '</div>' +
+      '<div class="cart-line-price">' + formatPrice(priceOf(item)) + '</div>' +
       (buy ? '<a class="cart-buy" href="' + esc(buy) + '">Buy on itch.io</a>' : '') +
       '</div>';
   }
@@ -269,9 +430,9 @@
         : '<div class="cart-empty">Your cart is empty.<br><a href="./">Browse the tools</a></div>';
     }
     if (totalEl) {
-      totalEl.textContent = "$" + chosen.reduce(function (s, p) {
+      totalEl.textContent = formatPrice(chosen.reduce(function (s, p) {
         return s + priceOf(p);
-      }, 0).toFixed(2);
+      }, 0));
     }
     var go = document.getElementById("cartGo");
     var pay = checkoutUrl(chosen);
@@ -356,10 +517,19 @@
     document.addEventListener("slingshot-cart", function () {
       renderDrawer(CATALOG);
     });
+    document.addEventListener("slingshot-currency", function () {
+      renderDrawer(CATALOG);
+    });
+    document.addEventListener("change", function (e) {
+      if (e.target && e.target.matches && e.target.matches("[data-country]")) {
+        setCountry(e.target.value);
+      }
+    });
     window.addEventListener("storage", function () {
       renderDrawer(CATALOG);
     });
     renderDrawer(CATALOG);
+    initCurrency();
     /* file:// blocks fetch, and a missing config simply means "still on
      * itch.io". Nothing here can break the page if Payhip is not set up. */
     fetch("payhip.json", {cache: "no-store"})
@@ -374,6 +544,8 @@
     buyUrl: buyUrl, shot: shot, cart: cart, add: add, remove: remove,
     setPayhip: setPayhip, payhipKey: payhipKey, payhipUrl: payhipUrl,
     checkoutUrl: checkoutUrl,
+    formatPrice: formatPrice, setCurrency: setCurrency, setCountry: setCountry,
+    detectCountry: detectCountry, reportFailure: reportFailure,
     clear: clear, init: init, setCatalog: setCatalog,
     openDrawer: openDrawer,
     closeDrawer: closeDrawer, renderDrawer: renderDrawer

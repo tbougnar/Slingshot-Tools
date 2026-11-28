@@ -96,6 +96,10 @@ jobs:
           python scan_selftest.py
           python check_exposure.py
 
+      - name: Record browser-side store failures
+        continue-on-error: true
+        run: python collect_client_errors.py
+
       - name: Commit
         run: |
           git config user.name "slingshot-bot"
@@ -104,7 +108,7 @@ jobs:
           # nothing, and "|| true" hid that. Add each generated file only when
           # it exists and is not ignored.
           for f in data/self_upgrade.json data/improve_daily.json \
-                   data/goals.json data/signals.json; do
+                   data/goals.json data/signals.json errors/client-*.log; do
             [ -e "$f" ] || continue
             git check-ignore -q "$f" || git add "$f"
           done

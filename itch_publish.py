@@ -979,8 +979,8 @@ def record(slug: str, url: str, price: float) -> bool:
     if not family:
         log(f"{slug} is not in the catalog")
         return False
-    if not (1.0 <= price <= 10.0):
-        log(f"the price ${price:.2f} is outside the $1-$10 rule, refusing")
+    if not (1.0 <= price <= 5.0):
+        log(f"the price ${price:.2f} is outside the $1-$5 rule, refusing")
         return False
 
     for entry in family:
@@ -1275,7 +1275,7 @@ def main() -> int:
             # publishing, so it is published from what the build says.
             log(f"no published.json, but {slug} has a paid build; publishing it")
             title, price = _describe(slug)
-            if not (1.0 <= price <= 10.0):
+            if not (1.0 <= price <= 5.0):
                 price = float(os.environ.get("PRICE_START") or 3.0)
             auditlog.started("itch-publish", job=slug,
                              action=f"publish {title}",

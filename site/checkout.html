@@ -21,8 +21,10 @@
   ol{padding-left:20px;color:var(--dim);font-size:14px}
   a.back{color:var(--dim);font-size:13px;text-decoration:none}
   .mini-links{display:flex;flex-wrap:wrap;gap:18px}
-  .mini-links a{color:var(--dim);font:12px ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+  .mini-links a{display:inline-flex;align-items:center;gap:7px;color:var(--dim);font:12px ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+  .mini-links a img{width:14px;height:14px;display:block}
   .mini-links a:hover{color:var(--txt)}
+  .currency-note{font:12px ui-monospace,Consolas,monospace;color:var(--dim);text-align:right}
 </style>
 </head>
 <body>
@@ -30,6 +32,7 @@
   <h1 id="h">Full edition</h1>
   <p class="sub">This is the itch.io handoff, kept as a fallback. When Payhip is set up the cart sends the whole order there and Payhip calculates the total.</p>
   <div class="row"><span id="lbl">Full edition</span><span class="amt" id="amt">$0.00</span></div>
+  <p class="currency-note" data-currency-note style="margin:6px 0 0">USD</p>
   <a class="go" id="go" href="#">Continue to checkout</a>
   <div id="soon" class="note" style="display:none">
     This tool is not on sale yet. We will announce it in Discord when it
@@ -46,12 +49,13 @@
   <p style="margin-top:20px"><a class="back" href="./">&larr; Back to all apps</a></p>
 </div>
 <nav class="mini-links" aria-label="Slingshot Tools" style="max-width:480px;margin:24px auto 0">
-  <a href="https://tbougnar.github.io/Slingshot-Tools/" rel="noopener" target="_blank">Website</a>
-  <a href="https://slingshot-tools.itch.io" rel="noopener" target="_blank">itch.io</a>
-  <a href="https://www.youtube.com/@Slingshot_Tools" rel="noopener" target="_blank">YouTube</a>
-  <a href="https://discord.gg/GpYKHRp73z" rel="noopener" target="_blank">Discord</a>
-  <a href="https://github.com/tbougnar/Slingshot-Tools" rel="noopener" target="_blank">GitHub</a>
+  <a href="https://tbougnar.github.io/Slingshot-Tools/" rel="noopener" target="_blank"><img src="icons/globe.svg" alt="">Website</a>
+  <a href="https://slingshot-tools.itch.io" rel="noopener" target="_blank"><img src="icons/itch.svg" alt="">itch.io</a>
+  <a href="https://www.youtube.com/@Slingshot_Tools" rel="noopener" target="_blank"><img src="icons/play.svg" alt="">YouTube</a>
+  <a href="https://discord.gg/GpYKHRp73z" rel="noopener" target="_blank"><img src="icons/chat.svg" alt="">Discord</a>
+  <a href="https://github.com/tbougnar/Slingshot-Tools" rel="noopener" target="_blank"><img src="icons/code.svg" alt="">GitHub</a>
 </nav>
+<script src="store.js"></script>
 <script>
 // The catalog carries the itch.io page for each product. This page only
 // forwards to it, so no payment details ever touch this site.
@@ -59,8 +63,12 @@ const q=new URLSearchParams(location.search);
 const itch=q.get('itch')||'';
 const title=q.get('title')||'Slingshot Tools';
 const price=parseFloat(q.get('price')||'0');
+const S=window.SlingshotStore;
 document.getElementById('h').textContent=title;
-document.getElementById('amt').textContent=price>0?'$'+price.toFixed(2):'Not on sale yet';
+function paintPrice(){document.getElementById('amt').textContent=price>0?S.formatPrice(price):'Not on sale yet';}
+paintPrice();
+document.addEventListener('slingshot-currency',paintPrice);
+fetch('currency.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)S.setCurrency(d);}).catch(e=>S.reportFailure('currency data',e));
 const cancelled=q.get('cancelled');
 const paid=q.get('paid');
 if(cancelled){

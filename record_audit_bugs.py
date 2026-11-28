@@ -392,7 +392,7 @@ FOUND = [
      "CRITICAL", "pricing", ["pricing.py"], "VERIFIED_FIXED",
      "charm() subtracts a cent unconditionally and was applied after clamp(), "
      "so charm(clamp(1.00)) is 0.99. publish_paid.py and itch_publish.record() "
-     "both refuse any price outside $1-$10, so a product nudged to $0.99 could "
+     "both refused any price outside their band at the time, so a product nudged to $0.99 could "
      "never be listed. Worse, decide() signals a hold by returning the current "
      "price, so every run also applied charm to a price that had been decided "
      "not to move, sliding it down a cent per run for ever, and writing "

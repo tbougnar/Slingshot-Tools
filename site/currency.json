@@ -1,0 +1,1962 @@
+{
+  "updated": "2026-11-28T12:24:42+00:00",
+  "source": "https://raw.githubusercontent.com/mledoze/countries/master/countries.json",
+  "rate_source": "https://open.er-api.com/v6/latest/USD",
+  "rate_updated": "Sat, 28 Nov 2026 00:02:31 +0000",
+  "countries": {
+    "AW": {
+      "name": "Aruba",
+      "currency": "AWG",
+      "currencies": [
+        "AWG"
+      ]
+    },
+    "AF": {
+      "name": "Afghanistan",
+      "currency": "AFN",
+      "currencies": [
+        "AFN"
+      ]
+    },
+    "AO": {
+      "name": "Angola",
+      "currency": "AOA",
+      "currencies": [
+        "AOA"
+      ]
+    },
+    "AI": {
+      "name": "Anguilla",
+      "currency": "XCD",
+      "currencies": [
+        "XCD"
+      ]
+    },
+    "AX": {
+      "name": "Åland Islands",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "AL": {
+      "name": "Albania",
+      "currency": "ALL",
+      "currencies": [
+        "ALL"
+      ]
+    },
+    "AD": {
+      "name": "Andorra",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "AE": {
+      "name": "United Arab Emirates",
+      "currency": "AED",
+      "currencies": [
+        "AED"
+      ]
+    },
+    "AR": {
+      "name": "Argentina",
+      "currency": "ARS",
+      "currencies": [
+        "ARS"
+      ]
+    },
+    "AM": {
+      "name": "Armenia",
+      "currency": "AMD",
+      "currencies": [
+        "AMD"
+      ]
+    },
+    "AS": {
+      "name": "American Samoa",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "AQ": {
+      "name": "Antarctica",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "TF": {
+      "name": "French Southern and Antarctic Lands",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "AG": {
+      "name": "Antigua and Barbuda",
+      "currency": "XCD",
+      "currencies": [
+        "XCD"
+      ]
+    },
+    "AU": {
+      "name": "Australia",
+      "currency": "AUD",
+      "currencies": [
+        "AUD"
+      ]
+    },
+    "AT": {
+      "name": "Austria",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "AZ": {
+      "name": "Azerbaijan",
+      "currency": "AZN",
+      "currencies": [
+        "AZN"
+      ]
+    },
+    "BI": {
+      "name": "Burundi",
+      "currency": "BIF",
+      "currencies": [
+        "BIF"
+      ]
+    },
+    "BE": {
+      "name": "Belgium",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "BJ": {
+      "name": "Benin",
+      "currency": "XOF",
+      "currencies": [
+        "XOF"
+      ]
+    },
+    "BF": {
+      "name": "Burkina Faso",
+      "currency": "XOF",
+      "currencies": [
+        "XOF"
+      ]
+    },
+    "BD": {
+      "name": "Bangladesh",
+      "currency": "BDT",
+      "currencies": [
+        "BDT"
+      ]
+    },
+    "BG": {
+      "name": "Bulgaria",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "BH": {
+      "name": "Bahrain",
+      "currency": "BHD",
+      "currencies": [
+        "BHD"
+      ]
+    },
+    "BS": {
+      "name": "Bahamas",
+      "currency": "BSD",
+      "currencies": [
+        "BSD",
+        "USD"
+      ]
+    },
+    "BA": {
+      "name": "Bosnia and Herzegovina",
+      "currency": "BAM",
+      "currencies": [
+        "BAM"
+      ]
+    },
+    "BL": {
+      "name": "Saint Barthélemy",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "SH": {
+      "name": "Saint Helena, Ascension and Tristan da Cunha",
+      "currency": "GBP",
+      "currencies": [
+        "GBP",
+        "SHP"
+      ]
+    },
+    "BY": {
+      "name": "Belarus",
+      "currency": "BYN",
+      "currencies": [
+        "BYN"
+      ]
+    },
+    "BZ": {
+      "name": "Belize",
+      "currency": "BZD",
+      "currencies": [
+        "BZD"
+      ]
+    },
+    "BM": {
+      "name": "Bermuda",
+      "currency": "BMD",
+      "currencies": [
+        "BMD"
+      ]
+    },
+    "BO": {
+      "name": "Bolivia",
+      "currency": "BOB",
+      "currencies": [
+        "BOB"
+      ]
+    },
+    "BQ": {
+      "name": "Caribbean Netherlands",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "BR": {
+      "name": "Brazil",
+      "currency": "BRL",
+      "currencies": [
+        "BRL"
+      ]
+    },
+    "BB": {
+      "name": "Barbados",
+      "currency": "BBD",
+      "currencies": [
+        "BBD"
+      ]
+    },
+    "BN": {
+      "name": "Brunei",
+      "currency": "BND",
+      "currencies": [
+        "BND",
+        "SGD"
+      ]
+    },
+    "BT": {
+      "name": "Bhutan",
+      "currency": "BTN",
+      "currencies": [
+        "BTN",
+        "INR"
+      ]
+    },
+    "BV": {
+      "name": "Bouvet Island",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "BW": {
+      "name": "Botswana",
+      "currency": "BWP",
+      "currencies": [
+        "BWP"
+      ]
+    },
+    "CF": {
+      "name": "Central African Republic",
+      "currency": "XAF",
+      "currencies": [
+        "XAF"
+      ]
+    },
+    "CA": {
+      "name": "Canada",
+      "currency": "CAD",
+      "currencies": [
+        "CAD"
+      ]
+    },
+    "CC": {
+      "name": "Cocos (Keeling) Islands",
+      "currency": "AUD",
+      "currencies": [
+        "AUD"
+      ]
+    },
+    "CH": {
+      "name": "Switzerland",
+      "currency": "CHF",
+      "currencies": [
+        "CHF"
+      ]
+    },
+    "CL": {
+      "name": "Chile",
+      "currency": "CLP",
+      "currencies": [
+        "CLP"
+      ]
+    },
+    "CN": {
+      "name": "China",
+      "currency": "CNY",
+      "currencies": [
+        "CNY"
+      ]
+    },
+    "CI": {
+      "name": "Ivory Coast",
+      "currency": "XOF",
+      "currencies": [
+        "XOF"
+      ]
+    },
+    "CM": {
+      "name": "Cameroon",
+      "currency": "XAF",
+      "currencies": [
+        "XAF"
+      ]
+    },
+    "CD": {
+      "name": "DR Congo",
+      "currency": "CDF",
+      "currencies": [
+        "CDF"
+      ]
+    },
+    "CG": {
+      "name": "Congo",
+      "currency": "XAF",
+      "currencies": [
+        "XAF"
+      ]
+    },
+    "CK": {
+      "name": "Cook Islands",
+      "currency": "CKD",
+      "currencies": [
+        "CKD",
+        "NZD"
+      ]
+    },
+    "CO": {
+      "name": "Colombia",
+      "currency": "COP",
+      "currencies": [
+        "COP"
+      ]
+    },
+    "KM": {
+      "name": "Comoros",
+      "currency": "KMF",
+      "currencies": [
+        "KMF"
+      ]
+    },
+    "CV": {
+      "name": "Cape Verde",
+      "currency": "CVE",
+      "currencies": [
+        "CVE"
+      ]
+    },
+    "CR": {
+      "name": "Costa Rica",
+      "currency": "CRC",
+      "currencies": [
+        "CRC"
+      ]
+    },
+    "CU": {
+      "name": "Cuba",
+      "currency": "CUP",
+      "currencies": [
+        "CUP"
+      ]
+    },
+    "CW": {
+      "name": "Curaçao",
+      "currency": "XCG",
+      "currencies": [
+        "XCG"
+      ]
+    },
+    "CX": {
+      "name": "Christmas Island",
+      "currency": "AUD",
+      "currencies": [
+        "AUD"
+      ]
+    },
+    "KY": {
+      "name": "Cayman Islands",
+      "currency": "KYD",
+      "currencies": [
+        "KYD"
+      ]
+    },
+    "CY": {
+      "name": "Cyprus",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "CZ": {
+      "name": "Czechia",
+      "currency": "CZK",
+      "currencies": [
+        "CZK"
+      ]
+    },
+    "DE": {
+      "name": "Germany",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "DJ": {
+      "name": "Djibouti",
+      "currency": "DJF",
+      "currencies": [
+        "DJF"
+      ]
+    },
+    "DM": {
+      "name": "Dominica",
+      "currency": "XCD",
+      "currencies": [
+        "XCD"
+      ]
+    },
+    "DK": {
+      "name": "Denmark",
+      "currency": "DKK",
+      "currencies": [
+        "DKK"
+      ]
+    },
+    "DO": {
+      "name": "Dominican Republic",
+      "currency": "DOP",
+      "currencies": [
+        "DOP"
+      ]
+    },
+    "DZ": {
+      "name": "Algeria",
+      "currency": "DZD",
+      "currencies": [
+        "DZD"
+      ]
+    },
+    "EC": {
+      "name": "Ecuador",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "EG": {
+      "name": "Egypt",
+      "currency": "EGP",
+      "currencies": [
+        "EGP"
+      ]
+    },
+    "ER": {
+      "name": "Eritrea",
+      "currency": "ERN",
+      "currencies": [
+        "ERN"
+      ]
+    },
+    "EH": {
+      "name": "Western Sahara",
+      "currency": "DZD",
+      "currencies": [
+        "DZD",
+        "MAD",
+        "MRU"
+      ]
+    },
+    "ES": {
+      "name": "Spain",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "EE": {
+      "name": "Estonia",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "ET": {
+      "name": "Ethiopia",
+      "currency": "ETB",
+      "currencies": [
+        "ETB"
+      ]
+    },
+    "FI": {
+      "name": "Finland",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "FJ": {
+      "name": "Fiji",
+      "currency": "FJD",
+      "currencies": [
+        "FJD"
+      ]
+    },
+    "FK": {
+      "name": "Falkland Islands",
+      "currency": "FKP",
+      "currencies": [
+        "FKP"
+      ]
+    },
+    "FR": {
+      "name": "France",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "FO": {
+      "name": "Faroe Islands",
+      "currency": "DKK",
+      "currencies": [
+        "DKK",
+        "FOK"
+      ]
+    },
+    "FM": {
+      "name": "Micronesia",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "GA": {
+      "name": "Gabon",
+      "currency": "XAF",
+      "currencies": [
+        "XAF"
+      ]
+    },
+    "GB": {
+      "name": "United Kingdom",
+      "currency": "GBP",
+      "currencies": [
+        "GBP"
+      ]
+    },
+    "GE": {
+      "name": "Georgia",
+      "currency": "GEL",
+      "currencies": [
+        "GEL"
+      ]
+    },
+    "GG": {
+      "name": "Guernsey",
+      "currency": "GBP",
+      "currencies": [
+        "GBP",
+        "GGP"
+      ]
+    },
+    "GH": {
+      "name": "Ghana",
+      "currency": "GHS",
+      "currencies": [
+        "GHS"
+      ]
+    },
+    "GI": {
+      "name": "Gibraltar",
+      "currency": "GIP",
+      "currencies": [
+        "GIP"
+      ]
+    },
+    "GN": {
+      "name": "Guinea",
+      "currency": "GNF",
+      "currencies": [
+        "GNF"
+      ]
+    },
+    "GP": {
+      "name": "Guadeloupe",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "GM": {
+      "name": "Gambia",
+      "currency": "GMD",
+      "currencies": [
+        "GMD"
+      ]
+    },
+    "GW": {
+      "name": "Guinea-Bissau",
+      "currency": "XOF",
+      "currencies": [
+        "XOF"
+      ]
+    },
+    "GQ": {
+      "name": "Equatorial Guinea",
+      "currency": "XAF",
+      "currencies": [
+        "XAF"
+      ]
+    },
+    "GR": {
+      "name": "Greece",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "GD": {
+      "name": "Grenada",
+      "currency": "XCD",
+      "currencies": [
+        "XCD"
+      ]
+    },
+    "GL": {
+      "name": "Greenland",
+      "currency": "DKK",
+      "currencies": [
+        "DKK"
+      ]
+    },
+    "GT": {
+      "name": "Guatemala",
+      "currency": "GTQ",
+      "currencies": [
+        "GTQ"
+      ]
+    },
+    "GF": {
+      "name": "French Guiana",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "GU": {
+      "name": "Guam",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "GY": {
+      "name": "Guyana",
+      "currency": "GYD",
+      "currencies": [
+        "GYD"
+      ]
+    },
+    "HK": {
+      "name": "Hong Kong",
+      "currency": "HKD",
+      "currencies": [
+        "HKD"
+      ]
+    },
+    "HM": {
+      "name": "Heard Island and McDonald Islands",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "HN": {
+      "name": "Honduras",
+      "currency": "HNL",
+      "currencies": [
+        "HNL"
+      ]
+    },
+    "HR": {
+      "name": "Croatia",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "HT": {
+      "name": "Haiti",
+      "currency": "HTG",
+      "currencies": [
+        "HTG"
+      ]
+    },
+    "HU": {
+      "name": "Hungary",
+      "currency": "HUF",
+      "currencies": [
+        "HUF"
+      ]
+    },
+    "ID": {
+      "name": "Indonesia",
+      "currency": "IDR",
+      "currencies": [
+        "IDR"
+      ]
+    },
+    "IM": {
+      "name": "Isle of Man",
+      "currency": "GBP",
+      "currencies": [
+        "GBP",
+        "IMP"
+      ]
+    },
+    "IN": {
+      "name": "India",
+      "currency": "INR",
+      "currencies": [
+        "INR"
+      ]
+    },
+    "IO": {
+      "name": "British Indian Ocean Territory",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "IE": {
+      "name": "Ireland",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "IR": {
+      "name": "Iran",
+      "currency": "IRR",
+      "currencies": [
+        "IRR"
+      ]
+    },
+    "IQ": {
+      "name": "Iraq",
+      "currency": "IQD",
+      "currencies": [
+        "IQD"
+      ]
+    },
+    "IS": {
+      "name": "Iceland",
+      "currency": "ISK",
+      "currencies": [
+        "ISK"
+      ]
+    },
+    "IL": {
+      "name": "Israel",
+      "currency": "ILS",
+      "currencies": [
+        "ILS"
+      ]
+    },
+    "IT": {
+      "name": "Italy",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "JM": {
+      "name": "Jamaica",
+      "currency": "JMD",
+      "currencies": [
+        "JMD"
+      ]
+    },
+    "JE": {
+      "name": "Jersey",
+      "currency": "GBP",
+      "currencies": [
+        "GBP",
+        "JEP"
+      ]
+    },
+    "JO": {
+      "name": "Jordan",
+      "currency": "JOD",
+      "currencies": [
+        "JOD"
+      ]
+    },
+    "JP": {
+      "name": "Japan",
+      "currency": "JPY",
+      "currencies": [
+        "JPY"
+      ]
+    },
+    "KZ": {
+      "name": "Kazakhstan",
+      "currency": "KZT",
+      "currencies": [
+        "KZT"
+      ]
+    },
+    "KE": {
+      "name": "Kenya",
+      "currency": "KES",
+      "currencies": [
+        "KES"
+      ]
+    },
+    "KG": {
+      "name": "Kyrgyzstan",
+      "currency": "KGS",
+      "currencies": [
+        "KGS"
+      ]
+    },
+    "KH": {
+      "name": "Cambodia",
+      "currency": "KHR",
+      "currencies": [
+        "KHR",
+        "USD"
+      ]
+    },
+    "KI": {
+      "name": "Kiribati",
+      "currency": "AUD",
+      "currencies": [
+        "AUD",
+        "KID"
+      ]
+    },
+    "KN": {
+      "name": "Saint Kitts and Nevis",
+      "currency": "XCD",
+      "currencies": [
+        "XCD"
+      ]
+    },
+    "KR": {
+      "name": "South Korea",
+      "currency": "KRW",
+      "currencies": [
+        "KRW"
+      ]
+    },
+    "XK": {
+      "name": "Kosovo",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "KW": {
+      "name": "Kuwait",
+      "currency": "KWD",
+      "currencies": [
+        "KWD"
+      ]
+    },
+    "LA": {
+      "name": "Laos",
+      "currency": "LAK",
+      "currencies": [
+        "LAK"
+      ]
+    },
+    "LB": {
+      "name": "Lebanon",
+      "currency": "LBP",
+      "currencies": [
+        "LBP"
+      ]
+    },
+    "LR": {
+      "name": "Liberia",
+      "currency": "LRD",
+      "currencies": [
+        "LRD"
+      ]
+    },
+    "LY": {
+      "name": "Libya",
+      "currency": "LYD",
+      "currencies": [
+        "LYD"
+      ]
+    },
+    "LC": {
+      "name": "Saint Lucia",
+      "currency": "XCD",
+      "currencies": [
+        "XCD"
+      ]
+    },
+    "LI": {
+      "name": "Liechtenstein",
+      "currency": "CHF",
+      "currencies": [
+        "CHF"
+      ]
+    },
+    "LK": {
+      "name": "Sri Lanka",
+      "currency": "LKR",
+      "currencies": [
+        "LKR"
+      ]
+    },
+    "LS": {
+      "name": "Lesotho",
+      "currency": "LSL",
+      "currencies": [
+        "LSL",
+        "ZAR"
+      ]
+    },
+    "LT": {
+      "name": "Lithuania",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "LU": {
+      "name": "Luxembourg",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "LV": {
+      "name": "Latvia",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "MO": {
+      "name": "Macau",
+      "currency": "MOP",
+      "currencies": [
+        "MOP"
+      ]
+    },
+    "MF": {
+      "name": "Saint Martin",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "MA": {
+      "name": "Morocco",
+      "currency": "MAD",
+      "currencies": [
+        "MAD"
+      ]
+    },
+    "MC": {
+      "name": "Monaco",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "MD": {
+      "name": "Moldova",
+      "currency": "MDL",
+      "currencies": [
+        "MDL"
+      ]
+    },
+    "MG": {
+      "name": "Madagascar",
+      "currency": "MGA",
+      "currencies": [
+        "MGA"
+      ]
+    },
+    "MV": {
+      "name": "Maldives",
+      "currency": "MVR",
+      "currencies": [
+        "MVR"
+      ]
+    },
+    "MX": {
+      "name": "Mexico",
+      "currency": "MXN",
+      "currencies": [
+        "MXN"
+      ]
+    },
+    "MH": {
+      "name": "Marshall Islands",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "MK": {
+      "name": "North Macedonia",
+      "currency": "MKD",
+      "currencies": [
+        "MKD"
+      ]
+    },
+    "ML": {
+      "name": "Mali",
+      "currency": "XOF",
+      "currencies": [
+        "XOF"
+      ]
+    },
+    "MT": {
+      "name": "Malta",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "MM": {
+      "name": "Myanmar",
+      "currency": "MMK",
+      "currencies": [
+        "MMK"
+      ]
+    },
+    "ME": {
+      "name": "Montenegro",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "MN": {
+      "name": "Mongolia",
+      "currency": "MNT",
+      "currencies": [
+        "MNT"
+      ]
+    },
+    "MP": {
+      "name": "Northern Mariana Islands",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "MZ": {
+      "name": "Mozambique",
+      "currency": "MZN",
+      "currencies": [
+        "MZN"
+      ]
+    },
+    "MR": {
+      "name": "Mauritania",
+      "currency": "MRU",
+      "currencies": [
+        "MRU"
+      ]
+    },
+    "MS": {
+      "name": "Montserrat",
+      "currency": "XCD",
+      "currencies": [
+        "XCD"
+      ]
+    },
+    "MQ": {
+      "name": "Martinique",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "MU": {
+      "name": "Mauritius",
+      "currency": "MUR",
+      "currencies": [
+        "MUR"
+      ]
+    },
+    "MW": {
+      "name": "Malawi",
+      "currency": "MWK",
+      "currencies": [
+        "MWK"
+      ]
+    },
+    "MY": {
+      "name": "Malaysia",
+      "currency": "MYR",
+      "currencies": [
+        "MYR"
+      ]
+    },
+    "YT": {
+      "name": "Mayotte",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "NA": {
+      "name": "Namibia",
+      "currency": "NAD",
+      "currencies": [
+        "NAD",
+        "ZAR"
+      ]
+    },
+    "NC": {
+      "name": "New Caledonia",
+      "currency": "XPF",
+      "currencies": [
+        "XPF"
+      ]
+    },
+    "NE": {
+      "name": "Niger",
+      "currency": "XOF",
+      "currencies": [
+        "XOF"
+      ]
+    },
+    "NF": {
+      "name": "Norfolk Island",
+      "currency": "AUD",
+      "currencies": [
+        "AUD"
+      ]
+    },
+    "NG": {
+      "name": "Nigeria",
+      "currency": "NGN",
+      "currencies": [
+        "NGN"
+      ]
+    },
+    "NI": {
+      "name": "Nicaragua",
+      "currency": "NIO",
+      "currencies": [
+        "NIO"
+      ]
+    },
+    "NU": {
+      "name": "Niue",
+      "currency": "NZD",
+      "currencies": [
+        "NZD"
+      ]
+    },
+    "NL": {
+      "name": "Netherlands",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "NO": {
+      "name": "Norway",
+      "currency": "NOK",
+      "currencies": [
+        "NOK"
+      ]
+    },
+    "NP": {
+      "name": "Nepal",
+      "currency": "NPR",
+      "currencies": [
+        "NPR"
+      ]
+    },
+    "NR": {
+      "name": "Nauru",
+      "currency": "AUD",
+      "currencies": [
+        "AUD"
+      ]
+    },
+    "NZ": {
+      "name": "New Zealand",
+      "currency": "NZD",
+      "currencies": [
+        "NZD"
+      ]
+    },
+    "OM": {
+      "name": "Oman",
+      "currency": "OMR",
+      "currencies": [
+        "OMR"
+      ]
+    },
+    "PK": {
+      "name": "Pakistan",
+      "currency": "PKR",
+      "currencies": [
+        "PKR"
+      ]
+    },
+    "PA": {
+      "name": "Panama",
+      "currency": "PAB",
+      "currencies": [
+        "PAB",
+        "USD"
+      ]
+    },
+    "PN": {
+      "name": "Pitcairn Islands",
+      "currency": "NZD",
+      "currencies": [
+        "NZD"
+      ]
+    },
+    "PE": {
+      "name": "Peru",
+      "currency": "PEN",
+      "currencies": [
+        "PEN"
+      ]
+    },
+    "PH": {
+      "name": "Philippines",
+      "currency": "PHP",
+      "currencies": [
+        "PHP"
+      ]
+    },
+    "PW": {
+      "name": "Palau",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "PG": {
+      "name": "Papua New Guinea",
+      "currency": "PGK",
+      "currencies": [
+        "PGK"
+      ]
+    },
+    "PL": {
+      "name": "Poland",
+      "currency": "PLN",
+      "currencies": [
+        "PLN"
+      ]
+    },
+    "PR": {
+      "name": "Puerto Rico",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "KP": {
+      "name": "North Korea",
+      "currency": "KPW",
+      "currencies": [
+        "KPW"
+      ]
+    },
+    "PT": {
+      "name": "Portugal",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "PY": {
+      "name": "Paraguay",
+      "currency": "PYG",
+      "currencies": [
+        "PYG"
+      ]
+    },
+    "PS": {
+      "name": "Palestine",
+      "currency": "EGP",
+      "currencies": [
+        "EGP",
+        "ILS",
+        "JOD"
+      ]
+    },
+    "PF": {
+      "name": "French Polynesia",
+      "currency": "XPF",
+      "currencies": [
+        "XPF"
+      ]
+    },
+    "QA": {
+      "name": "Qatar",
+      "currency": "QAR",
+      "currencies": [
+        "QAR"
+      ]
+    },
+    "RE": {
+      "name": "Réunion",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "RO": {
+      "name": "Romania",
+      "currency": "RON",
+      "currencies": [
+        "RON"
+      ]
+    },
+    "RU": {
+      "name": "Russia",
+      "currency": "RUB",
+      "currencies": [
+        "RUB"
+      ]
+    },
+    "RW": {
+      "name": "Rwanda",
+      "currency": "RWF",
+      "currencies": [
+        "RWF"
+      ]
+    },
+    "SA": {
+      "name": "Saudi Arabia",
+      "currency": "SAR",
+      "currencies": [
+        "SAR"
+      ]
+    },
+    "SD": {
+      "name": "Sudan",
+      "currency": "SDG",
+      "currencies": [
+        "SDG"
+      ]
+    },
+    "SN": {
+      "name": "Senegal",
+      "currency": "XOF",
+      "currencies": [
+        "XOF"
+      ]
+    },
+    "SG": {
+      "name": "Singapore",
+      "currency": "SGD",
+      "currencies": [
+        "SGD"
+      ]
+    },
+    "GS": {
+      "name": "South Georgia",
+      "currency": "SHP",
+      "currencies": [
+        "SHP"
+      ]
+    },
+    "SJ": {
+      "name": "Svalbard and Jan Mayen",
+      "currency": "NOK",
+      "currencies": [
+        "NOK"
+      ]
+    },
+    "SB": {
+      "name": "Solomon Islands",
+      "currency": "SBD",
+      "currencies": [
+        "SBD"
+      ]
+    },
+    "SL": {
+      "name": "Sierra Leone",
+      "currency": "SLE",
+      "currencies": [
+        "SLE"
+      ]
+    },
+    "SV": {
+      "name": "El Salvador",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "SM": {
+      "name": "San Marino",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "SO": {
+      "name": "Somalia",
+      "currency": "SOS",
+      "currencies": [
+        "SOS"
+      ]
+    },
+    "PM": {
+      "name": "Saint Pierre and Miquelon",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "RS": {
+      "name": "Serbia",
+      "currency": "RSD",
+      "currencies": [
+        "RSD"
+      ]
+    },
+    "SS": {
+      "name": "South Sudan",
+      "currency": "SSP",
+      "currencies": [
+        "SSP"
+      ]
+    },
+    "ST": {
+      "name": "São Tomé and Príncipe",
+      "currency": "STN",
+      "currencies": [
+        "STN"
+      ]
+    },
+    "SR": {
+      "name": "Suriname",
+      "currency": "SRD",
+      "currencies": [
+        "SRD"
+      ]
+    },
+    "SK": {
+      "name": "Slovakia",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "SI": {
+      "name": "Slovenia",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "SE": {
+      "name": "Sweden",
+      "currency": "SEK",
+      "currencies": [
+        "SEK"
+      ]
+    },
+    "SZ": {
+      "name": "Eswatini",
+      "currency": "SZL",
+      "currencies": [
+        "SZL",
+        "ZAR"
+      ]
+    },
+    "SX": {
+      "name": "Sint Maarten",
+      "currency": "XCG",
+      "currencies": [
+        "XCG"
+      ]
+    },
+    "SC": {
+      "name": "Seychelles",
+      "currency": "SCR",
+      "currencies": [
+        "SCR"
+      ]
+    },
+    "SY": {
+      "name": "Syria",
+      "currency": "SYP",
+      "currencies": [
+        "SYP"
+      ]
+    },
+    "TC": {
+      "name": "Turks and Caicos Islands",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "TD": {
+      "name": "Chad",
+      "currency": "XAF",
+      "currencies": [
+        "XAF"
+      ]
+    },
+    "TG": {
+      "name": "Togo",
+      "currency": "XOF",
+      "currencies": [
+        "XOF"
+      ]
+    },
+    "TH": {
+      "name": "Thailand",
+      "currency": "THB",
+      "currencies": [
+        "THB"
+      ]
+    },
+    "TJ": {
+      "name": "Tajikistan",
+      "currency": "TJS",
+      "currencies": [
+        "TJS"
+      ]
+    },
+    "TK": {
+      "name": "Tokelau",
+      "currency": "NZD",
+      "currencies": [
+        "NZD"
+      ]
+    },
+    "TM": {
+      "name": "Turkmenistan",
+      "currency": "TMT",
+      "currencies": [
+        "TMT"
+      ]
+    },
+    "TL": {
+      "name": "Timor-Leste",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "TO": {
+      "name": "Tonga",
+      "currency": "TOP",
+      "currencies": [
+        "TOP"
+      ]
+    },
+    "TT": {
+      "name": "Trinidad and Tobago",
+      "currency": "TTD",
+      "currencies": [
+        "TTD"
+      ]
+    },
+    "TN": {
+      "name": "Tunisia",
+      "currency": "TND",
+      "currencies": [
+        "TND"
+      ]
+    },
+    "TR": {
+      "name": "Türkiye",
+      "currency": "TRY",
+      "currencies": [
+        "TRY"
+      ]
+    },
+    "TV": {
+      "name": "Tuvalu",
+      "currency": "AUD",
+      "currencies": [
+        "AUD",
+        "TVD"
+      ]
+    },
+    "TW": {
+      "name": "Taiwan",
+      "currency": "TWD",
+      "currencies": [
+        "TWD"
+      ]
+    },
+    "TZ": {
+      "name": "Tanzania",
+      "currency": "TZS",
+      "currencies": [
+        "TZS"
+      ]
+    },
+    "UG": {
+      "name": "Uganda",
+      "currency": "UGX",
+      "currencies": [
+        "UGX"
+      ]
+    },
+    "UA": {
+      "name": "Ukraine",
+      "currency": "UAH",
+      "currencies": [
+        "UAH"
+      ]
+    },
+    "UM": {
+      "name": "United States Minor Outlying Islands",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "UY": {
+      "name": "Uruguay",
+      "currency": "UYU",
+      "currencies": [
+        "UYU"
+      ]
+    },
+    "US": {
+      "name": "United States",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "UZ": {
+      "name": "Uzbekistan",
+      "currency": "UZS",
+      "currencies": [
+        "UZS"
+      ]
+    },
+    "VA": {
+      "name": "Vatican City",
+      "currency": "EUR",
+      "currencies": [
+        "EUR"
+      ]
+    },
+    "VC": {
+      "name": "Saint Vincent and the Grenadines",
+      "currency": "XCD",
+      "currencies": [
+        "XCD"
+      ]
+    },
+    "VE": {
+      "name": "Venezuela",
+      "currency": "VES",
+      "currencies": [
+        "VES"
+      ]
+    },
+    "VG": {
+      "name": "British Virgin Islands",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "VI": {
+      "name": "United States Virgin Islands",
+      "currency": "USD",
+      "currencies": [
+        "USD"
+      ]
+    },
+    "VN": {
+      "name": "Vietnam",
+      "currency": "VND",
+      "currencies": [
+        "VND"
+      ]
+    },
+    "VU": {
+      "name": "Vanuatu",
+      "currency": "VUV",
+      "currencies": [
+        "VUV"
+      ]
+    },
+    "WF": {
+      "name": "Wallis and Futuna",
+      "currency": "XPF",
+      "currencies": [
+        "XPF"
+      ]
+    },
+    "WS": {
+      "name": "Samoa",
+      "currency": "WST",
+      "currencies": [
+        "WST"
+      ]
+    },
+    "YE": {
+      "name": "Yemen",
+      "currency": "YER",
+      "currencies": [
+        "YER"
+      ]
+    },
+    "ZA": {
+      "name": "South Africa",
+      "currency": "ZAR",
+      "currencies": [
+        "ZAR"
+      ]
+    },
+    "ZM": {
+      "name": "Zambia",
+      "currency": "ZMW",
+      "currencies": [
+        "ZMW"
+      ]
+    },
+    "ZW": {
+      "name": "Zimbabwe",
+      "currency": "BWP",
+      "currencies": [
+        "BWP",
+        "CNY",
+        "EUR",
+        "GBP",
+        "INR",
+        "JPY",
+        "USD",
+        "ZAR",
+        "ZWG"
+      ]
+    }
+  },
+  "rates": {
+    "USD": 1.0,
+    "AED": 3.6725,
+    "AFN": 66.43679,
+    "ALL": 81.926396,
+    "AMD": 360.248202,
+    "ANG": 1.79,
+    "AOA": 929.749607,
+    "ARS": 1600.8752,
+    "AUD": 1.503845,
+    "AWG": 1.79,
+    "AZN": 1.699925,
+    "BAM": 1.786866,
+    "BBD": 2.0,
+    "BDT": 125.353008,
+    "BGN": 1.786866,
+    "BHD": 0.376,
+    "BIF": 3011.240933,
+    "BMD": 1.0,
+    "BND": 1.290401,
+    "BOB": 11.815672,
+    "BRL": 5.58411,
+    "BSD": 1.0,
+    "BTN": 92.961667,
+    "BWP": 14.851953,
+    "BYN": 3.005569,
+    "BZD": 2.0,
+    "CAD": 1.424385,
+    "CDF": 2293.155083,
+    "CHF": 0.835914,
+    "CLF": 0.02632,
+    "CLP": 1040.340051,
+    "CNH": 6.655128,
+    "CNY": 6.670928,
+    "COP": 3574.92907,
+    "CRC": 443.36701,
+    "CUP": 24.0,
+    "CVE": 100.739232,
+    "CZK": 22.300248,
+    "DJF": 177.721,
+    "DKK": 6.818745,
+    "DOP": 60.037879,
+    "DZD": 137.093358,
+    "EGP": 54.821488,
+    "ERN": 15.0,
+    "ETB": 161.398917,
+    "EUR": 0.913612,
+    "FJD": 2.2965,
+    "FKP": 0.76304,
+    "FOK": 6.818744,
+    "GBP": 0.76304,
+    "GEL": 2.590662,
+    "GGP": 0.76304,
+    "GHS": 11.906523,
+    "GIP": 0.76304,
+    "GMD": 74.798287,
+    "GNF": 8859.20954,
+    "GTQ": 7.639488,
+    "GYD": 209.014768,
+    "HKD": 7.829005,
+    "HNL": 26.861444,
+    "HRK": 6.883596,
+    "HTG": 131.180875,
+    "HUF": 337.868273,
+    "IDR": 18322.056993,
+    "ILS": 3.32109,
+    "IMP": 0.76304,
+    "INR": 92.976116,
+    "IQD": 1513.928277,
+    "IRR": 1894617.933079,
+    "ISK": 125.027123,
+    "JEP": 0.76304,
+    "JMD": 158.158547,
+    "JOD": 0.709,
+    "JPY": 159.521535,
+    "KES": 130.208616,
+    "KGS": 87.45501,
+    "KHR": 4067.509151,
+    "KID": 1.50384,
+    "KMF": 449.466769,
+    "KRW": 1335.09144,
+    "KWD": 0.312313,
+    "KYD": 0.833333,
+    "KZT": 457.968745,
+    "LAK": 22354.234789,
+    "LBP": 89500.0,
+    "LKR": 332.495587,
+    "LRD": 164.124626,
+    "LSL": 17.359519,
+    "LYD": 6.477347,
+    "MAD": 10.022191,
+    "MDL": 18.3608,
+    "MGA": 4581.275066,
+    "MKD": 56.02582,
+    "MMK": 2099.368644,
+    "MNT": 3610.427683,
+    "MOP": 8.063874,
+    "MRU": 40.714119,
+    "MUR": 46.958651,
+    "MVR": 15.43859,
+    "MWK": 1744.88452,
+    "MXN": 19.629132,
+    "MYR": 4.121319,
+    "MZN": 63.737792,
+    "NAD": 17.359519,
+    "NGN": 1361.234515,
+    "NIO": 36.768929,
+    "NOK": 9.786024,
+    "NPR": 148.738667,
+    "NZD": 1.828666,
+    "OMR": 0.384497,
+    "PAB": 1.0,
+    "PEN": 3.463835,
+    "PGK": 4.542028,
+    "PHP": 63.781842,
+    "PKR": 276.617044,
+    "PLN": 4.080668,
+    "PYG": 6417.121486,
+    "QAR": 3.64,
+    "RON": 4.875179,
+    "RSD": 107.280727,
+    "RUB": 82.132828,
+    "RWF": 1481.662341,
+    "SAR": 3.75,
+    "SBD": 8.056087,
+    "SCR": 14.039808,
+    "SDG": 510.539649,
+    "SEK": 10.247604,
+    "SGD": 1.290402,
+    "SHP": 0.76304,
+    "SLE": 22.966494,
+    "SLL": 22966.494237,
+    "SOS": 571.419235,
+    "SRD": 37.431483,
+    "SSP": 5753.949608,
+    "STN": 22.383451,
+    "SYP": 121.806322,
+    "SZL": 17.359519,
+    "THB": 33.951373,
+    "TJS": 9.2556,
+    "TMT": 3.499335,
+    "TND": 3.072404,
+    "TOP": 2.418069,
+    "TRY": 50.774708,
+    "TTD": 6.734035,
+    "TVD": 1.50384,
+    "TWD": 32.97857,
+    "TZS": 2684.130682,
+    "UAH": 45.056976,
+    "UGX": 4108.277723,
+    "UYU": 40.499668,
+    "UZS": 11990.381786,
+    "VES": 928.5454,
+    "VND": 25839.816504,
+    "VUV": 122.012113,
+    "WST": 2.791975,
+    "XAF": 599.289025,
+    "XCD": 2.7,
+    "XCG": 1.79,
+    "XDR": 0.744182,
+    "XOF": 599.289025,
+    "XPF": 109.022936,
+    "YER": 236.404381,
+    "ZAR": 17.359648,
+    "ZMW": 20.880273,
+    "ZWG": 26.3806,
+    "ZWL": 26.3806,
+    "CKD": 1.828666,
+    "KPW": 900.0
+  },
+  "estimated_currencies": [
+    "CKD",
+    "KPW"
+  ],
+  "unpriced_currencies": [],
+  "problems": []
+}

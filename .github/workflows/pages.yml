@@ -7,6 +7,7 @@ on:
       - "site/**"
       - "links.py"
       - "sync_links.py"
+      - "currency.py"
       # the countdown on the homepage changes when these do, so a version bump
       # or a new plan has to be able to reach the site on its own
       - "update_state.py"
@@ -73,6 +74,12 @@ jobs:
       # replaced. Nothing is committed, so site/ stays protected.
       - name: Refresh the release countdown
         run: python update_state.py
+
+      # The rates go stale. Best-effort: if a feed is down, currency.py keeps
+      # the last known good file, so the deploy still ships working prices.
+      - name: Refresh country prices
+        continue-on-error: true
+        run: python currency.py
 
       - uses: actions/configure-pages@v5
 

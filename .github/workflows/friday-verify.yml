@@ -310,7 +310,17 @@ jobs:
           # cookie is refused, so nobody has to paste a new cookie.
           ITCH_LOGIN: ${{ secrets.ITCH_LOGIN }}
           ITCH_PASSWORD: ${{ secrets.ITCH_PASSWORD }}
-  
+
+      # Payhip is the primary checkout once its products exist. Best-effort:
+      # a missing cookie or a bot check leaves the itch.io checkout in place,
+      # and the commit at the end records any public keys that were verified.
+      - name: Create and verify the Payhip products
+        continue-on-error: true
+        run: python payhip_publish.py
+        env:
+          PAYHIP_SESSION_COOKIE: ${{ secrets.PAYHIP_SESSION_COOKIE }}
+          PAYHIP_COOKIE_NAME: ${{ vars.PAYHIP_COOKIE_NAME }}
+
       # The record step needs an id of its own. Without one, PUBLISHED was
       # written to an output belonging to this step and read by nothing, so
       # the whole calculation was dead and the job reported success either

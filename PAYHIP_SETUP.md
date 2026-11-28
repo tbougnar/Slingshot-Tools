@@ -4,6 +4,28 @@ The storefront is ready for Payhip but stays on itch.io until you add products.
 Payhip is a **hosted checkout**, so it calculates the total for two or more
 apps itself; this site never handles card details and never fakes a total.
 
+`payhip_publish.py` does step 1 and step 2 for you on each release. Add one
+repository secret, `PAYHIP_SESSION_COOKIE`, and the Friday job creates or
+updates a product for every published app, checks its public `/b/KEY` page and
+writes only the verified public keys to `site/payhip.json`. No API key is used
+or stored in the repository. If the cookie is missing or Payhip blocks the
+browser, the job logs the failure under `errors/` and leaves the itch.io
+checkout working.
+
+To get the cookie, sign in to Payhip in Chrome, press **F12**, open
+**Application → Cookies → payhip.com** and copy the value of `payhip_session`.
+If your account uses a differently named session cookie, set
+`PAYHIP_COOKIE_NAME` as a repository variable. The script never solves a
+captcha or a bot check; it reports it and stops.
+
+Dry run before adding the secret:
+
+```sh
+python payhip_publish.py --dry-run
+python payhip_publish.py --check-session   # once the secret is set
+python payhip_publish_selftest.py          # no network, no login
+```
+
 ## 1. Create one digital product per app
 
 In Payhip: **Products → Add new product → Digital Product**.
