@@ -93,6 +93,10 @@ check("the builder budget is capped for the paid key",
       and 'max_tokens=budget' in maker)
 check("the builder follows OpenRouter's stated allowance",
       'can only afford' in maker and 'int(afford.group(1)) - 200' in maker)
+check("the remake uses a compact prompt on a small balance",
+      'def compact_builder_prompt' in maker and 'compact=True' in maker)
+check("the builder lowers output when the prompt itself is too costly",
+      'maximum cost exceeds' in maker and 'int(budget * 0.7)' in maker)
 flow = (ROOT / ".github" / "workflows" / "remake-paid.yml").read_text(
     encoding="utf-8")
 check("the workflow sets a 3000-token builder budget",

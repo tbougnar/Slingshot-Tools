@@ -718,6 +718,40 @@ Return JSON only, exactly this shape:
 The html value must be a single JSON string with all quotes escaped. No commentary."""
 
 
+def compact_builder_prompt(concept, lessons, attempt=1, feedback=""):
+    """A short instruction for remakes on a nearly empty paid allowance.
+
+    The full APP_SPEC is worth thousands of input tokens. OpenRouter checks the
+    prompt and the requested output together, so a small remaining balance can
+    refuse a request even when only a few hundred output tokens are needed.
+    This keeps the non-negotiable rules and drops the long design essay.
+    """
+    user = (
+        "Write one complete, self-contained HTML file for a paid desktop app. "
+        "Reply with the HTML only, starting with <!DOCTYPE html> and ending "
+        "with </html>. No markdown fences or explanation.\n\n"
+        f"APP: {json.dumps(concept)}\n\n"
+        "REQUIRED:\n"
+        "- A genuinely useful tool for the app above, polished enough to sell.\n"
+        "- Responsive layout, dark and light themes through a data-theme "
+        "attribute, readable labels, keyboard-reachable controls.\n"
+        "- All state saved in localStorage. No external URL, script, font, "
+        "fetch, or network call.\n"
+        "- One empty state that tells the user what to do first.\n"
+        "- Footer says \"Full edition\".\n"
+        "- Paid-only: every limit is fixed in the file. Never read the edition, "
+        "limits or paid status from the URL, query string, hash, or a visible "
+        "switch. Adding ?paid, ?full or ?premium must change nothing.\n"
+        "- Keep JavaScript syntactically valid and wire every visible control.\n"
+    )
+    if lessons:
+        user += "\nBUGS TO AVOID: " + lessons[:400] + "\n"
+    if feedback:
+        user += ("\nYOUR LAST FILE WAS REJECTED: " + feedback.strip()
+                 + "\nFix that exact fault and return the whole file again.\n")
+    return user
+
+
 def builder_prompt(concept, lessons, attempt=1, feedback=""):
     """The instruction for one generation attempt.
 
@@ -756,7 +790,8 @@ def builder_prompt(concept, lessons, attempt=1, feedback=""):
     return user
 
 
-def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
+def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8,
+                   compact=False):
     """Ask the sole developer for the file itself, not JSON containing a file.
 
     Wrapping a 30 KB document in JSON is what kept failing: the reply arrives
@@ -773,7 +808,8 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
         "HTML and nothing else. No commentary before it, no explanation after "
         "it, no markdown fences."
     )
-    user = builder_prompt(concept, lessons, attempt=attempt, feedback=feedback)
+    prompt_fn = compact_builder_prompt if compact else builder_prompt
+    user = prompt_fn(concept, lessons, attempt=attempt, feedback=feedback)
     last = ""
     budget = BUILDER_MAX_TOKENS
     # A paid key's usable tokens change as earlier generations settle. OpenRouter
@@ -799,6 +835,14 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
             if smaller < budget:
                 log(f"OpenRouter affords {afford.group(1)} tokens; dropping the "
                     f"builder budget from {budget} to {smaller}")
+                budget = smaller
+                if call + 1 < attempts:
+                    continue
+        if "maximum cost exceeds" in last or "lower max_tokens" in last:
+            smaller = max(800, int(budget * 0.7))
+            if smaller < budget:
+                log(f"the prompt plus output exceeds the balance; lowering "
+                    f"the builder budget from {budget} to {smaller}")
                 budget = smaller
                 if call + 1 < attempts:
                     continue
@@ -1989,7 +2033,8 @@ def remake_apps(slugs: list[str] | None = None) -> int:
         for attempt in (1, 2):
             try:
                 html, _, notes = build_html_raw(
-                    concept, lessons, attempt=attempt, attempts=3)
+                    concept, lessons, attempt=attempt, attempts=3,
+                    compact=True)
                 for note in notes or []:
                     log(f"note: {note}")
             except Exception as e:  # noqa: BLE001
