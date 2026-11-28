@@ -775,12 +775,13 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
     )
     user = builder_prompt(concept, lessons, attempt=attempt, feedback=feedback)
     last = ""
-    # The free allowance is per minute and it does refill, so waiting is the
-    # difference between a failed run and a slow one. The local meter is empty
-    # at the start of a run, so the wait has to be driven by the error itself.
-    for attempt in range(attempts):
+    budget = BUILDER_MAX_TOKENS
+    # A paid key's usable tokens change as earlier generations settle. OpenRouter
+    # tells us exactly how many it can afford in the 402; parse that instead of
+    # hard-coding a ceiling that goes stale after the first app.
+    for call in range(attempts):
         try:
-            raw = groq(system, user, max_tokens=BUILDER_MAX_TOKENS, temperature=0.35,
+            raw = groq(system, user, max_tokens=budget, temperature=0.35,
                        tries=1, role="builder")
         except Exception as e:  # noqa: BLE001
             last = str(e)[:600]
@@ -792,17 +793,26 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
                     return doc, "raw", []
                 return doc, "trimmed", []
             last = "the reply contained no html"
+        afford = re.search(r"can only afford\s+(\d+)", last)
+        if afford:
+            smaller = max(800, int(afford.group(1)) - 200)
+            if smaller < budget:
+                log(f"OpenRouter affords {afford.group(1)} tokens; dropping the "
+                    f"builder budget from {budget} to {smaller}")
+                budget = smaller
+                if call + 1 < attempts:
+                    continue
         transient = (
             "429" in last or "Rate limit" in last or "still processing" in last
             or "in-flight" in last or "available credits" in last
-            or "without choices" in last
+            or "more credits" in last or "without choices" in last
         )
         if transient:
-            if attempt + 1 >= attempts:
+            if call + 1 >= attempts:
                 break
-            wait = min(90, 25 + attempt * 20)
+            wait = min(90, 25 + call * 20)
             log(f"model is temporarily unavailable ({last[:120]}); "
-                f"waiting {wait}s, attempt {attempt + 2}/{attempts}")
+                f"waiting {wait}s, attempt {call + 2}/{attempts}")
             time.sleep(wait)
             continue
         break

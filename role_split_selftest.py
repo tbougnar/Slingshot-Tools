@@ -90,7 +90,9 @@ for needle in ('--remake', 'price_override=price',
 check("the remake lane preserves the itch URL", '"itch_url"' in maker)
 check("the builder budget is capped for the paid key",
       'BUILDER_MAX_TOKENS = _builder_budget()' in maker
-      and 'max_tokens=BUILDER_MAX_TOKENS' in maker)
+      and 'max_tokens=budget' in maker)
+check("the builder follows OpenRouter's stated allowance",
+      'can only afford' in maker and 'int(afford.group(1)) - 200' in maker)
 flow = (ROOT / ".github" / "workflows" / "remake-paid.yml").read_text(
     encoding="utf-8")
 check("the workflow sets a 3000-token builder budget",
