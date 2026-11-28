@@ -88,6 +88,13 @@ for needle in ('--remake', 'price_override=price',
                'merged["price"] = float(original.get("price") or 3.0)'):
     check(f"the remake lane keeps {needle}", needle in maker)
 check("the remake lane preserves the itch URL", '"itch_url"' in maker)
+check("the builder budget is capped for the paid key",
+      'BUILDER_MAX_TOKENS = _builder_budget()' in maker
+      and 'max_tokens=BUILDER_MAX_TOKENS' in maker)
+flow = (ROOT / ".github" / "workflows" / "remake-paid.yml").read_text(
+    encoding="utf-8")
+check("the workflow sets a 6000-token builder budget",
+      "BUILDER_MAX_TOKENS: '6000'" in flow)
 apps = json.loads((ROOT / "site" / "apps.json").read_text(encoding="utf-8"))
 paid = [a for a in apps if isinstance(a, dict) and a.get("published")
         and a.get("tier") == "full"]

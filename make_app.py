@@ -91,6 +91,20 @@ PRICE_CEILING = float((os.environ.get("PRICE_CEILING") or "").strip() or 5.00)
 # its own role explicitly, and a test guards against a quiet fallback to copy.
 CHAT_ROLE = "chat"
 
+# OpenRouter checks max_tokens against the credits left before it starts. The
+# old 14,000-token ceiling was four times a finished app and killed the remake
+# lane with HTTP 402 on a healthy key. 6,000 tokens is still room for a full
+# single-file app; the workflow can tune it without another code change.
+def _builder_budget() -> int:
+    try:
+        want = int((os.environ.get("BUILDER_MAX_TOKENS") or "").strip() or 6000)
+    except ValueError:
+        want = 6000
+    return max(2000, min(14000, want))
+
+
+BUILDER_MAX_TOKENS = _builder_budget()
+
 CATEGORIES = [
     ("password-manager", "offline password manager with vault encryption and a generator"),
     ("unit-converter", "unit converter that remembers your recent conversions"),
@@ -759,7 +773,7 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
     # at the start of a run, so the wait has to be driven by the error itself.
     for attempt in range(attempts):
         try:
-            raw = groq(system, user, max_tokens=14000, temperature=0.35,
+            raw = groq(system, user, max_tokens=BUILDER_MAX_TOKENS, temperature=0.35,
                        tries=1, role="builder")
         except Exception as e:  # noqa: BLE001
             last = str(e)[:200]
@@ -798,7 +812,7 @@ def build_html(concept, lessons, attempt=1):
            "looks like a paid product." if attempt > 1 else "")
         + f"\nLESSONS FROM REAL USERS (apply them):\n{lessons or '(none yet)'}"
         + f"\n\nPATTERNS YOU MUST FOLLOW:\n{patterns()}",
-        max_tokens=14000, temperature=0.35, role="builder",
+        max_tokens=BUILDER_MAX_TOKENS, temperature=0.35, role="builder",
     )
     html = d.get("html") or ""
     if "<!DOCTYPE" not in html and "<html" not in html:
@@ -1957,7 +1971,7 @@ def remake_apps(slugs: list[str] | None = None) -> int:
                 for note in notes or []:
                     log(f"note: {note}")
             except Exception as e:  # noqa: BLE001
-                detail = f"{slug} build attempt {attempt}: {_safe(e)[:200]}"
+                detail = f"{slug} build attempt {attempt}: {_safe(e)[:600]}"
                 log(detail)
                 record_failure(slug, detail)
                 break
