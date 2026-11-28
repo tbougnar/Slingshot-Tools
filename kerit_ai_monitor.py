@@ -357,7 +357,7 @@ def _ai_chat(system: str, user: str) -> str:
         import providers
         if not providers.configured():
             return ""
-        return providers.chat(providers.best_model("chat"), system, user, 0.2, 1200, role="chat") or ""
+        return providers.chat(providers.best_model("updater"), system, user, 0.2, 1200, role="updater") or ""
     except Exception as e:
         log(f"AI unavailable: {str(e)[:140]}")
         return ""

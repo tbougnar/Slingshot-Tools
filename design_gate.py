@@ -269,8 +269,9 @@ def repair(html: str, problems: list[str], slug: str = "app") -> str:
             + "\n".join(f"- {p}" for p in problems)
             + "\n\nFix them. Here is the complete current file:\n\n" + html)
     try:
+        # A restyle is a repair, not a new app: the debugger models own it.
         raw = make_app.groq(REPAIR_SYSTEM, user, max_tokens=16000,
-                            temperature=0.4)
+                            temperature=0.4, role="debug")
     except Exception as e:  # noqa: BLE001
         log(f"the restyle call failed: {str(e)[:120]}")
         return ""

@@ -105,15 +105,9 @@ def target_date(today: date | None = None) -> date:
 
 
 def _model() -> str:
-    """One model id for the live backend (OpenRouter first, Groq fallback).
-
-    providers.models() returns a list. Calling .get("debug") on it raised
-    AttributeError, every call was swallowed by the except below, and the plan
-    silently fell back to the fixed menu -- so the "AI picks the update" feature
-    never actually ran.
-    """
+    """One update maker. The old developer chain owns update wording now."""
     try:
-        return providers.best_model("debug")
+        return providers.best_model("updater")
     except SystemExit:
         return ""
 
@@ -143,7 +137,7 @@ def ask() -> dict | None:
             '"notes":["<one line>",3 lines total]. '
             "The headline must promise something concrete a user would notice, "
             "not say 'improvements'.",
-            temperature=0.7, max_tokens=400, role="debug")
+            temperature=0.7, max_tokens=400, role="updater")
     except Exception as e:  # noqa: BLE001
         log(f"the model could not be reached: {str(e)[:80]}")
         return None

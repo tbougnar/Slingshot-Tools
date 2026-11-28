@@ -34,7 +34,7 @@ Commit and push to GitHub so Kerit can deploy/pull the latest code.
    - `SLINGSHOT_GIT_PULL=1`, `SLINGSHOT_PULL_INTERVAL=300`
    - `SLINGSHOT_SYNC_INTERVAL=60`
    - `SLINGSHOT_LEARNING_DAY=0` (recommended initially; keep learning-day scheduling in GitHub Actions) or `1` to let Kerit run it on schedule
-   - Add provider/Discord secrets only if Kerit will run AI scans or live Discord sync: `OPENROUTER_API_KEY`/`GROQ_API_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, etc.
+   - Add provider/Discord secrets only if Kerit will run AI scans or live Discord sync: `OPENROUTER_API_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, etc. Groq is deliberately not used.
 5. **Deploy/start** the service and confirm it stays running.
 6. **Renew weekly**: Kerit free tier requires periodic free renewal — set a reminder/automation so the 24/7 endpoint never lapses.
 

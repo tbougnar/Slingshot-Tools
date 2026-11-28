@@ -64,10 +64,10 @@ TEST_SUITE = ["selftest.py", "selftest_deep.py", "selftest_audit.py",
               "update_selftest.py", "site_js_selftest.py",
               "shorts_layout_selftest.py", "shorts_mux_selftest.py",
               "shorts_script_selftest.py", "scan_selftest.py",
-              # providers.py is in ALLOWED, and this is the test that requires
-              # every chain id to end in :free. Without it a patch could move
-              # the pipeline onto paid models and still pass every test here.
-              "backend_selftest.py"]
+              # providers.py is in ALLOWED, and this is the test that pins the
+              # role split. Without it a patch could put an old update maker
+              # back in the builder chain and still pass every test here.
+              "backend_selftest.py", "role_split_selftest.py"]
 
 
 def log(msg: str) -> None:
@@ -165,13 +165,14 @@ def propose(lessons: list) -> list[dict]:
 
     try:
         import providers
-        chain = providers.model_chain("chat")
+        chain = providers.model_chain("builder")
     except SystemExit:
         log("no model provider is configured; nothing to do")
         return []
     for model in chain:
         try:
-            raw = patcher.chat(model, UPGRADE_SYSTEM, user, max_tokens=6000)
+            raw = patcher.chat(model, UPGRADE_SYSTEM, user, max_tokens=6000,
+                               role="builder")
         except Exception as e:  # noqa: BLE001
             log(f"{model}: {str(e)[:140]}")
             continue

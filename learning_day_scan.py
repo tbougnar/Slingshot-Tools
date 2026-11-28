@@ -226,7 +226,7 @@ def ai_update_summary(scan: dict) -> dict:
     try:
         import providers
         if providers.configured():
-            raw = providers.chat(providers.best_model("chat"), system, user, 0.2, 800, role="chat") or ""
+            raw = providers.chat(providers.best_model("updater"), system, user, 0.2, 800, role="updater") or ""
             m = re.search(r"\{.*\}", raw, re.S)
             if m:
                 obj = json.loads(m.group(0))

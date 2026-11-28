@@ -1,0 +1,121 @@
+name: Slingshot — remake paid apps with the sole developer
+
+# Rebuilds the apps that are already for sale, using Qwen3 Coder 480B only.
+# Prices, itch.io URLs, previews and published state are preserved: this lane
+# replaces the software, not the sale. OpenRouter is the only backend used here;
+# the NVIDIA key is accepted for compatibility but the NIM endpoint for Qwen3
+# Coder 480B reached end of life on 2026-06-11.
+#
+#   gh workflow run remake-paid.yml -f slug=all
+#   gh workflow run remake-paid.yml -f slug=file-renamer
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "catalogue slug to remake, or all"
+        required: true
+        default: "all"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slingshot-remake-paid
+  cancel-in-progress: false
+
+jobs:
+  remake:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      PRICE_FLOOR: '1.00'
+      PRICE_CEILING: '5.00'
+      YOUTUBE_PRIVACY: unlisted
+      SLINGSHOT_MONTHLY_HOURS: "9999"
+      SLINGSHOT_EMERGENCY_HOURS: "9999"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-v1
+
+      - name: Install tools
+        run: |
+          python -m pip install --quiet pillow requests pyinstaller pywebview playwright pyyaml
+          python -m playwright install chromium
+          ./install_nsis.ps1 -WarnOnly
+          $makensis = "$env:ProgramFiles\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { $makensis = 'C:\NSIS\makensis.exe' }
+          if (Test-Path $makensis) { & $makensis /VERSION }
+
+      - name: Role split is intact
+        run: |
+          python backend_selftest.py
+          python role_split_selftest.py
+
+      - name: Remake the sold apps
+        shell: pwsh
+        run: |
+          $slug = "${{ inputs.slug }}".Trim()
+          if ($slug -eq '' -or $slug -eq 'all') {
+            python make_app.py --remake
+          } else {
+            python make_app.py --remake $slug
+          }
+
+      - name: Keep the rebuilt private builds
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remade-paid-builds
+          path: paid/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Keep the build log for the repair lane
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remake-log
+          path: |
+            data/generate-log.txt
+            errors/remake-*.log
+          if-no-files-found: warn
+
+      - name: Store pages still pass
+        run: |
+          python storepage_selftest.py
+          python check_exposure.py
+
+      - name: Commit only the public catalog change
+        shell: bash
+        run: |
+          git config user.name "slingshot-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add site/apps.json
+          if git diff --staged --quiet; then
+            echo "catalog unchanged"
+            exit 0
+          fi
+          git commit -q -m "build: remake paid apps with Qwen3 Coder 480B [skip ci]"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || git rebase --abort
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::the catalog could not be pushed after three attempts"
+          exit 1

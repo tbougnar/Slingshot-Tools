@@ -30,7 +30,7 @@ Components inspected and their verification status:
 | itch.io publishing (`itch_publish.py`) | verified live | run 38806231965 uploaded a build with the API key, the project page answered afterwards, and the paid release gate passed |
 | Website (`site/`, `pages.yml`) | verified live | fetched after deployment; the free app loads and works |
 | Discord (`discord_announce.py`) | verified in CI | refuses to announce a paid tier that is not live |
-| Model backend (`providers.py`, `tokenmeter.py`, `budget.py`) | verified | OpenRouter is primary and Groq is the automatic fallback; a 404 or a per-day cap walks the chain, a rejected key stops at once, and no call fails the process when no key exists |
+| Model backend (`providers.py`, `tokenmeter.py`, `budget.py`) | verified | OpenRouter is the only backend; the role split pins Qwen3 Coder 480B as sole developer, old devs as update makers and all remaining models as debuggers; a rejected key stops at once and no call fails the process when no key exists |
 | Structured audit log (`auditlog.py`) | verified | survives a hard kill; redacts seven credential shapes; cannot record a success without evidence |
 | Budget (`budget.py`) and release state (`update_state.py`) | verified | refuse on unreadable state; the per-app version map survives a load |
 

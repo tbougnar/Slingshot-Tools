@@ -1,12 +1,7 @@
 """One HTTP path for the AI calls.
 
-The backend is whichever key exists: OpenRouter first, Groq second. Both speak
-the OpenAI wire format, so only the base URL and the attribution headers differ.
-
-Groq sits behind Cloudflare, and Cloudflare answers Python's urllib with
-"error code: 1010" (blocked by browser signature) even though the API key is
-perfectly valid. requests presents a normal header set, so all model calls go
-through here instead.
+OpenRouter is the only backend selected here. A stray Groq key no longer moves
+a job onto another provider; the role split in providers.py is the authority.
 """
 from __future__ import annotations
 
@@ -15,14 +10,11 @@ import os
 
 
 def backend() -> tuple[str, str]:
-    """(base, key) for the live backend. OpenRouter wins when both exist."""
+    """(base, key) for the one live backend. No Groq fallback."""
     or_key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     if or_key:
         return "https://openrouter.ai/api/v1", or_key
-    groq_key = (os.environ.get("GROQ_API_KEY") or "").strip()
-    if groq_key:
-        return "https://api.groq.com/openai/v1", groq_key
-    raise RuntimeError("OPENROUTER_API_KEY (or GROQ_API_KEY) is not set")
+    raise RuntimeError("OPENROUTER_API_KEY is not set")
 
 
 def key() -> str:

@@ -24,11 +24,17 @@ def budget(model: str, want: int) -> int:
 
 
 def chat(model: str, system: str, user: str, max_tokens: int = 4000,
-         temperature: float = 0.1, tries: int = 1) -> str:
-    """Ask whichever provider is configured. One retry, then move on."""
+         temperature: float = 0.1, tries: int = 1,
+         role: str = "debug") -> str:
+    """Ask the configured provider with the caller's role.
+
+    A broken HTML control is a debugger job; a whole-file source rewrite is a
+    builder job. The role has to travel with the call or Qwen would never see
+    the work it is meant to own.
+    """
     import providers
     return providers.chat(model, system, user, temperature,
-                          budget(model, max_tokens), tries, role="debug")
+                          budget(model, max_tokens), tries, role=role)
 
 
 PATCH_SYSTEM = """You fix broken controls in a single-file HTML app.

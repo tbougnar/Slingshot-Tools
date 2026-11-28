@@ -157,12 +157,10 @@ def ask(diag: dict) -> dict:
     report = json.dumps(diag)[:12000]
     try:
         import debug_team2 as team
+        import providers
     except ImportError:
         return {"diagnosis": "debugger team unavailable", "fixes": []}
-    if not os.environ.get("GROQ_API_KEY") \
-            and not os.environ.get("OPENROUTER_API_KEY") \
-            and not os.environ.get("GEMINI_API_KEY") \
-            and not os.environ.get("CEREBRAS_API_KEY"):
+    if not providers.configured():
         return {"diagnosis": "no model provider key available", "fixes": []}
 
     props = team.proposals(report, team.DEBUGGERS)

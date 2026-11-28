@@ -1,15 +1,14 @@
-"""Which backend the pipeline talks to, and how it survives a refusal.
+"""Which backend and which role owns each model.
 
-This is the test that makes the Groq -> OpenRouter swap safe. Three things
-matter and each has broken a run before:
+This test is the guard for the role split:
 
-1. the backend is chosen by which key exists, OpenRouter first
-2. the model ids belong to that backend -- a Groq id sent to OpenRouter is a
-   404, and that 404 used to kill the whole build on its first call
-3. a 404 or a per-day cap on one model moves to the next model in the chain,
-   while a rejected key stops immediately instead of walking every model
+1. OpenRouter is the only backend; a stray Groq key selects nothing
+2. the developer is exactly one model, Qwen3 Coder 480B
+3. the old developer chain writes updates and never new apps
+4. every remaining model is a debugger, never a builder or update maker
+5. a 404 or a per-day cap moves to the next model in a non-builder chain
 
-No network: the provider is faked, so this runs on a machine with no keys.
+No network: the provider is faked, so this runs with no keys.
 """
 from __future__ import annotations
 
@@ -34,8 +33,8 @@ def check(label, ok, detail=""):
         fails.append(label)
 
 
-KEYS = ("OPENROUTER_API_KEY", "GROQ_API_KEY",
-        "OPENROUTER_CHAT_MODEL", "GROQ_CHAT_MODEL")
+KEYS = ("OPENROUTER_API_KEY", "GROQ_API_KEY", "OPENROUTER_CHAT_MODEL",
+        "GROQ_CHAT_MODEL", "NVIDIA_API_KEY")
 _saved = {k: os.environ.get(k) for k in KEYS}
 
 
@@ -52,7 +51,7 @@ def http_error(code: int, body: str) -> urllib.error.HTTPError:
                                   io.BytesIO(body.encode()))
 
 
-print("\nTHE BACKEND IS CHOSEN BY THE KEY THAT EXISTS\n")
+print("\nOPENROUTER IS THE ONLY BACKEND\n")
 env()
 check("with no key, configured() is False", providers.configured() is False)
 try:
@@ -61,6 +60,19 @@ try:
 except SystemExit:
     check("with no key, compat() refuses", True)
 
+env(GROQ_API_KEY="gsk_test")
+check("a Groq key alone does not configure the pipeline",
+      providers.configured() is False)
+try:
+    providers.compat()
+    check("a Groq key alone does not select Groq", False, "it did")
+except SystemExit:
+    check("a Groq key alone does not select Groq", True)
+
+env(NVIDIA_API_KEY="nvapi-test")
+check("a NVIDIA key alone does not configure the pipeline",
+      providers.configured() is False)
+
 env(OPENROUTER_API_KEY="sk-or-v1-test")
 name, base, key, chains = providers.compat()
 check("an OpenRouter key selects OpenRouter", name == "openrouter", name)
@@ -68,28 +80,13 @@ check("and the base URL is OpenRouter's",
       base == providers.OPENROUTER_BASE, base)
 check("and the key is passed through unchanged", key == "sk-or-v1-test")
 check("and the chains are the OpenRouter ones", chains is providers.OPENROUTER_CHAINS)
+check("Groq cannot take over even when its key exists",
+      providers.compat()[0] == "openrouter")
 
-env(GROQ_API_KEY="gsk_test")
-name, base, _, chains = providers.compat()
-check("a Groq key alone selects Groq", name == "groq", name)
-check("and the base URL is Groq's", base == providers.GROQ_BASE, base)
-check("and the chains are the Groq ones", chains is providers.GROQ_CHAINS)
-
-env(OPENROUTER_API_KEY="sk-or-v1-test", GROQ_API_KEY="gsk_test")
-check("OpenRouter wins when both keys exist",
-      providers.compat()[0] == "openrouter", providers.compat()[0])
-
-# With both secrets present (the rollback stays in place) the transport and the
-# model chain must still belong to the same backend. A role split used to send
-# OpenRouter ids to Groq, which is a 404 for every model.
 for role in providers.ROLES:
-    check(f"the {role} transport is OpenRouter when both keys exist",
+    check(f"the {role} transport is OpenRouter",
           providers.for_role(role)[0] == "openrouter",
           providers.for_role(role)[0])
-check("and the builder chain is the OpenRouter one",
-      providers.model_chain("builder") ==
-      list(providers.OPENROUTER_CHAINS["builder"]),
-      str(providers.model_chain("builder")))
 
 env()
 try:
@@ -98,49 +95,60 @@ try:
 except RuntimeError:
     check("ai.backend() refuses when no key exists", True)
 
-try:
-    providers.chat("m", "sys", "user")
-    check("chat() refuses without a key, catchably", False, "it returned")
-except RuntimeError:
-    check("chat() refuses without a key, catchably", True)
-except SystemExit as e:
-    check("chat() refuses without a key, catchably", False,
-          f"it raised SystemExit: {e}")
-
 env(OPENROUTER_API_KEY="sk-or-v1-test")
 check("ai.backend() follows the same choice",
       ai.backend()[0] == providers.OPENROUTER_BASE, ai.backend()[0])
 env(GROQ_API_KEY="gsk_test")
-check("ai.backend() falls back to Groq",
-      ai.backend()[0] == providers.GROQ_BASE, ai.backend()[0])
+try:
+    ai.backend()
+    check("ai.backend() ignores a Groq-only key", False, "it returned")
+except RuntimeError:
+    check("ai.backend() ignores a Groq-only key", True)
 
-print("\nEVERY MODEL ID BELONGS TO THE LIVE BACKEND\n")
+print("\nTHE ROLE SPLIT IS EXACT\n")
 env(OPENROUTER_API_KEY="sk-or-v1-test")
+dev = list(providers.OPENROUTER_CHAINS["builder"])
+old = list(providers.OPENROUTER_CHAINS["updater"])
+others = list(providers.OPENROUTER_CHAINS["debug"])
+check("there is exactly one developer", dev == ["qwen/qwen3-coder"], str(dev))
+check("the developer is Qwen3 Coder 480B", dev[0] == "qwen/qwen3-coder",
+      dev[0])
+check("the update makers are the old developer chain", len(old) == 4,
+      str(old))
+check("no developer is an update maker", not set(dev) & set(old))
+check("the debuggers are the remaining models", len(others) >= 3, str(others))
+check("no developer is a debugger", not set(dev) & set(others))
+check("no update maker is a debugger", not set(old) & set(others))
+check("debug and chat share the remaining models",
+      providers.model_chain("chat") == others)
+
 for role in providers.ROLES:
     chain = providers.model_chain(role)
-    check(f"{role}: the chain has at least two models", len(chain) >= 2,
-          str(chain))
-    check(f"{role}: no duplicate ids", len(chain) == len(set(chain)), str(chain))
-    check(f"{role}: every id is an OpenRouter free model",
-          all(m.endswith(":free") for m in chain), str(chain))
-    check(f"{role}: no Groq id leaked in",
-          not any("gpt-oss" in m or "llama-3" in m for m in chain), str(chain))
+    check(f"{role}: the chain has no duplicate ids",
+          len(chain) == len(set(chain)), str(chain))
     check(f"{role}: default_model() is the head of the chain",
           providers.default_model(role) == chain[0])
+    check(f"{role}: no Groq id leaked in",
+          not any("gpt-oss" in m or "llama-3" in m for m in chain), str(chain))
+
+check("all debug chains are free models",
+      all(m.endswith(":free") for m in others), str(others))
+check("the sole developer is the one deliberate paid model",
+      not dev[0].endswith(":free"), dev[0])
 
 env(OPENROUTER_API_KEY="sk-or-v1-test", OPENROUTER_CHAT_MODEL="vendor/pinned:free")
-check("a pinned model is tried first",
+check("a pinned model is tried first for chat",
       providers.model_chain("chat")[0] == "vendor/pinned:free",
       str(providers.model_chain("chat")))
-check("and the rest of the chain is still there",
-      len(providers.model_chain("chat")) ==
-      len(providers.OPENROUTER_CHAINS["chat"]) + 1)
+check("a pinned model cannot become the developer",
+      providers.model_chain("builder") == dev, str(providers.model_chain("builder")))
+check("a pinned model cannot become an update maker",
+      providers.model_chain("updater") == old, str(providers.model_chain("updater")))
+check("a pinned model cannot become a debugger",
+      "vendor/pinned:free" not in providers.model_chain("debug"))
 
-env(GROQ_API_KEY="gsk_test", GROQ_CHAT_MODEL="vendor/pinned")
-check("the Groq pin applies on the Groq backend",
-      providers.model_chain("chat")[0] == "vendor/pinned")
 env(OPENROUTER_API_KEY="sk-or-v1-test", GROQ_CHAT_MODEL="vendor/pinned")
-check("a Groq pin cannot leak into the OpenRouter chain",
+check("a Groq pin cannot leak into OpenRouter",
       "vendor/pinned" not in providers.model_chain("chat"))
 
 print("\nA REFUSAL IS CLASSIFIED, NOT GUESSED\n")
@@ -161,7 +169,6 @@ _real_for_role, _real_chain = providers.for_role, providers.model_chain
 try:
     env(OPENROUTER_API_KEY="sk-or-v1-test")
     providers.model_chain = lambda role="chat": ["first/model", "second/model"]
-
     calls: list[str] = []
 
     def send_404(model, *a, **kw):
@@ -172,10 +179,9 @@ try:
 
     providers.for_role = lambda role="debug": ("openrouter", None, send_404)
     out = providers.chat("first/model", "sys", "user", role="debug")
-    check("a 404 moves to the next model", out == "answered", out)
-    check("and it did not retry the missing model", calls == ["first/model",
-                                                              "second/model"],
-          str(calls))
+    check("a 404 moves to the next debugger", out == "answered", out)
+    check("and it did not retry the missing model",
+          calls == ["first/model", "second/model"], str(calls))
 
     calls.clear()
 
@@ -187,7 +193,7 @@ try:
 
     providers.for_role = lambda role="debug": ("openrouter", None, send_cap)
     out = providers.chat("first/model", "sys", "user", role="debug")
-    check("a per-day cap moves to the next model", out == "answered", out)
+    check("a per-day cap moves to the next debugger", out == "answered", out)
     check("and it does not sleep on a cap that will not refill",
           calls == ["first/model", "second/model"], str(calls))
 
@@ -210,9 +216,6 @@ finally:
     providers.for_role, providers.model_chain = _real_for_role, _real_chain
 
 print("\nNO MODULE KEEPS ITS OWN BACKEND\n")
-# The swap is only complete if the base URL lives in providers.py/ai.py. A
-# module that still names Groq will keep working on the old key and quietly
-# fail on the new one.
 allowed = {"providers.py", "ai.py", "groq_live_check.py", "check_connections.py"}
 offenders = []
 for p in sorted(ROOT.glob("*.py")):

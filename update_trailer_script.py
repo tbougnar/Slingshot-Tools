@@ -84,7 +84,7 @@ def ask(state: dict) -> dict | None:
     listing = "\n".join(f"- {n}" for n in notes)
     try:
         raw = providers.chat(
-            providers.best_model("debug"),
+            providers.best_model("updater"),
             "You write voiceover for a software release trailer. Spoken, "
             "warm, concrete. You never promise a feature that is not in the "
             "notes you are given.",
@@ -98,7 +98,7 @@ def ask(state: dict) -> dict | None:
             "- no feature that is not in CHANGES\n"
             "- end by saying it is free and already available to install\n"
             'Reply with JSON only: {"lines":["..."]}',
-            temperature=0.8, max_tokens=500, role="debug")
+            temperature=0.8, max_tokens=500, role="updater")
     except Exception as e:  # noqa: BLE001
         log(f"the model could not be reached: {str(e)[:80]}")
         return None

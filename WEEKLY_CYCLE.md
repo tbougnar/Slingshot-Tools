@@ -114,25 +114,26 @@ If any of it fails, one repair attempt runs against the emergency reserve.
 
 ---
 
-## The model backend
+## The model backend and the role split
 
-All model calls go through `providers.py`. **OpenRouter is primary** and Groq is
-the automatic fallback, so adding the new key cannot break a machine that still
-has the old one.
+All model calls go through `providers.py`. **OpenRouter is the only backend for
+this run**; no workflow supplies a Groq key, and a stray Groq key selects
+nothing.
 
-| | Primary | Fallback |
+| Role | Models | What it may do |
 |---|---|---|
-| Secret | `OPENROUTER_API_KEY` | `GROQ_API_KEY` |
-| Base URL | `https://openrouter.ai/api/v1` | `https://api.groq.com/openai/v1` |
-| Key prefix | `sk-or-v1-` | `gsk_` |
-| Model pin | `OPENROUTER_CHAT_MODEL` (variable) | `GROQ_CHAT_MODEL` |
-| Get a key | <https://openrouter.ai/keys> | <https://console.groq.com/keys> |
+| `builder` | `qwen/qwen3-coder` only | write or remake an app |
+| `updater` | the old developer chain | write update titles, notes and trailer lines |
+| `debug` | every remaining configured model | diagnose and patch, never build |
+| `chat` | the remaining models | ordinary text jobs |
+| `vision` | image-capable remaining models | review a screenshot |
 
-The backend is whichever key exists; OpenRouter wins when both do. Each job has
-a chain of free models in `providers.py` (builder, debug, chat), tried best
-first. A 404 (an id that belongs to the other backend) or a per-day cap moves
-to the next model instead of failing the run; a rejected key (401/403) stops
-immediately, because walking the chain cannot fix a bad key.
+The developer is the exact Qwen3 Coder 480B A35B model. It is a paid OpenRouter
+model; that is intentional. The NVIDIA NIM endpoint for the same weights
+reached end of life on 2026-06-11 and now answers HTTP 410, so the `nvapi-` key
+is stored only for completeness and is not selected. A 404 or a per-day cap in
+a non-builder chain moves to the next model; a rejected key (401/403) stops
+immediately. The builder never falls back: one developer was requested.
 
 Set the secret once:
 
@@ -140,15 +141,21 @@ Set the secret once:
 gh secret set OPENROUTER_API_KEY --repo tbougnar/Slingshot-Tools
 ```
 
-Prove it without storing it (`groq_live_check.py` reads the prefix and tests the
-matching backend, then forgets the key):
+Prove the split without a network call:
 
 ```bash
-python groq_live_check.py
+python backend_selftest.py
+python role_split_selftest.py
 ```
 
-Keep `GROQ_API_KEY` in place until an OpenRouter run has passed end to end. It
-costs nothing to leave and is the rollback.
+To replace the four already-sold apps with this developer:
+
+```bash
+gh workflow run remake-paid.yml -f slug=all
+```
+
+The remake lane preserves every price, itch.io URL, preview and published flag.
+It uploads private installers as an artifact; it does not put anything on sale.
 
 ---
 

@@ -121,8 +121,9 @@ def main() -> int:
          "refuses to announce a paid tier that is not live"),
         ("Model backend (`providers.py`, `tokenmeter.py`, `budget.py`)",
          "verified",
-         "OpenRouter is primary and Groq is the automatic fallback; a 404 or a "
-         "per-day cap walks the chain, a rejected key stops at once, and no "
+         "OpenRouter is the only backend, with Qwen3 Coder 480B as the sole "
+         "developer and the old devs as update makers; a 404 or a per-day cap "
+         "walks a non-builder chain, a rejected key stops at once, and no "
          "call fails the process when no key exists"),
         ("Structured audit log (`auditlog.py`)",
          "verified",

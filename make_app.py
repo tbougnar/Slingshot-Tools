@@ -5,6 +5,7 @@ Everything the Monday workflow needs. No third-party deps beyond requests.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -32,7 +33,7 @@ def _safe(text) -> str:
 
 
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import buglog
@@ -52,23 +53,23 @@ LESSONS = DATA / "lessons.txt"
 PATTERNS = ROOT / "PATTERNS.md"
 BANNED = ROOT / "data" / "already_built.json"
 
-# The builder chain lives in providers.py (OpenRouter first, Groq fallback).
-# This file used to pin Groq ids; under any other backend every one of them is
-# a 404, so the first call of a build died with "model not found".
-def _builder_chain() -> list[str]:
+# The chains live in providers.py. The builder is Qwen3 Coder 480B and nothing
+# else; ordinary copy and debugging stay on the small models. This file used to
+# pin old free ids for every job, which is exactly what the role split stops.
+def _chain(role: str) -> list[str]:
     try:
         import providers
-        return providers.model_chain("builder")
+        return providers.model_chain(role)
     except SystemExit:
         return []
+
+
+def _builder_chain() -> list[str]:
+    return _chain("builder")
 
 
 def _chat_chain() -> list[str]:
-    try:
-        import providers
-        return providers.model_chain("chat")
-    except SystemExit:
-        return []
+    return _chain(CHAT_ROLE)
 
 
 # Filled on each call so the rest of the file and the selftests can read them.
@@ -85,6 +86,10 @@ PRICE_START = float((os.environ.get("PRICE_START") or "").strip() or 3.00)
 # picks the launch price from sales, itch views and Discord votes inside this
 # band; the catalog records why it was chosen.
 PRICE_CEILING = float((os.environ.get("PRICE_CEILING") or "").strip() or 5.00)
+
+# A constant, not a literal in groq()'s signature: the builder must always pass
+# its own role explicitly, and a test guards against a quiet fallback to copy.
+CHAT_ROLE = "chat"
 
 CATEGORIES = [
     ("password-manager", "offline password manager with vault encryption and a generator"),
@@ -140,18 +145,24 @@ def log(msg):
     except Exception:  # noqa: BLE001
         pass
 
-def groq(system, user, max_tokens=4000, temperature=0.8, tries=3):
-    """Call whichever model provider is configured.
+def groq(system, user, max_tokens=4000, temperature=0.8, tries=3,
+         role: str | None = None):
+    """Call the configured provider for this role.
 
-    The chain comes from providers.py, so the backend is OpenRouter first and
-    Groq only when that key is missing. Every model is tried in turn because a
-    daily cap on one says nothing about the others.
+    The name is kept for the older callers and selftests, but the model chain is
+    chosen by ``role``: app generation asks for ``builder`` explicitly, design
+    repairs ask for ``debug``, and everything else uses the small copy role.
+    A daily cap on one model says nothing about the others, so the chain is
+    walked in turn.
     """
     global CHAT_MODEL
     import providers
     if not providers.configured():
         raise RuntimeError("no model provider is configured")
-    order = _builder_chain()
+    role = role or CHAT_ROLE
+    order = _chain(role)
+    if not order:
+        raise RuntimeError(f"no model chain for role {role!r}")
     # The model that answered last time is tried first, so the next call goes
     # straight there instead of paying for the same failures again.
     if CHAT_MODEL and CHAT_MODEL in order:
@@ -162,7 +173,7 @@ def groq(system, user, max_tokens=4000, temperature=0.8, tries=3):
     for model in order:
         try:
             out = providers.chat(model, system, user, temperature,
-                                 max_tokens, tries=tries, role="builder")
+                                 max_tokens, tries=tries, role=role)
             if out:
                 # Remember which model answered, so the next call goes
                 # straight there.
@@ -726,12 +737,15 @@ def builder_prompt(concept, lessons, attempt=1, feedback=""):
     return user
 
 
-def build_html_raw(concept, lessons, attempt=1, feedback=""):
-    """Ask for the file itself, not JSON containing a file.
+def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8):
+    """Ask the sole developer for the file itself, not JSON containing a file.
 
     Wrapping a 30 KB document in JSON is what kept failing: the reply arrives
     as prose, or fenced, or truncated mid-object. Asking for the HTML directly
     removes the parse step entirely, which is the whole failure mode.
+
+    ``attempts=1`` is used by the remake lane: a static rejection can ask once
+    more, but the paid allowance stays predictable. Friday keeps the old loop.
     """
     system = (
         "You write one complete, self-contained HTML file. You reply with the "
@@ -743,9 +757,10 @@ def build_html_raw(concept, lessons, attempt=1, feedback=""):
     # The free allowance is per minute and it does refill, so waiting is the
     # difference between a failed run and a slow one. The local meter is empty
     # at the start of a run, so the wait has to be driven by the error itself.
-    for attempt in range(8):
+    for attempt in range(attempts):
         try:
-            raw = groq(system, user, max_tokens=16000, temperature=0.35)
+            raw = groq(system, user, max_tokens=14000, temperature=0.35,
+                       tries=1, role="builder")
         except Exception as e:  # noqa: BLE001
             last = str(e)[:200]
             raw = None
@@ -757,9 +772,11 @@ def build_html_raw(concept, lessons, attempt=1, feedback=""):
                 return doc, "trimmed", []
             last = "the reply contained no html"
         if "429" in last or "Rate limit" in last or "still processing" in last:
+            if attempts == 1:
+                break
             wait = min(90, 30 + attempt * 15)
             log(f"model allowance is full ({last[:60]}); waiting {wait}s "
-                f"for it to refill, attempt {attempt + 1}/8")
+                f"for it to refill, attempt {attempt + 1}/{attempts}")
             time.sleep(wait)
             continue
         break
@@ -781,7 +798,7 @@ def build_html(concept, lessons, attempt=1):
            "looks like a paid product." if attempt > 1 else "")
         + f"\nLESSONS FROM REAL USERS (apply them):\n{lessons or '(none yet)'}"
         + f"\n\nPATTERNS YOU MUST FOLLOW:\n{patterns()}",
-        max_tokens=14000, temperature=0.35,
+        max_tokens=14000, temperature=0.35, role="builder",
     )
     html = d.get("html") or ""
     if "<!DOCTYPE" not in html and "<html" not in html:
@@ -1826,7 +1843,183 @@ def discard_unpublished(slug: str) -> bool:
         return False
 
 
-def main():
+ERRORS = ROOT / "errors"
+# Fields the remake lane must not change. A rebuild replaces the software, not
+# the sale: the price, store URL, preview and provenance are facts about the
+# product that another step proved and customers rely on.
+REMAKE_KEEP = ("date", "badge", "shots", "shot_source", "price_source",
+               "price_reason", "popularity", "itch_url", "built")
+
+
+def record_failure(stage: str, detail: str) -> None:
+    """Keep a local failure record. Never write a credential into it."""
+    try:
+        ERRORS.mkdir(exist_ok=True)
+        stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        safe = _safe(detail)[:600]
+        with (ERRORS / f"remake-{date.today().isoformat()}.log").open(
+                "a", encoding="utf-8") as fh:
+            fh.write(f"{stamp} {stage}: {safe}\n")
+    except OSError:
+        pass
+
+
+def _load_catalog() -> list:
+    try:
+        apps = json.loads(CATALOG.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        raise SystemExit(f"cannot read the catalog: {e}")
+    return apps if isinstance(apps, list) else []
+
+
+def _restore_catalog_fields(slug: str, original: dict) -> None:
+    """Put the original sale facts back after publish() rewrote the entry."""
+    apps = _load_catalog()
+    for i, app in enumerate(apps):
+        if not isinstance(app, dict) or app.get("slug") != slug:
+            continue
+        merged = dict(app)
+        for key in REMAKE_KEEP:
+            if key in original:
+                merged[key] = original[key]
+        merged["slug"] = slug
+        merged["base_slug"] = original.get("base_slug") or slug
+        merged["tier"] = "full"
+        merged["price"] = float(original.get("price") or 3.0)
+        merged["published"] = True
+        apps[i] = merged
+    CATALOG.write_text(json.dumps(apps, indent=2) + "\n", encoding="utf-8")
+
+
+def remake_apps(slugs: list[str] | None = None) -> int:
+    """Remake sold apps with the sole developer, keeping every sale fact.
+
+    ``python make_app.py --remake`` rebuilds all published paid apps.
+    ``python make_app.py --remake file-renamer`` rebuilds one. The price is
+    always passed as an override so the AI price advisor cannot move an
+    existing itch.io product off its advertised price.
+    """
+    try:
+        import providers
+    except Exception as e:  # noqa: BLE001
+        record_failure("import", str(e))
+        log("providers.py is unavailable")
+        return 1
+    if not providers.configured():
+        log("no OpenRouter key - nothing to remake")
+        return 1
+    developer = providers.default_model("builder")
+    log(f"developer: {developer} (sole builder)")
+
+    apps = _load_catalog()
+    if slugs:
+        wanted = [s.strip() for s in slugs if s and s.strip()]
+        targets = [a for a in apps if isinstance(a, dict)
+                   and a.get("slug") in wanted]
+        missing = [s for s in wanted
+                   if not any(a.get("slug") == s for a in targets)]
+        if missing:
+            log("not in the catalog: " + ", ".join(missing))
+            return 1
+    else:
+        targets = [a for a in apps if isinstance(a, dict)
+                   and a.get("tier") == "full"
+                   and a.get("published") is True
+                   and str(a.get("itch_url") or "").startswith("https://")]
+    if not targets:
+        log("no published paid apps to remake")
+        return 0
+
+    lessons = LESSONS.read_text(encoding="utf-8") if LESSONS.exists() else ""
+    lessons = (lessons + "\n\nPAST BUGS (id + symptom only):\n"
+               + buglog.digest(14))[:1800]
+    PAID_DIR.mkdir(parents=True, exist_ok=True)
+    failures: list[str] = []
+    for original in targets:
+        slug = str(original.get("slug") or "").strip()
+        price = float(original.get("price") or 3.0)
+        concept = {
+            "slug": slug,
+            "base_slug": original.get("base_slug") or slug,
+            "title": original.get("title") or slug.replace("-", " ").title(),
+            "tag": original.get("tag") or slug.split("-")[0],
+            "blurb": original.get("blurb") or "",
+            "tags": original.get("tags") or [],
+        }
+        log(f"remaking {slug} at ${price:.2f}")
+        done = False
+        # At most two developer calls per app, and only when a static gate
+        # rejected the first file. A paid model is never asked to keep guessing.
+        for attempt in (1, 2):
+            try:
+                html, _, notes = build_html_raw(
+                    concept, lessons, attempt=attempt, attempts=1)
+                for note in notes or []:
+                    log(f"note: {note}")
+            except Exception as e:  # noqa: BLE001
+                detail = f"{slug} build attempt {attempt}: {_safe(e)[:200]}"
+                log(detail)
+                record_failure(slug, detail)
+                break
+            issues = html_looks_fine(html)
+            if issues:
+                detail = f"{slug} attempt {attempt} rejected: {issues}"
+                log(detail)
+                record_failure(slug, detail)
+                continue
+            probe = PAID_DIR / f"{slug}.qa.html"
+            probe.write_text(html, encoding="utf-8")
+            try:
+                qa_ok, history = qa_loop.repair_until_clean(probe, log=log)
+            except Exception as e:  # noqa: BLE001
+                qa_ok, history = False, [{"error": _safe(e)[:200]}]
+            if qa_ok:
+                html = probe.read_text(encoding="utf-8", errors="replace")
+            else:
+                detail = f"{slug} QA rejected: {str(history)[:300]}"
+                log(detail)
+                record_failure(slug, detail)
+                probe.unlink(missing_ok=True)
+                continue
+            probe.unlink(missing_ok=True)
+            if len(html) < 1500 or "<html" not in html:
+                detail = f"{slug} QA returned an unusable file"
+                log(detail)
+                record_failure(slug, detail)
+                continue
+            full_dir = write_app(concept, html, tier="full")
+            installer = build_installer(full_dir, concept)
+            if not stage_paid(full_dir, slug, installer):
+                detail = f"{slug} paid staging failed"
+                log(detail)
+                record_failure(slug, detail)
+                continue
+            publish({**concept, "base_slug": slug}, full_dir, installer,
+                    tier="full", brand=concept["title"],
+                    differences=original.get("differences") or [],
+                    free_blurb=concept["blurb"], paid_blurb=concept["blurb"],
+                    published=True, price_override=price)
+            _restore_catalog_fields(slug, original)
+            log(f"REMADE {slug}: ${price:.2f}, "
+                f"installer={installer.name if installer else 'portable folder'}")
+            done = True
+            break
+        if not done:
+            failures.append(slug)
+    if failures:
+        log("remake failed for: " + ", ".join(failures))
+        return 1
+    log(f"remade {len(targets)} paid app(s) with {developer}")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--remake", nargs="*", default=None, metavar="SLUG",
+                    help="remake published paid apps; no slug means all of them")
+    args = ap.parse_args(argv)
+    if args.remake is not None:
+        return remake_apps(args.remake)
     try:
         import providers
         ready = providers.configured()

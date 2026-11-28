@@ -1,23 +1,28 @@
 """One place that talks to any model provider.
 
-OpenRouter is the default: it is the key this project runs on. Groq stays as a
-drop-in fallback so an existing .env or GitHub secret keeps working, and the
-other providers are still registered. Adding a provider means adding one
-function and one env var, not touching the callers.
+OpenRouter is the only backend this run uses. Groq is deliberately no longer
+selected: leaving it in the chain kept a retired key alive and made the "no
+Groq for this run" rule impossible to audit.
 
-Every provider is asked to behave identically: send a system prompt and a user
-prompt, get text back. None of the rest of the pipeline knows or cares which
-one answered.
+The roles are split, and the split is enforced here rather than left to each
+caller:
+
+  builder   one developer, Qwen3 Coder 480B (qwen/qwen3-coder). Sole model.
+            This is paid on OpenRouter; that is intentional, it is the beast.
+  updater   the old builder chain. These models write update notes only.
+  debug     every remaining configured model. They diagnose and patch, never
+            write a new app or an update.
+  chat      the remaining models, for ordinary text jobs.
+  vision    image-capable models for the design gate.
 
 Two things live here that callers should use instead of hard-coding a model id:
 
-  compat()          which OpenAI-compatible backend is live, its base URL, key
-                    and free-model chains
-  model_chain()     the models to try, best first, for a job
-  best_model()      one safe model id for a job
+  compat()          the one live OpenAI-compatible backend (OpenRouter)
+  model_chain()     the models to try, best first, for a role
+  best_model()      one safe model id for a role
 
-A model id from the other backend is the failure this prevents: sending a Groq
-id to OpenRouter is a 404, and sending an OpenRouter id to Groq is a 404 too.
+A model id from another role is the failure this prevents: an old dev writing
+a new app, or a debugger quietly becoming the builder after a key change.
 """
 from __future__ import annotations
 
@@ -103,87 +108,83 @@ def _get(url: str, headers: dict, timeout: int = 60) -> dict:
 
 # ------------------------------------------------- OpenAI-compatible backends
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
-GROQ_BASE = "https://api.groq.com/openai/v1"
+GROQ_BASE = "https://api.groq.com/openai/v1"  # legacy only; never selected
 
-# Free OpenRouter models, best first. A daily cap on one model must never kill
-# a run, so every job has a chain and the caller walks it.
-#
-# These ids come from the live /models catalogue and a tiny completion probe,
-# not memory. The previous chain (deepseek-chat-v3-0324, gemini-2.0-flash-001,
-# llama-3.3-70b-instruct) was retired: the Gemini id was gone and the other two
-# answered with an empty reply, so every generation attempt spent five minutes
-# and produced no app. Later, ling-3.2-flash was still listed but answered
-# 429 "temporarily rate-limited upstream" while eight other free models replied
-# normally; it stays as a backup, not the first try. Keep every id `:free` -
-# backend_selftest.py and self_upgrade.py enforce it.
+# The developer. This is the exact Qwen3 Coder 480B A35B model on OpenRouter.
+# It is a paid model, and that is deliberate: the NVIDIA NIM endpoint for the
+# same weights reached end of life on 2026-06-11 (HTTP 410), while OpenRouter
+# still serves it. One model, no fallback: an old free dev must never write a
+# new app behind the user's back.
+DEVELOPER_MODEL = "qwen/qwen3-coder"
+
+# The old developer chain. These are update makers now: they write update
+# titles, notes and trailer lines, but they never generate or remake an app.
+OLD_DEVELOPERS = (
+    "baidu/ernie-5.5-flash-preview:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "inclusionai/ling-3.2-flash:free",
+)
+
+# Everyone else is a debugger. These ids come from the live catalogue and the
+# old debug/chat/vision chains, minus the developer and the update makers.
+REMAINING_MODELS = (
+    "recursive/flint-v1.0:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "particle-ai/particle-1:free",
+)
+
+# Every job has a chain and the caller walks it on a 404 or a per-day cap.
+# builder is the deliberate exception: one model, because one developer was
+# requested and the 1000-credit NVIDIA trial is already gone.
 OPENROUTER_CHAINS = {
-    "builder": ("baidu/ernie-5.5-flash-preview:free",
-                "nvidia/nemotron-3.5-lightning:free",
-                "nvidia/nemotron-3-ultra-550b-a55b:free",
-                "inclusionai/ling-3.2-flash:free"),
-    "debug": ("baidu/ernie-5.5-flash-preview:free",
-              "nvidia/nemotron-3.5-lightning:free",
-              "nvidia/nemotron-3-ultra-550b-a55b:free",
-              "recursive/flint-v1.0:free"),
-    "chat": ("baidu/ernie-5.5-flash-preview:free",
-             "nvidia/nemotron-3.5-lightning:free",
-             "recursive/flint-v1.0:free",
-             "inclusionai/ling-3.2-flash:free"),
+    "builder": (DEVELOPER_MODEL,),
+    "updater": OLD_DEVELOPERS,
+    "debug": REMAINING_MODELS,
+    "chat": REMAINING_MODELS,
     # The design gate looks at a screenshot, so it needs a model that can see.
-    # These ids come from the live catalogue filtered on input_modalities
-    # containing "image", and are all free. A vision call that fails falls back
-    # to the static design rules, so an unavailable model never blocks a run.
+    # An unavailable vision model falls back to the static design rules.
     "vision": ("nvidia/nemotron-3.5-super-vl:free",
                "google/gemma-4-31b-it:free",
                "google/gemma-4-26b-a4b-it:free",
                "particle-ai/particle-1:free"),
 }
-GROQ_CHAINS = {
-    "builder": ("openai/gpt-oss-120b", "qwen/qwen3.8-27b"),
-    "debug": ("qwen/qwen3.8-27b", "openai/gpt-oss-20b"),
-    "chat": ("qwen/qwen3.8-27b", "llama-3.3-70b-versatile"),
-    "vision": ("openai/gpt-oss-120b", "qwen/qwen3.8-27b"),
-}
-ROLES = ("builder", "debug", "chat", "vision")
+GROQ_CHAINS = {role: () for role in OPENROUTER_CHAINS}
+ROLES = ("builder", "updater", "debug", "chat", "vision")
 
 
 def compat() -> tuple[str, str, str, dict]:
-    """The OpenAI-compatible backend: (name, base, key, chains).
+    """The one OpenAI-compatible backend this run uses: (name, base, key, chains).
 
-    OpenRouter wins whenever its key exists. Groq is only reached when the
-    OpenRouter key is missing, so adding the new secret cannot break a box that
-    still has the old one.
+    No Groq fallback. A stray GROQ_API_KEY can no longer move a job onto another
+    provider or another set of model ids.
     """
     key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     if key:
         return "openrouter", OPENROUTER_BASE, key, OPENROUTER_CHAINS
-    key = (os.environ.get("GROQ_API_KEY") or "").strip()
-    if key:
-        return "groq", GROQ_BASE, key, GROQ_CHAINS
-    raise SystemExit("no model provider is configured")
+    raise SystemExit("OPENROUTER_API_KEY is not configured")
 
 
 def configured() -> bool:
-    """True when the backend this module can actually talk to is configured.
-
-    This used to return True for a Gemini, Google or Cerebras key, none of
-    which compat() can select. Callers believed a model was available and then
-    model_chain() raised SystemExit, which their ``except Exception`` did not
-    catch, so one stray key killed a whole job. Report only the backends that
-    are real here.
-    """
-    return bool((os.environ.get("OPENROUTER_API_KEY") or "").strip()
-                or (os.environ.get("GROQ_API_KEY") or "").strip())
+    """True only when the backend this module can actually talk to exists."""
+    return bool((os.environ.get("OPENROUTER_API_KEY") or "").strip())
 
 
 def model_chain(role: str = "chat") -> list[str]:
-    """Model ids to try, best first, for this job on the active backend."""
-    name, _, _, chains = compat()
+    """Model ids to try, best first, for this role.
+
+    The pin is deliberately limited to ``chat``: a variable that was meant for
+    small copy jobs must never quietly replace the sole developer, an update
+    maker, a debugger or a vision model.
+    """
+    _, _, _, chains = compat()
     chain = list(chains.get(role) or chains["chat"])
-    pin = "OPENROUTER_CHAT_MODEL" if name == "openrouter" else "GROQ_CHAT_MODEL"
-    pinned = (os.environ.get(pin) or "").strip()
-    if pinned:
-        chain = [pinned] + [m for m in chain if m != pinned]
+    if role == "chat":
+        pinned = (os.environ.get("OPENROUTER_CHAT_MODEL") or "").strip()
+        if pinned:
+            chain = [pinned] + [m for m in chain if m != pinned]
     return chain
 
 
@@ -341,9 +342,6 @@ def cerebras_chat(model: str, system: str, user: str, temperature: float,
 # Order matters: the first provider with credentials wins.
 PROVIDERS = [
     ("openrouter", openrouter_available, openrouter_models, openrouter_chat),
-    ("gemini", gemini_available, gemini_models, gemini_chat),
-    ("cerebras", cerebras_available, cerebras_models, cerebras_chat),
-    ("groq", groq_available, groq_models, groq_chat),
 ]
 
 
@@ -368,7 +366,7 @@ def active() -> tuple:
     for name, avail, models_fn, chat_fn in PROVIDERS:
         if avail():
             return name, models_fn, chat_fn
-    raise SystemExit("no model provider is configured")
+    raise SystemExit("OPENROUTER_API_KEY is not configured")
 
 
 def provider_name() -> str:
@@ -376,18 +374,20 @@ def provider_name() -> str:
 
 
 def for_role(role: str) -> tuple:
-    """The live backend for a job. One backend, so ids and transport agree.
-
-    ``role`` is still accepted because callers pass it and because the model
-    chain is per role; the transport is whichever backend owns that chain.
-    """
+    """The live backend for a job. One backend, so ids and transport agree."""
     entry = _by_name(compat()[0])
-    if entry and entry[1]():
-        return entry[0], entry[2], entry[3]
-    return active()
+    if not entry:
+        raise SystemExit("OPENROUTER_API_KEY is not configured")
+    return entry[0], entry[2], entry[3]
 
 
 def models(role: str = "debug") -> list[str]:
+    """The configured models for a role, never a fallback to another role.
+
+    The old catalogue filter answered with any free model when the chain was
+    absent, which is how an old dev could end up writing a new app after a
+    catalogue change. The chain is now the authority.
+    """
     name, list_models, _ = for_role(role)
     chain = model_chain(role)
     try:
@@ -395,19 +395,15 @@ def models(role: str = "debug") -> list[str]:
     except Exception as e:  # noqa: BLE001
         print(f"[ai] {name} could not list models: {str(e)[:120]}")
         found = []
+    limit = len(chain) if role in ("builder", "debug", "chat", "vision") else 1
     if not found:
-        return chain[:3] if role == "debug" else chain[:1]
-    if name == "openrouter":
-        # The catalogue is hundreds of ids, nearly all paid. Only the
-        # configured free chain is affordable, so that is what callers get.
-        usable = [m for m in chain if m in found]
-        if usable:
-            return usable[:3] if role == "debug" else usable[:1]
-        free = [m for m in found if m.endswith(":free")]
-        if free:
-            return free[:3]
-        return chain[:3]
-    return found[:3] if role == "debug" else found[:1]
+        return chain[:limit]
+    usable = [m for m in chain if m in found]
+    if usable:
+        return usable[:limit]
+    # A stale catalogue must not silently widen a role. The caller will get a
+    # 404 and move on through the same chain instead of using a stranger.
+    return chain[:limit]
 
 
 def best_model(role: str = "debug") -> str:
@@ -449,7 +445,15 @@ def chat(model: str, system: str, user: str, temperature: float = 0.2,
         # SystemExit through killed the process instead of letting a job fall
         # back to its deterministic path.
         raise RuntimeError(str(e) or "no model provider is configured") from None
-    order = list(dict.fromkeys([m for m in [model] + model_chain(role) if m]))
+    chain = model_chain(role)
+    if role in ("builder", "updater"):
+        # The developer and the update makers are fixed by the role split.
+        # A caller that passes an old id must not be able to smuggle it back.
+        order = list(chain)
+    else:
+        order = list(dict.fromkeys([m for m in [model] + chain if m in chain]))
+        if not order:
+            order = list(chain)
     last = ""
     for m in order:
         for attempt in range(tries):
@@ -518,7 +522,10 @@ def vision(model: str, system: str, user: str, image_png: bytes,
             ]},
         ],
     }
-    order = list(dict.fromkeys([m for m in [model] + model_chain(role) if m]))
+    chain = model_chain(role)
+    order = list(dict.fromkeys([m for m in [model] + chain if m in chain]))
+    if not order:
+        order = list(chain)
     last = ""
     for m in order:
         payload["model"] = m
