@@ -80,6 +80,12 @@ with tempfile.TemporaryDirectory(prefix="slingshot-publish-") as tmp:
         except pr.PublishError as e:
             check(f"{slug}'s staged file is a real NSIS build", False, str(e))
 
+    again = pr.stage_installers(APPS, paid)
+    check("staging twice does not lose the installers", again == staged)
+    for app in APPS:
+        check(f"{app['slug']} still has one setup after rerun",
+              len(list((paid / app["slug"]).glob("*Setup.exe"))) == 1)
+
     bad = paid / "unit-converter" / "bad-Setup.exe"
     bad.write_bytes(b"MZnot-an-installer")
     try:

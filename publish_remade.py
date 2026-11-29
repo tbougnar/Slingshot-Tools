@@ -95,7 +95,8 @@ def stage_installers(apps: list, paid: Path | None = None) -> dict[str, Path]:
     The artifact holds one ``SlingshotTool-<slug>-Setup.exe`` per folder. The
     store pages hold ``<title>-Setup.exe``. Renaming before upload keeps one
     download per page and makes butler replace the existing build instead of
-    adding a second one.
+    adding a second one. Running this twice is safe: an already-staged title
+    file is accepted as the source.
     """
     root = paid if paid is not None else PAID
     staged: dict[str, Path] = {}
@@ -106,17 +107,22 @@ def stage_installers(apps: list, paid: Path | None = None) -> dict[str, Path]:
         if not own.is_dir():
             raise PublishError(f"no build folder for {slug}: {own}")
 
-        remade = sorted(
-            p for p in own.glob("*Setup.exe")
-            if "slingshottool-" in p.name.lower()
-            and slug.lower() in p.name.lower()
-        )
-        if len(remade) != 1:
-            raise PublishError(
-                f"{slug}: expected one remade installer, found "
-                f"{len(remade)}")
-        source = remade[0]
         expected = own / f"{title}-Setup.exe"
+        if expected.is_file():
+            # A previous step or a rerun already staged this product. Accept
+            # that file rather than insisting on the artifact name again.
+            source = expected
+        else:
+            remade = sorted(
+                p for p in own.glob("*Setup.exe")
+                if "slingshottool-" in p.name.lower()
+                and slug.lower() in p.name.lower()
+            )
+            if len(remade) != 1:
+                raise PublishError(
+                    f"{slug}: expected one remade installer, found "
+                    f"{len(remade)}")
+            source = remade[0]
 
         # Remove any other setup in this folder so find_installer() and
         # installer_for() cannot pick a stale build for this product.
