@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T20:44:27.414575+00:00",
+  "date": "2026-11-29T21:14:26.673538+00:00",
   "apps_count": 4,
   "findings": {
     "secrets": [],
@@ -102,14 +102,12 @@
     }
   ],
   "summary": {
-    "title": "Slingshot Desktop Apps Update – Bug Fixes, Stability, and Security Enhancements",
-    "description": "This update resolves several bugs that were affecting performance and reliability across all Slingshot desktop applications. We have tightened security by removing insecure HTTP references and eliminating the use of eval in critical scripts. Users should notice smoother operation and improved protection against potential vulnerabilities.",
+    "title": "System maintenance, bug fixes, and security update",
+    "description": "This update includes same-day maintenance across Slingshot apps. Security and stability checks were reviewed and hardening improvements were applied where needed. Download the update and restart the app to apply the latest fixes.",
     "notes": [
-      "Fixed crashes caused by malformed HTTP requests in multiple modules.",
-      "Replaced all non‑local HTTP URLs with secure HTTPS endpoints.",
-      "Removed eval usage from patcher.py to prevent code injection.",
-      "Improved error handling for network failures in e2e_app.py and set_itch_url.py.",
-      "No secret data was discovered during the scan."
+      "Code safety and stability hardening",
+      "General bug fixes and performance improvements",
+      "Update delivery improvements for faster installs"
     ]
   },
   "result": {
