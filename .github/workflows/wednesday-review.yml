@@ -15,9 +15,9 @@ on:
         default: "all"
         type: string
       offline:
-        description: "use fixed plans instead of model calls"
+        description: "use the tested shell feature instead of an AI feature brief"
         required: false
-        default: false
+        default: true
         type: boolean
 
 permissions:
@@ -215,7 +215,11 @@ jobs:
             $extra += '--slug'
             $extra += $slug
           }
-          if ("${{ inputs.offline }}" -eq 'true') { $extra += '--offline' }
+          # Scheduled runs have no inputs, so they must be safe by default.
+          # A person can still opt into an AI feature brief by dispatching with
+          # offline=false, but the weekly lane never spends the free day's
+          # neuron allowance on a feature the QA gate may reject anyway.
+          if ("${{ inputs.offline }}" -eq 'true' -or "${{ github.event_name }}" -eq 'schedule') { $extra += '--offline' }
           python weekly_update.py @extra
 
       - name: The store pages and the public site still pass

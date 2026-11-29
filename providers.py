@@ -309,7 +309,14 @@ def _is_daily_cap(body: str) -> bool:
     return any(s in low for s in ("free-models-per-day", "per-day", "per day",
                                    "daily limit", "tokens per day", "tpd",
                                    "daily neuron", "neuron allocation",
+                                   "daily free allocation", "free allocation",
+                                   "used up your daily", "workers paid plan",
                                    "quota", "usage cap", "limit reached"))
+
+
+def is_daily_cap(body: str) -> bool:
+    """Public form for callers outside this module, so the phrase list has one home."""
+    return _is_daily_cap(body)
 
 
 # -------------------------------------------------------------- providers

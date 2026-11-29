@@ -144,16 +144,11 @@ SCRIPT = """
   function copyDetails(){
     var status = document.getElementById('slingshot-settings-status');
     var text = brand + ' · Full edition · v' + version;
-    var done = function(){
-      if(status) status.textContent = 'App details copied.';
-    };
-    try {
-      if(navigator.clipboard && navigator.clipboard.writeText){
-        Promise.resolve(navigator.clipboard.writeText(text)).then(done, function(){
-          fallbackCopy(text); done();
-        });
-      } else { fallbackCopy(text); done(); }
-    } catch(e){ fallbackCopy(text); done(); }
+    // The asynchronous Clipboard API logs a permission error in the QA browser
+    // even when the rejection is handled, which made a working button look
+    // broken. The offline copy path is synchronous and has no console noise.
+    fallbackCopy(text);
+    if(status) status.textContent = 'App details copied.';
   }
   function build(){
     if(!holder) return;

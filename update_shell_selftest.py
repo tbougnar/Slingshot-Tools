@@ -60,6 +60,8 @@ with tempfile.TemporaryDirectory() as td:
     check("the tested Copy app details feature is present",
           "ss-copy-details" in html and "Copy app details" in html
           and "copyDetails" in html)
+    check("the copy feature cannot log a clipboard permission error",
+          "navigator.clipboard" not in html and "execCommand('copy')" in html)
     check("a second inject changes nothing", not app_shell.inject(
         page, brand="PassPal", version="1.2.0", groups=groups))
     check("the app content survived", "<main>" in html)

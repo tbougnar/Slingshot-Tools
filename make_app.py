@@ -853,6 +853,19 @@ def build_html_raw(concept, lessons, attempt=1, feedback="", attempts=8,
                 budget = smaller
                 if call + 1 < attempts:
                     continue
+        # A spent daily allowance is not a short 429 window. Waiting 90/150/210
+        # seconds only burns the workflow timeout; stop and let the lane report
+        # that the free day is over.
+        try:
+            import providers as _providers
+            daily_cap = _providers.is_daily_cap(last)
+        except Exception:  # noqa: BLE001
+            daily_cap = ("daily free allocation" in last.lower()
+                         or "workers paid plan" in last.lower())
+        if daily_cap:
+            log("the free daily model allocation is spent; stopping without "
+                "spending credit or waiting on a cap that cannot clear today")
+            break
         transient = (
             "429" in last or "Rate limit" in last or "still processing" in last
             or "in-flight" in last or "available credits" in last

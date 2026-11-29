@@ -188,6 +188,10 @@ check("the OpenRouter per-day message is a daily cap",
       providers._is_daily_cap('{"error":"free-models-per-day limit reached"}'))
 check("a Cloudflare neuron cap is a daily cap",
       providers._is_daily_cap("daily neuron allocation exceeded"))
+check("the live free-allocation message is a daily cap",
+      providers.is_daily_cap(
+          "you have used up your daily free allocation of 10,000 neurons, "
+          "please upgrade to Cloudflare's Workers Paid plan"))
 check("a per-minute limit is not a daily cap",
       not providers._is_daily_cap("tokens per minute exceeded"))
 check("a free-plan refusal is a model skip, not a bad key",
