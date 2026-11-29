@@ -1,0 +1,113 @@
+name: Slingshot — publish the remade paid builds
+
+# Manual, on purpose. The remake lane only builds private installers; this lane
+# is the one that changes what customers download. It downloads the verified
+# artifact from a remake run, stages each installer under the filename the
+# store already lists, pushes it to that product's own itch.io project and then
+# updates the matching Payhip product. The site is never advertised ahead of a
+# successful upload.
+#
+#   gh workflow run publish-remade.yml -f run_id=46274826702
+#   gh workflow run publish-remade.yml -f run_id=46274826702 -f slug=file-renamer
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Actions run holding remade-paid-builds"
+        required: true
+        default: "46274826702"
+        type: string
+      slug:
+        description: "catalogue slug to publish, or all"
+        required: true
+        default: "all"
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: slingshot-publish-remade
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      YOUTUBE_PRIVACY: unlisted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-v1
+
+      - name: Install tools
+        run: |
+          python -m pip install --quiet requests pillow playwright pyyaml
+          python -m playwright install chromium
+
+      # actions/upload-artifact stored the files relative to paid/, so
+      # downloading straight into paid/ restores paid/<slug>/... and the store
+      # scripts find exactly the build this run is meant to publish.
+      - name: Get the remade installers
+        uses: actions/download-artifact@v4
+        with:
+          name: remade-paid-builds
+          path: paid
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Stage and verify before any store is touched
+        shell: pwsh
+        run: |
+          $slug = "${{ inputs.slug }}".Trim()
+          if ($slug -eq '' -or $slug -eq 'all') {
+            python publish_remade.py --dry-run
+          } else {
+            python publish_remade.py --slug $slug --dry-run
+          }
+
+      - name: Publish to itch.io and Payhip
+        env:
+          ITCH_USER: ${{ vars.ITCH_USER }}
+          ITCH_API_KEY: ${{ secrets.ITCH_API_KEY }}
+          ITCH_SESSION_COOKIE: ${{ secrets.ITCH_SESSION_COOKIE }}
+          PAYHIP_SESSION_COOKIE: ${{ secrets.PAYHIP_SESSION_COOKIE }}
+        shell: pwsh
+        run: |
+          $slug = "${{ inputs.slug }}".Trim()
+          if ($slug -eq '' -or $slug -eq 'all') {
+            python publish_remade.py
+          } else {
+            python publish_remade.py --slug $slug
+          }
+
+      - name: Store pages still pass
+        if: always()
+        run: |
+          python storepage_selftest.py
+          python check_exposure.py
+          python e2e_links.py
+
+      - name: Keep the publish log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-remade-log
+          path: |
+            data/generate-log.txt
+            errors/*.log
+          if-no-files-found: warn
+          retention-days: 14
