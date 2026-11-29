@@ -154,6 +154,9 @@ for p in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         scheduled_builder.append(p.name)
 check("paid-builder lanes are manual while credits are low",
       not scheduled_builder, ", ".join(scheduled_builder))
+conn = (ROOT / "check_connections.py").read_text(encoding="utf-8")
+check("connection check reports the remaining OpenRouter balance",
+      "limit_remaining" in conn and "budget left" in conn)
 
 print()
 print("FAILURES:", fails if fails else "none")

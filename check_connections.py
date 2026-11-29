@@ -180,6 +180,16 @@ def check_model() -> bool:
             limit = info.get("limit")
             if limit is not None:
                 detail += f", ${limit} credit limit"
+            remaining = info.get("limit_remaining")
+            if remaining is not None:
+                detail += f", ${remaining} remaining"
+            budget = info.get("effective_budget") or {}
+            budget_left = budget.get("remaining_usd")
+            if budget_left is not None:
+                detail += f", ${budget_left} budget left"
+            free_left = (info.get("free_model_daily_requests") or {}).get("remaining")
+            if free_left is not None:
+                detail += f", {free_left} free requests left"
             # A good key says nothing about the chain: the builder can still
             # point at a retired or temporarily throttled id and fail five
             # minutes into every build. Probe every currently free model with
