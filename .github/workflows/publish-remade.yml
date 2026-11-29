@@ -9,6 +9,7 @@ name: Slingshot — publish the remade paid builds
 #
 #   gh workflow run publish-remade.yml -f run_id=46274826702
 #   gh workflow run publish-remade.yml -f run_id=46274826702 -f slug=file-renamer
+#   gh workflow run publish-remade.yml -f run_id=46274826702 -f mode=payhip
 
 on:
   workflow_dispatch:
@@ -23,6 +24,15 @@ on:
         required: true
         default: "all"
         type: string
+      mode:
+        description: "which store to update"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - itch
+          - payhip
 
 permissions:
   contents: write
@@ -73,11 +83,15 @@ jobs:
         shell: pwsh
         run: |
           $slug = "${{ inputs.slug }}".Trim()
-          if ($slug -eq '' -or $slug -eq 'all') {
-            python publish_remade.py --dry-run
-          } else {
-            python publish_remade.py --slug $slug --dry-run
+          $mode = "${{ inputs.mode }}".Trim()
+          $extra = @()
+          if ($mode -eq 'itch') { $extra += '--itch-only' }
+          elseif ($mode -eq 'payhip') { $extra += '--payhip-only' }
+          if ($slug -ne '' -and $slug -ne 'all') {
+            $extra += '--slug'
+            $extra += $slug
           }
+          python publish_remade.py @extra --dry-run
 
       - name: Publish to itch.io and Payhip
         env:
@@ -88,11 +102,15 @@ jobs:
         shell: pwsh
         run: |
           $slug = "${{ inputs.slug }}".Trim()
-          if ($slug -eq '' -or $slug -eq 'all') {
-            python publish_remade.py
-          } else {
-            python publish_remade.py --slug $slug
+          $mode = "${{ inputs.mode }}".Trim()
+          $extra = @()
+          if ($mode -eq 'itch') { $extra += '--itch-only' }
+          elseif ($mode -eq 'payhip') { $extra += '--payhip-only' }
+          if ($slug -ne '' -and $slug -ne 'all') {
+            $extra += '--slug'
+            $extra += $slug
           }
+          python publish_remade.py @extra
 
       - name: Store pages still pass
         if: always()
