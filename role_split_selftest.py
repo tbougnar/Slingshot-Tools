@@ -145,6 +145,10 @@ check("a remake skips rate-limited debug votes when the page has no errors",
       and "not _n(scan.get(\"errors\"))" in qa)
 check("a partial remake still commits finished catalog entries",
       flow.count("if: always()") >= 4)
+check("the real installer is kept where itch_publish.py looks",
+      "kept_dir = PAID_DIR / slug" in maker
+      and "shutil.copy2(src, kept)" in maker)
+check("the remake artifact keeps the real installers", "path: paid/" in flow)
 apps = json.loads((ROOT / "site" / "apps.json").read_text(encoding="utf-8"))
 paid = [a for a in apps if isinstance(a, dict) and a.get("published")
         and a.get("tier") == "full"]

@@ -1480,6 +1480,17 @@ def stage_paid(app_dir: Path, slug: str, installer: Path | None = None) -> bool:
 
     where = ""
     if installer and Path(installer).exists():
+        src = Path(installer).resolve()
+        # The NSIS output starts in dist/. itch_publish.py looks only under
+        # paid/<slug>, and the remake artifact uploads paid/ only. Keep the
+        # real binary in both places so the store can upload it and the run
+        # can hand it to the buyer; a portable folder is not an installer.
+        kept_dir = PAID_DIR / slug
+        kept_dir.mkdir(parents=True, exist_ok=True)
+        kept = kept_dir / src.name
+        if kept.resolve() != src:
+            shutil.copy2(src, kept)
+        installer = kept
         size = Path(installer).stat().st_size / 1024 / 1024
         where = f" ({Path(installer).name}, {size:.1f} MB)"
     log(f"paid edition built for {slug}{where}")
