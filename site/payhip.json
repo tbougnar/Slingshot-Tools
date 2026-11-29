@@ -1,5 +1,7 @@
 {
-  "enabled": true,
+  "enabled": false,
+  "paused": true,
+  "reason": "Payhip's automated upload is blocked by Cloudflare; itch.io checkout serves the remade builds until the Payhip files are replaced by hand.",
   "store": "https://payhip.com",
   "products": {
     "unit-converter": "V3t9C",

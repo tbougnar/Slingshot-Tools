@@ -100,12 +100,16 @@ check("the config exists and is public-safe",
       cfg_path.exists() and "enabled" in cfg and "products" in cfg
       and "api_key" not in json.dumps(cfg).lower())
 products = cfg.get("products") if isinstance(cfg.get("products"), dict) else {}
+# A paused lane keeps the public keys so checkout can be switched back on
+# without collecting them again, but enabled must be false while it is paused.
+paused = cfg.get("paused") is True and cfg.get("enabled") is False
+enabled_ok = cfg.get("enabled") is bool(products) or paused
 check("it holds only public keys, and enabled follows them",
       isinstance(products, dict)
       and all(re.fullmatch(r"[a-z0-9-]{1,80}", s)
               and re.fullmatch(r"[A-Za-z0-9]{3,20}", str(k))
               for s, k in products.items())
-      and cfg.get("enabled") is bool(products), str(cfg))
+      and enabled_ok, str(cfg))
 check("the store URL is a Payhip host",
       str(cfg.get("store", "")).startswith("https://")
       and "payhip.com" in str(cfg.get("store", "")))
