@@ -1,14 +1,14 @@
 [
   {
-    "slug": "password-manager",
-    "base_slug": "password-manager",
-    "title": "Offline password manager",
+    "slug": "unit-converter",
+    "base_slug": "unit-converter",
+    "title": "Unit converter",
     "tier": "full",
-    "tag": "password",
-    "blurb": "Offline password manager is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
+    "tag": "unit",
+    "blurb": "Unit converter is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
     "tags": [
-      "password",
-      "manager"
+      "unit",
+      "converter"
     ],
     "url": "",
     "download": "",
@@ -17,45 +17,15 @@
     "differences": [],
     "published": true,
     "badge": "New",
-    "date": "2026-11-24",
+    "date": "2026-11-25",
     "price_source": "manual",
     "price_reason": "price supplied by the verification step",
-    "itch_url": "https://slingshot-tools.itch.io/password-manager",
-    "shots": {
-      "dark": "shots/password-manager-dark.png",
-      "light": "shots/password-manager-light.png",
-      "detail": "shots/password-manager-detail.png"
-    },
-    "shot_source": "app"
-  },
-  {
-    "slug": "file-renamer",
-    "base_slug": "file-renamer",
-    "title": "Batch file renamer",
-    "tier": "full",
-    "tag": "file",
-    "blurb": "Batch file renamer is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
-    "tags": [
-      "file",
-      "batch",
-      "renamer"
-    ],
-    "url": "",
-    "download": "",
-    "price": 3.0,
-    "free": false,
-    "differences": [],
-    "published": true,
-    "badge": "New",
-    "date": "2026-11-24",
-    "price_source": "manual",
-    "price_reason": "price supplied by the verification step",
-    "itch_url": "https://slingshot-tools.itch.io/file-renamer",
+    "itch_url": "https://slingshot-tools.itch.io/unit-converter",
     "built": true,
     "shots": {
-      "dark": "shots/file-renamer-dark.png",
-      "light": "shots/file-renamer-light.png",
-      "detail": "shots/file-renamer-detail.png"
+      "dark": "shots/unit-converter-dark.png",
+      "light": "shots/unit-converter-light.png",
+      "detail": "shots/unit-converter-detail.png"
     },
     "shot_source": "simulated"
   },
@@ -91,15 +61,16 @@
     "shot_source": "simulated"
   },
   {
-    "slug": "unit-converter",
-    "base_slug": "unit-converter",
-    "title": "Unit converter",
+    "slug": "file-renamer",
+    "base_slug": "file-renamer",
+    "title": "Batch file renamer",
     "tier": "full",
-    "tag": "unit",
-    "blurb": "Unit converter is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
+    "tag": "file",
+    "blurb": "Batch file renamer is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
     "tags": [
-      "unit",
-      "converter"
+      "file",
+      "batch",
+      "renamer"
     ],
     "url": "",
     "download": "",
@@ -108,16 +79,45 @@
     "differences": [],
     "published": true,
     "badge": "New",
-    "date": "2026-11-25",
+    "date": "2026-11-24",
     "price_source": "manual",
     "price_reason": "price supplied by the verification step",
-    "itch_url": "https://slingshot-tools.itch.io/unit-converter",
+    "itch_url": "https://slingshot-tools.itch.io/file-renamer",
     "built": true,
     "shots": {
-      "dark": "shots/unit-converter-dark.png",
-      "light": "shots/unit-converter-light.png",
-      "detail": "shots/unit-converter-detail.png"
+      "dark": "shots/file-renamer-dark.png",
+      "light": "shots/file-renamer-light.png",
+      "detail": "shots/file-renamer-detail.png"
     },
     "shot_source": "simulated"
+  },
+  {
+    "slug": "password-manager",
+    "base_slug": "password-manager",
+    "title": "Offline password manager",
+    "tier": "full",
+    "tag": "password",
+    "blurb": "Offline password manager is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
+    "tags": [
+      "password",
+      "manager"
+    ],
+    "url": "",
+    "download": "",
+    "price": 3.0,
+    "free": false,
+    "differences": [],
+    "published": true,
+    "badge": "New",
+    "date": "2026-11-24",
+    "price_source": "manual",
+    "price_reason": "price supplied by the verification step",
+    "itch_url": "https://slingshot-tools.itch.io/password-manager",
+    "shots": {
+      "dark": "shots/password-manager-dark.png",
+      "light": "shots/password-manager-light.png",
+      "detail": "shots/password-manager-detail.png"
+    },
+    "shot_source": "app"
   }
 ]
