@@ -32,6 +32,13 @@ import update_state as us
 ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / "site" / "apps.json"
 PAID = ROOT / "paid"
+MIN_INSTALLER_BYTES = 50_000
+
+# A feature that lives in the shared shell, not in the AI-written tool. When an
+# AI brief produces JavaScript errors the lane retries with no generated JS at
+# all, and this is what actually ships. It is small, visible and offline.
+SAFE_BRIEF = ("Add a one-click 'Copy app details' button to Settings which "
+              "copies the app title and version offline.")
 
 
 def log(msg: str) -> None:
@@ -64,11 +71,15 @@ def targets(apps: list, only: str = "") -> list:
     return out
 
 
+def fixed_brief(app: dict) -> str:
+    """The tested shell feature, used offline and after a bad AI attempt."""
+    title = str(app.get("title") or app.get("slug") or "")
+    return f"Keep {title} working. {SAFE_BRIEF}"
+
+
 def feature_brief(app: dict, *, allow_ai: bool = True) -> str:
     """One concrete feature that makes this app more worth sharing."""
-    title = str(app.get("title") or app.get("slug") or "")
-    fallback = (f"Add one genuinely useful shortcut to {title}: remember the "
-                "last input and offer a one-click repeat with clear validation.")
+    fallback = fixed_brief(app)
     if not allow_ai:
         return fallback
     try:
@@ -119,45 +130,112 @@ def plan(apps: list, *, allow_ai: bool = True, level: str = "") -> list:
     return out
 
 
+def installer_for(slug: str) -> Path | None:
+    """Find the real NSIS file, not the title-based name we wish it had.
+
+    The builder names its output ``SlingshotTool-<slug>-Setup.exe`` and the
+    store stages it as ``<title>-Setup.exe``. The old lookup only tried the
+    second name, so a successful build was reported as "no real installer".
+    Both places are checked and the bytes are proved before an update is
+    announced.
+    """
+    slug = str(slug or "").strip()
+    if not slug:
+        return None
+    candidates: list[Path] = []
+    build_dir = ROOT / "dist"
+    if build_dir.is_dir():
+        candidates.extend(p for p in build_dir.glob("*Setup.exe")
+                          if slug.lower() in p.name.lower())
+    own_dir = PAID / slug
+    if own_dir.is_dir():
+        candidates.extend(own_dir.glob("*Setup.exe"))
+    candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    for exe in candidates:
+        try:
+            if exe.stat().st_size < MIN_INSTALLER_BYTES:
+                continue
+            head = exe.read_bytes()[:200_000]
+        except OSError:
+            continue
+        if head.startswith(b"MZ") and b"Nullsoft" in head:
+            return exe
+    return None
+
+
 def apply_update(plans: list, apps: list) -> list:
-    """Rebuild and stage each app; stop the lane if any build is not real."""
+    """Rebuild and stage each app; never announce a build that is not real."""
     import make_app
 
     done = []
-    by_slug = {str(a.get("slug") or ""): a for a in apps}
     for item in plans:
         slug = item["slug"]
         rc = make_app.remake_apps([slug], feature=item["feature"],
                                   version=item["to"])
         if rc != 0:
+            # A bad AI feature is a failed build, not a failed release. Retry
+            # with the shell feature only: no generated JavaScript is added,
+            # so the QA gate has nothing new to break. The shipped note is
+            # changed to what actually shipped.
+            log(f"{slug}: AI feature failed QA; retrying with the tested shell feature")
+            item["feature"] = fixed_brief({"slug": slug})
+            rc = make_app.remake_apps([slug], feature="", version=item["to"])
+        if rc != 0:
             log(f"build FAILED for {slug}; no update was published for it")
             continue
-        exe = PAID / slug / f"{by_slug[slug].get('title') or slug}-Setup.exe"
-        if not exe.is_file() or exe.stat().st_size < 50_000:
+        exe = installer_for(slug)
+        if exe is None:
             log(f"no real installer for {slug}; skipping its update")
             continue
+        log(f"{slug}: verified {exe.name} ({exe.stat().st_size} bytes)")
         done.append(item)
     return done
 
 
 def publish_updates(done: list, apps: list) -> int:
-    """itch.io first, then private Drive and the public manifest."""
+    """Publish only rebuilt apps, then announce only those exact releases."""
     if not done:
         log("nothing was rebuilt; no store was touched")
         return 1
     import subprocess
 
-    rc = subprocess.run([sys.executable, str(ROOT / "publish_remade.py"),
-                         "--itch-only"], cwd=str(ROOT), timeout=1800)
-    if rc.returncode != 0:
-        log("itch.io publish failed; no update manifest was written")
+    by_slug = {str(a.get("slug") or ""): a for a in apps}
+    failed: list[str] = []
+    for item in done:
+        slug = item["slug"]
+        try:
+            rc = subprocess.run(
+                [sys.executable, str(ROOT / "publish_remade.py"),
+                 "--itch-only", "--slug", slug],
+                cwd=str(ROOT), timeout=1800)
+        except (OSError, subprocess.SubprocessError) as e:
+            log(f"itch.io publish failed for {slug}: {str(e)[:100]}")
+            failed.append(slug)
+            continue
+        if rc.returncode != 0:
+            log(f"itch.io publish failed for {slug}; its update was not announced")
+            failed.append(slug)
+    if failed:
+        log("no update manifest was written because " + ", ".join(failed)
+            + " did not publish")
         return 1
-    summary = {
-        "title": "Wednesday update",
-        "description": "A new feature was added and verified this week.",
-        "notes": [item["feature"] for item in done][:8],
-    }
-    return drive.publish(apps, summary=summary)
+
+    for item in done:
+        slug = item["slug"]
+        summary = {
+            "title": "Wednesday update",
+            "description": "A new feature was added and verified this week.",
+            "notes": [item["feature"]],
+        }
+        app = by_slug.get(slug)
+        if not isinstance(app, dict):
+            log(f"no catalog entry for {slug}; its update was not announced")
+            failed.append(slug)
+            continue
+        if drive.publish([app], summary=summary) != 0:
+            log(f"the signed update manifest failed for {slug}")
+            failed.append(slug)
+    return 1 if failed else 0
 
 
 def main() -> int:

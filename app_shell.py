@@ -121,11 +121,39 @@ SCRIPT = """
     if(/about|help|support|privacy|licen/.test(t)) return 'About app';
     return 'Personalisation';
   }
-  function row(text, fn){
+  function row(text, fn, ident){
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'ss-button'; b.textContent = text;
+    if(ident) b.id = ident;
     b.addEventListener('click', fn);
     return b;
+  }
+  // A small, tested feature that lives in the shell itself. It never depends
+  // on the generated tool's JavaScript, so an AI feature that fails QA cannot
+  // take this down with it.
+  function fallbackCopy(text){
+    try {
+      var t = document.createElement('textarea');
+      t.value = text; t.setAttribute('readonly', '');
+      t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      if(document.execCommand) document.execCommand('copy');
+      document.body.removeChild(t);
+    } catch(e){}
+  }
+  function copyDetails(){
+    var status = document.getElementById('slingshot-settings-status');
+    var text = brand + ' · Full edition · v' + version;
+    var done = function(){
+      if(status) status.textContent = 'App details copied.';
+    };
+    try {
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        Promise.resolve(navigator.clipboard.writeText(text)).then(done, function(){
+          fallbackCopy(text); done();
+        });
+      } else { fallbackCopy(text); done(); }
+    } catch(e){ fallbackCopy(text); done(); }
   }
   function build(){
     if(!holder) return;
@@ -164,6 +192,8 @@ SCRIPT = """
         }));
       }
       if(name === 'About app'){
+        rows.appendChild(row('Copy app details', copyDetails,
+                             'ss-copy-details'));
         var p = document.createElement('div'); p.className = 'ss-empty';
         p.textContent = brand + ' · Full edition · v' + version +
           ' · Works offline; your data never leaves this device.';

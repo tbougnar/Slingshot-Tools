@@ -57,6 +57,9 @@ with tempfile.TemporaryDirectory() as td:
           and 'html[data-theme="light"] { --ss-red-fg:' in html)
     check("check for updates is a real settings action",
           "Check for updates" in html and "checkUpdate" in html)
+    check("the tested Copy app details feature is present",
+          "ss-copy-details" in html and "Copy app details" in html
+          and "copyDetails" in html)
     check("a second inject changes nothing", not app_shell.inject(
         page, brand="PassPal", version="1.2.0", groups=groups))
     check("the app content survived", "<main>" in html)
@@ -150,6 +153,27 @@ plans = wu.plan(apps, allow_ai=False)
 check("a plan names an app and a new version",
       plans[0]["slug"] == "unit-converter" and us.is_newer(plans[0]["to"], "1.0.0"))
 check("an offline plan has a feature brief", len(plans[0]["feature"]) > 20)
+check("the offline brief describes the shipped shell feature",
+      wu.SAFE_BRIEF in plans[0]["feature"])
+_real_root, _real_paid = wu.ROOT, wu.PAID
+try:
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        paid = root / "paid"
+        own = paid / "unit-converter"
+        own.mkdir(parents=True)
+        exe = own / "SlingshotTool-unit-converter-Setup.exe"
+        exe.write_bytes(b"MZ" + b"Nullsoft" + b"x" * 60_000)
+        wu.ROOT, wu.PAID = root, paid
+        check("the builder's installer name is accepted",
+              wu.installer_for("unit-converter") == exe)
+        exe.unlink()
+        fake = own / "fake-Setup.exe"
+        fake.write_bytes(b"MZ" + b"x" * 60_000)
+        check("a file that is not NSIS is refused",
+              wu.installer_for("unit-converter") is None)
+finally:
+    wu.ROOT, wu.PAID = _real_root, _real_paid
 try:
     wu.targets([{"slug": "x", "tier": "full"}], "unit-converter")
     refused = False

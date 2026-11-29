@@ -5,6 +5,7 @@ in the order a run uses them, and sweeps ranges rather than single values.
 """
 import subprocess
 import sys
+import tempfile
 from pathlib import Path as _P
 HERE = _P(__file__).resolve().parent
 from pathlib import Path
@@ -28,6 +29,7 @@ def t(name, fn):
 
 import make_app
 import patcher
+import self_upgrade
 import sizeguard
 import buglog
 
@@ -151,6 +153,16 @@ def selftest_still_passes():
     assert r.returncode == 0, f"selftest failing: {r.stdout[-300:]}"
 
 
+def self_upgrade_state_shape():
+    """An empty or old patch-history file must never end a clean run."""
+    with tempfile.TemporaryDirectory() as td:
+        path = Path(td) / "self_upgrade.json"
+        for raw in ("{}", "[]", '{"tried": "old"}', "not json at all"):
+            path.write_text(raw, encoding="utf-8")
+            state = self_upgrade.history_state(path)
+            assert state["tried"] == [], f"bad history from {raw!r}: {state}"
+
+
 print("== integration ==")
 t("salvage->inventory->patch->guard", integration_roundtrip)
 t("size gate before QA", integration_size_then_gate)
@@ -162,6 +174,7 @@ t("salvage across 7 wrappers", sweep_salvage_variants)
 t("5 valid selectors applied", sweep_patch_selectors)
 t("dangerous code all refused", sweep_guard_rejects)
 t("fixbook integrity", fixbook_integrity)
+t("patch history survives old state shapes", self_upgrade_state_shape)
 t("existing selftest still green", selftest_still_passes)
 t("scanner inputs present", scanner_on_known_app)
 

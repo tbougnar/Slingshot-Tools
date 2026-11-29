@@ -208,16 +208,36 @@ def propose(lessons: list) -> list[dict]:
     return []
 
 
+def history_state(path: Path | None = None) -> dict:
+    """A usable patch-history dict, whatever shape an old state file has.
+
+    The state was once written as ``{}`` by a run that proposed nothing. Both
+    readers then did ``history["tried"]`` and died with a KeyError after a
+    completely successful "nothing to change" decision. Normalising here means
+    a missing key, an empty object, a list from an even older version, or a
+    corrupted file all become the same safe starting point.
+    """
+    data = load(path or STATE, {})
+    if not isinstance(data, dict):
+        return {"tried": []}
+    out = dict(data)
+    tried = out.get("tried")
+    if not isinstance(tried, list):
+        out["tried"] = []
+    return out
+
+
 def already_tried(text: str) -> bool:
     """Do not repeat a patch that was already applied or already rejected."""
-    history = load(STATE, {"tried": []})
+    history = history_state()
     blob = (text or "")[:400]
-    return any(h.get("fingerprint") == blob for h in history["tried"])
+    return any(isinstance(h, dict) and h.get("fingerprint") == blob
+               for h in history["tried"])
 
 
 def remember(fingerprint: str, outcome: str, detail: str) -> None:
-    history = load(STATE, {"tried": []})
-    history["tried"] = (history["tried"] or [])[-19:] + [{
+    history = history_state()
+    history["tried"] = history["tried"][-19:] + [{
         "fingerprint": fingerprint,
         "at": int(datetime.now(timezone.utc).timestamp()),
         "outcome": outcome,
