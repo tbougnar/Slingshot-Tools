@@ -59,6 +59,19 @@ check("a price above $5 is refused",
 check("bad itch URLs cannot become a checkout link",
       not any(a["slug"] in ("no-page", "nope") for a in eligible))
 
+print("\nA PASTED COOKIE HEADER IS NORMALISED\n")
+plain = pp.cookie_specs("session-value==")
+check("a bare value is used as it is",
+      len(plain) == len(pp.COOKIE_NAMES)
+      and all(c["value"] == "session-value==" for c in plain))
+named = pp.cookie_specs("cisession=session-value")
+check("a name=value copy is accepted",
+      all(c["value"] == "session-value" for c in named))
+header = pp.cookie_specs("foo=bar; cisession=session-value; Path=/")
+check("a whole Cookie header is accepted",
+      all(c["value"] == "session-value" for c in header))
+check("no usable cookie makes no cookies", pp.cookie_specs("") == [])
+
 print("\nTHE PAYHIP FORM AND ZIP\n")
 class FakeEl:
     def __init__(self, kind: str, log: list):

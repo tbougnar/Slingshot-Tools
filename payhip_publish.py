@@ -186,7 +186,28 @@ def zip_installer(exe: Path, slug: str, folder: Path) -> Path:
 def cookie_specs(cookie: str) -> list:
     if not cookie:
         return []
-    return [{"name": name, "value": cookie, "domain": ".payhip.com",
+    raw = cookie.strip()
+    lowered = raw.lower()
+    # A browser copy often includes the cookie name or the whole Cookie
+    # header. Sending that whole string as the cookie value gets a 403, so
+    # pull out the session value instead. A bare value with '=' padding is
+    # left alone: only a recognised name or a ';' proves it is a header.
+    if ";" in raw or any(lowered.startswith(n.lower() + "=")
+                         for n in COOKIE_NAMES):
+        values = {}
+        for part in raw.split(";"):
+            if "=" in part:
+                name, value = part.split("=", 1)
+                values[name.strip().lower()] = value.strip()
+        for name in COOKIE_NAMES:
+            if name.lower() in values:
+                raw = values[name.lower()]
+                break
+        else:
+            raw = ""
+    if not raw:
+        return []
+    return [{"name": name, "value": raw, "domain": ".payhip.com",
              "path": "/", "secure": True} for name in COOKIE_NAMES]
 
 
@@ -326,6 +347,8 @@ def verify_public(page, key: str, title: str) -> bool:
 
 def session_works(page) -> bool:
     """Open the seller's Products page: the cookie either works or it does not."""
+    specs = cookie_specs(COOKIE)
+    log("session cookie " + ("set" if specs else "missing or unusable"))
     try:
         resp = page.goto(PRODUCTS_URL, wait_until="domcontentloaded",
                          timeout=TIMEOUT * 1000)
@@ -339,8 +362,14 @@ def session_works(page) -> bool:
     ok = (status == 200 and "/login" not in url
           and "add new product" in body and "attention required" not in body)
     if not ok:
+        try:
+            title = (page.title() or "")[:60]
+        except Exception:  # noqa: BLE001
+            title = ""
         log(f"the Payhip session was refused (HTTP {status}, {page.url}); "
             "no captcha or bot check was attempted")
+        if title:
+            log(f"refusal page title: {title}")
     return ok
 
 
