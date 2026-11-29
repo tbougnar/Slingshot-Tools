@@ -1,4 +1,4 @@
-name: Slingshot — remake paid apps with the sole developer
+name: Slingshot — remake paid apps with the primary developer
 
 # Rebuilds the apps that are already for sale with Cloudflare's Qwen2.5-Coder
 # 32B. Prices, itch.io URLs, previews and published state are preserved: this
