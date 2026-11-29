@@ -1,7 +1,8 @@
-"""One HTTP path for the AI calls.
+"""One HTTP path for the AI calls that still use an OpenAI-shaped transport.
 
-OpenRouter is the only backend selected here. A stray Groq key no longer moves
-a job onto another provider; the role split in providers.py is the authority.
+Cloudflare Workers AI is selected first when its token and account id are
+present. Its OpenAI-compatible endpoint is used here; providers.py remains the
+authority for role chains and for the secondary OpenRouter handoff.
 """
 from __future__ import annotations
 
@@ -10,11 +11,20 @@ import os
 
 
 def backend() -> tuple[str, str]:
-    """(base, key) for the one live backend. No Groq fallback."""
+    """(base, key) for the primary backend. No Groq fallback."""
+    token, account = "", ""
+    try:
+        import providers
+        token, account = providers.cloudflare_credential()
+    except Exception:  # noqa: BLE001
+        pass
+    if token and account:
+        return (f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1",
+                token)
     or_key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     if or_key:
         return "https://openrouter.ai/api/v1", or_key
-    raise RuntimeError("OPENROUTER_API_KEY is not set")
+    raise RuntimeError("no model provider is configured")
 
 
 def key() -> str:
@@ -36,19 +46,11 @@ def _headers() -> dict:
     if "openrouter.ai" in base:
         h["HTTP-Referer"] = "https://tbougnar.github.io/Slingshot-Tools/"
         h["X-Title"] = "Slingshot Tools"
-    else:
-        # Groq's browser console origin; omitting it is what Cloudflare blocks.
-        h["Origin"] = "https://console.groq.com"
-        h["Referer"] = "https://console.groq.com/"
     return h
 
 
 def _read(resp) -> bytes:
-    """urllib does not decompress, so a gzipped reply has to be handled here.
-
-    Without this the API answers with gzip (byte 0x8b) and every call dies with
-    a decode error that looks nothing like the real problem.
-    """
+    """urllib does not decompress, so a gzipped reply has to be handled here."""
     import gzip as _gz
     import zlib as _zl
     raw = resp.read()
@@ -91,26 +93,24 @@ def get(path: str, timeout: int = 60) -> dict:
     try:
         return r.json()
     except Exception:  # noqa: BLE001
-        # a body that is not JSON means something between us and the API
-        # rewrote it; say so instead of failing later with a confusing parse error
         raise RuntimeError(
             f"ai {path} returned non-JSON ({r.headers.get('Content-Type')}): "
             f"{r.text[:200]}") from None
 
 
 def models() -> list[str]:
+    base, _ = backend()
+    if "cloudflare" in base:
+        import providers
+        return providers.cloudflare_models()
     return sorted(m["id"] for m in get("/models").get("data", []))
 
 
 def _groq_reasoning(model: str) -> bool:
-    """Does this Groq model accept reasoning_effort?
-
-    llama-3.3-70b-versatile and several others reject the field, so sending it
-    to every Groq model broke a chat chain that was otherwise valid.
-    """
+    """Does this Groq model accept reasoning_effort?"""
     low = (model or "").lower()
     return any(s in low for s in ("gpt-oss", "qwen", "deepseek", "kimi",
-                                  "reasoning"))
+                                   "reasoning"))
 
 
 def chat(model: str, system: str, user: str, temperature: float = 0.2,
@@ -122,10 +122,6 @@ def chat(model: str, system: str, user: str, temperature: float = 0.2,
     }
     if not reasoning and "api.groq.com" in backend()[0] \
             and _groq_reasoning(model):
-        # Groq's reasoning models otherwise spend the budget thinking and
-        # return a file that stops mid-way. OpenRouter rejects the field on
-        # models that do not support it, so it is only sent to Groq, and only
-        # to the models there that accept it.
         payload["reasoning_effort"] = "low"
     d = post("/chat/completions", payload)
     return d["choices"][0]["message"]["content"] or ""

@@ -53,9 +53,9 @@ LESSONS = DATA / "lessons.txt"
 PATTERNS = ROOT / "PATTERNS.md"
 BANNED = ROOT / "data" / "already_built.json"
 
-# The chains live in providers.py. The builder is Qwen3 Coder 480B and nothing
-# else; ordinary copy and debugging stay on the small models. This file used to
-# pin old free ids for every job, which is exactly what the role split stops.
+# The chains live in providers.py. The builder is Cloudflare's Qwen2.5-Coder
+# 32B; the old OpenRouter models are the handoff lane. This file used to pin
+# old free ids for every job, which is exactly what the role split stops.
 def _chain(role: str) -> list[str]:
     try:
         import providers
@@ -1991,7 +1991,7 @@ def remake_apps(slugs: list[str] | None = None) -> int:
         log("providers.py is unavailable")
         return 1
     if not providers.configured():
-        log("no OpenRouter key - nothing to remake")
+        log("no model provider key - nothing to remake")
         return 1
     developer = providers.default_model("builder")
     log(f"developer: {developer} (sole builder)")

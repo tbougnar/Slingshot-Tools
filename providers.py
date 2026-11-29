@@ -1,52 +1,51 @@
 """One place that talks to any model provider.
 
-OpenRouter is the only backend this run uses. Groq is deliberately no longer
-selected: leaving it in the chain kept a retired key alive and made the "no
-Groq for this run" rule impossible to audit.
+Cloudflare Workers AI is the primary backend. The old OpenRouter models are
+kept, not deleted: they are the secondary lane. When a Cloudflare model is
+deprecated, refuses a free-plan request or hits a daily/neuron limit, the next
+candidate receives a short handoff describing what the earlier model already
+changed, so the job continues instead of starting over.
 
-The roles are split, and the split is enforced here rather than left to each
-caller:
+The roles are enforced here rather than left to each caller:
 
-  builder   one developer, Qwen3 Coder 480B (qwen/qwen3-coder). Sole model.
-            This is paid on OpenRouter; that is intentional, it is the beast.
-  updater   the old builder chain. These models write update notes only.
-  debug     every remaining configured model. They diagnose and patch, never
-            write a new app or an update.
-  chat      the remaining models, for ordinary text jobs.
-  vision    image-capable models for the design gate.
+  builder   Qwen2.5-Coder 32B on Cloudflare. It writes and remakes apps.
+  updater   GPT-OSS-20B, then Gemma/Mistral. Writes update wording only.
+  debug     Llama 3.3 70B, Qwen 3.8 27B, Mistral, Gemma, GPT-OSS-20B.
+            They diagnose and patch, never write a new app or an update.
+  chat      The same lightweight models, for ordinary copy jobs.
+  vision    Image-capable models for the design gate.
 
-Two things live here that callers should use instead of hard-coding a model id:
+Groq is deliberately never selected. A stray key cannot move a job onto a
+retired key or a different set of model ids.
 
-  compat()          the one live OpenAI-compatible backend (OpenRouter)
+Callers should use:
+
+  compat()          the primary OpenAI-compatible backend
   model_chain()     the models to try, best first, for a role
   best_model()      one safe model id for a role
-
-A model id from another role is the failure this prevents: an old dev writing
-a new app, or a debugger quietly becoming the builder after a key change.
+  chat()/vision()   role-enforced calls with secondary handoff
 """
 from __future__ import annotations
 
 import json
 import os
+import subprocess
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
-# Qwen3 Coder 480B can think for minutes. The old 180s client timeout cut the
-# connection while OpenRouter was still generating, and the next app then hit
-# "available credits given your current in-flight requests". A long timeout
-# keeps the client alive until the model actually answers.
+# The old 180s client timeout cut a long generation while the provider was
+# still thinking; the next app then hit a reservation/in-flight error. A long
+# timeout keeps the client alive until the model actually answers.
 TIMEOUT = 600
 BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36")
+ROOT = Path(__file__).resolve().parent
 
 
 def _read(resp) -> bytes:
-    """urllib does not decompress, so a gzipped reply has to be handled here.
-
-    Without this the API answers with gzip (byte 0x8b) and every call dies with
-    a decode error that looks nothing like the real problem.
-    """
+    """urllib does not decompress, so a gzipped reply has to be handled here."""
     import gzip as _gz
     import zlib as _zl
     raw = resp.read()
@@ -110,19 +109,35 @@ def _get(url: str, headers: dict, timeout: int = 60) -> dict:
         return json.loads(_read(r).decode("utf-8", "replace"))
 
 
-# ------------------------------------------------- OpenAI-compatible backends
+# -------------------------------------------------------------- backends
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 GROQ_BASE = "https://api.groq.com/openai/v1"  # legacy only; never selected
+CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4"
+CLOUDFLARE_OPENAI_BASE = f"{CLOUDFLARE_API_BASE}/accounts/{{account}}/ai/v1"
 
-# The developer. This is the exact Qwen3 Coder 480B A35B model on OpenRouter.
-# It is a paid model, and that is deliberate: the NVIDIA NIM endpoint for the
-# same weights reached end of life on 2026-06-11 (HTTP 410), while OpenRouter
-# still serves it. One model, no fallback: an old free dev must never write a
-# new app behind the user's back.
-DEVELOPER_MODEL = "qwen/qwen3-coder"
+# Live-checked on 2026-11-29 against the supplied Cloudflare account. The
+# newer Qwen A3B, DeepSeek and GLM-5 ids are either deprecated or paid-plan
+# only, so Qwen2.5-Coder 32B is the strongest free coding model on this account.
+DEVELOPER_MODEL = "@cf/qwen/qwen2.5-coder-32b-instruct"
+UPDATER_MODELS = (
+    "@cf/openai/gpt-oss-20b",
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct",
+)
+DEBUG_MODELS = (
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/qwen/qwen3.8-27b",
+    "@cf/openai/gpt-oss-120b",
+    "@cf/zai-org/glm-4.7-flash",
+    "@cf/meta/llama-3.2-3b-instruct",
+)
+VISION_MODELS = (
+    "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct",
+)
 
-# The old developer chain. These are update makers now: they write update
-# titles, notes and trailer lines, but they never generate or remake an app.
+# The old developer chain. Still present as secondary update makers, never as
+# the primary builder. They write update titles, notes and trailer lines only.
 OLD_DEVELOPERS = (
     "baidu/ernie-5.5-flash-preview:free",
     "nvidia/nemotron-3.5-lightning:free",
@@ -130,8 +145,7 @@ OLD_DEVELOPERS = (
     "inclusionai/ling-3.2-flash:free",
 )
 
-# Everyone else is a debugger. These ids come from the live catalogue and the
-# old debug/chat/vision chains, minus the developer and the update makers.
+# Everyone else on OpenRouter stays as a secondary debugger/chat/vision lane.
 REMAINING_MODELS = (
     "recursive/flint-v1.0:free",
     "nvidia/nemotron-3.5-super-vl:free",
@@ -140,53 +154,132 @@ REMAINING_MODELS = (
     "particle-ai/particle-1:free",
 )
 
-# Every job has a chain and the caller walks it on a 404 or a per-day cap.
-# builder is the deliberate exception: one model, because one developer was
-# requested and the 1000-credit NVIDIA trial is already gone.
-OPENROUTER_CHAINS = {
+# The old OpenRouter developer, kept only as a secondary builder for the
+# handoff lane. It must never be tried before the Cloudflare coder.
+SECONDARY_DEVELOPER_MODEL = "qwen/qwen3-coder"
+
+CLOUDFLARE_CHAINS = {
     "builder": (DEVELOPER_MODEL,),
+    "updater": UPDATER_MODELS,
+    "debug": DEBUG_MODELS,
+    "chat": DEBUG_MODELS,
+    "vision": VISION_MODELS,
+}
+OPENROUTER_CHAINS = {
+    "builder": (SECONDARY_DEVELOPER_MODEL,),
     "updater": OLD_DEVELOPERS,
     "debug": REMAINING_MODELS,
     "chat": REMAINING_MODELS,
-    # The design gate looks at a screenshot, so it needs a model that can see.
-    # An unavailable vision model falls back to the static design rules.
     "vision": ("nvidia/nemotron-3.5-super-vl:free",
                "google/gemma-4-31b-it:free",
                "google/gemma-4-26b-a4b-it:free",
                "particle-ai/particle-1:free"),
 }
-GROQ_CHAINS = {role: () for role in OPENROUTER_CHAINS}
+GROQ_CHAINS = {role: () for role in CLOUDFLARE_CHAINS}
 ROLES = ("builder", "updater", "debug", "chat", "vision")
 
 
-def compat() -> tuple[str, str, str, dict]:
-    """The one OpenAI-compatible backend this run uses: (name, base, key, chains).
+def cloudflare_credential() -> tuple[str, str]:
+    """(token, account) without ever printing or storing either."""
+    token = ((os.environ.get("CLOUDFLARE_API_TOKEN")
+              or os.environ.get("CLOUDFLARE_AUTH_TOKEN")
+              or os.environ.get("CF_API_TOKEN") or "").strip())
+    account = ((os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+                or os.environ.get("CF_ACCOUNT_ID") or "").strip())
+    return token, account
 
-    No Groq fallback. A stray GROQ_API_KEY can no longer move a job onto another
-    provider or another set of model ids.
+
+def cloudflare_available() -> bool:
+    token, account = cloudflare_credential()
+    return bool(token and account)
+
+
+def cloudflare_base() -> str:
+    _, account = cloudflare_credential()
+    return f"{CLOUDFLARE_API_BASE}/accounts/{account}/ai/run"
+
+
+def cloudflare_openai_base() -> str:
+    _, account = cloudflare_credential()
+    return CLOUDFLARE_OPENAI_BASE.format(account=account)
+
+
+def cloudflare_models() -> list[str]:
+    """The Workers AI catalogue endpoint is not readable with all tokens.
+
+    The chains are live-checked and pinned here instead, so a listing failure
+    cannot quietly widen a role or pull in a deprecated model.
     """
+    return list(dict.fromkeys(m for chain in CLOUDFLARE_CHAINS.values()
+                              for m in chain))
+
+
+def _cloudflare_reply(d: dict) -> str:
+    result = d.get("result") or {}
+    choices = result.get("choices") or []
+    if choices:
+        msg = choices[0].get("message") or {}
+        content = msg.get("content")
+        if isinstance(content, str) and content.strip():
+            return content
+    response = result.get("response")
+    if isinstance(response, str) and response.strip():
+        return response
+    return ""
+
+
+def cloudflare_chat(model: str, system: str, user: str, temperature: float,
+                    max_tokens: int) -> str:
+    token, _ = cloudflare_credential()
+    payload = {
+        "messages": [{"role": "system", "content": system},
+                     {"role": "user", "content": user}],
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+    }
+    d = _post(f"{cloudflare_base()}/{model}", payload,
+              {"Authorization": f"Bearer {token}"})
+    result = d.get("result") or {}
+    _account({"usage": result.get("usage") or {}}, model, "cloudflare")
+    return _cloudflare_reply(d)
+
+
+def compat() -> tuple[str, str, str, dict]:
+    """Primary backend: (name, base, key, chains).
+
+    Cloudflare wins whenever both credential pieces exist. OpenRouter remains
+    the secondary lane and is reached by chat()/vision() after a Cloudflare
+    limit or model refusal, never by changing this choice silently.
+    """
+    token, account = cloudflare_credential()
+    if token and account:
+        return "cloudflare", cloudflare_base(), token, CLOUDFLARE_CHAINS
     key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     if key:
         return "openrouter", OPENROUTER_BASE, key, OPENROUTER_CHAINS
-    raise SystemExit("OPENROUTER_API_KEY is not configured")
+    raise SystemExit("no model provider is configured")
 
 
 def configured() -> bool:
-    """True only when the backend this module can actually talk to exists."""
-    return bool((os.environ.get("OPENROUTER_API_KEY") or "").strip())
+    """True when a primary backend can actually be reached."""
+    return cloudflare_available() or bool(
+        (os.environ.get("OPENROUTER_API_KEY") or "").strip())
 
 
 def model_chain(role: str = "chat") -> list[str]:
     """Model ids to try, best first, for this role.
 
-    The pin is deliberately limited to ``chat``: a variable that was meant for
-    small copy jobs must never quietly replace the sole developer, an update
-    maker, a debugger or a vision model.
+    The pin is deliberately limited to ``chat``: a variable meant for small
+    copy jobs must never replace the developer, an update maker, a debugger or
+    a vision model.
     """
     _, _, _, chains = compat()
     chain = list(chains.get(role) or chains["chat"])
     if role == "chat":
-        pinned = (os.environ.get("OPENROUTER_CHAT_MODEL") or "").strip()
+        name = compat()[0]
+        var = ("CLOUDFLARE_CHAT_MODEL" if name == "cloudflare"
+               else "OPENROUTER_CHAT_MODEL")
+        pinned = (os.environ.get(var) or "").strip()
         if pinned:
             chain = [pinned] + [m for m in chain if m != pinned]
     return chain
@@ -198,43 +291,45 @@ def default_model(role: str = "chat") -> str:
 
 def _is_model_not_found(code: int, body: str) -> bool:
     low = (body or "").lower()
-    return code == 404 or "model_not_found" in low or "not a valid model" in low
+    return (code in (404, 410) or "model_not_found" in low
+            or "not a valid model" in low or "has been deprecated" in low
+            or "no route for that uri" in low)
+
+
+def _is_model_plan_skip(code: int, body: str) -> bool:
+    """A 403 that means 'this model, not this key' on Cloudflare."""
+    low = (body or "").lower()
+    return code == 403 and any(s in low for s in (
+        "not available on the workers free plan", "upgrade to access",
+        "not allowed to access", "paid access required"))
 
 
 def _is_daily_cap(body: str) -> bool:
     low = (body or "").lower()
     return any(s in low for s in ("free-models-per-day", "per-day", "per day",
-                                  "daily limit", "tokens per day", "tpd"))
+                                   "daily limit", "tokens per day", "tpd",
+                                   "daily neuron", "neuron allocation",
+                                   "quota", "usage cap", "limit reached"))
 
 
-# ----------------------------------------------------------------- providers
-# A key that is present but only whitespace is not a key. compat() already
-# strips, so an unstripped check here could choose a provider that then fails
-# with an empty credential.
+# -------------------------------------------------------------- providers
 def groq_available() -> bool:
     return bool((os.environ.get("GROQ_API_KEY") or "").strip())
 
 
 def groq_models() -> list[str]:
     key = os.environ["GROQ_API_KEY"].strip()
-    d = _get(f"{GROQ_BASE}/models",
-             {"Authorization": f"Bearer {key}"})
+    d = _get(f"{GROQ_BASE}/models", {"Authorization": f"Bearer {key}"})
     out = sorted(m["id"] for m in d.get("data", []))
-    # only these can chat: the rest are classifiers and audio
     chat = [m for m in out if any(s in m for s in
-                                  ("gpt-oss", "qwen", "llama-3.3", "kimi", "mistral"))]
+                                   ("gpt-oss", "qwen", "llama-3.3", "kimi", "mistral"))]
     return chat or out
 
 
 def _groq_reasoning(model: str) -> bool:
-    """Does this Groq model accept reasoning_effort?
-
-    llama-3.3-70b-versatile does not, and sending the field made an otherwise
-    valid chat chain fail. The reasoning models are the ones that need it.
-    """
     low = (model or "").lower()
     return any(s in low for s in ("gpt-oss", "qwen", "deepseek", "kimi",
-                                  "reasoning"))
+                                   "reasoning"))
 
 
 def groq_chat(model: str, system: str, user: str, temperature: float,
@@ -307,9 +402,6 @@ def openrouter_chat(model: str, system: str, user: str, temperature: float,
               {"Authorization": f"Bearer {key}",
                "HTTP-Referer": "https://tbougnar.github.io/Slingshot-Tools/",
                "X-Title": "Slingshot Tools"})
-    # A 200 with no choices is an API-level refusal (for example a provider
-    # error wrapped as a normal reply). Indexing it bare raised KeyError('choices')
-    # and hid the actual message from the build log, so surface the body.
     choices = d.get("choices") or []
     if not choices or "message" not in choices[0]:
         raise RuntimeError(f"OpenRouter reply without choices: {str(d)[:500]}")
@@ -329,7 +421,7 @@ def cerebras_models() -> list[str]:
 
 
 def cerebras_chat(model: str, system: str, user: str, temperature: float,
-                  max_tokens: int) -> str:
+                   max_tokens: int) -> str:
     key = os.environ["CEREBRAS_API_KEY"].strip()
     payload = {"model": model, "temperature": temperature,
                "max_tokens": max_tokens,
@@ -341,16 +433,10 @@ def cerebras_chat(model: str, system: str, user: str, temperature: float,
     return d["choices"][0]["message"]["content"] or ""
 
 
-# ------------------------------------------------------------------ registry
-# Roles do NOT get separate providers. They used to: with an OpenRouter key and
-# a Groq key both present, the builder was told to use Groq while its model ids
-# came from the OpenRouter chain, so every builder call was a 404 on a model id
-# the other backend had never heard of. The chain in providers.py already gives
-# each job several models and fails over on a 404 or a per-day cap, which is
-# what the separation was trying to buy.
-
-# Order matters: the first provider with credentials wins.
+# ---------------------------------------------------------------- registry
+# Order matters: Cloudflare is the primary, OpenRouter is the handoff lane.
 PROVIDERS = [
+    ("cloudflare", cloudflare_available, cloudflare_models, cloudflare_chat),
     ("openrouter", openrouter_available, openrouter_models, openrouter_chat),
 ]
 
@@ -376,7 +462,7 @@ def active() -> tuple:
     for name, avail, models_fn, chat_fn in PROVIDERS:
         if avail():
             return name, models_fn, chat_fn
-    raise SystemExit("OPENROUTER_API_KEY is not configured")
+    raise SystemExit("no model provider is configured")
 
 
 def provider_name() -> str:
@@ -384,20 +470,15 @@ def provider_name() -> str:
 
 
 def for_role(role: str) -> tuple:
-    """The live backend for a job. One backend, so ids and transport agree."""
+    """The primary backend for a job. One backend, so ids and transport agree."""
     entry = _by_name(compat()[0])
     if not entry:
-        raise SystemExit("OPENROUTER_API_KEY is not configured")
+        raise SystemExit("no model provider is configured")
     return entry[0], entry[2], entry[3]
 
 
 def models(role: str = "debug") -> list[str]:
-    """The configured models for a role, never a fallback to another role.
-
-    The old catalogue filter answered with any free model when the chain was
-    absent, which is how an old dev could end up writing a new app after a
-    catalogue change. The chain is now the authority.
-    """
+    """The configured models for a role, never a fallback to another role."""
     name, list_models, _ = for_role(role)
     chain = model_chain(role)
     try:
@@ -411,25 +492,16 @@ def models(role: str = "debug") -> list[str]:
     usable = [m for m in chain if m in found]
     if usable:
         return usable[:limit]
-    # A stale catalogue must not silently widen a role. The caller will get a
-    # 404 and move on through the same chain instead of using a stranger.
     return chain[:limit]
 
 
 def best_model(role: str = "debug") -> str:
-    """One model id that is safe to send for this job."""
     got = models(role)
     return got[0] if got else model_chain(role)[0]
 
 
 def _rate_limit_wait(attempt: int) -> int:
-    """How long to sit out a 429.
-
-    Groq's limit is on tokens per minute, so waiting ten seconds just spends
-    another request inside the same window. Wait out the window the meter is
-    actually using, and a little past it, so the next call starts fresh. The
-    backoff still grows so a genuinely exhausted key does not spin.
-    """
+    """How long to sit out a short 429 window before another attempt."""
     window = 60.0
     try:
         import tokenmeter
@@ -439,45 +511,113 @@ def _rate_limit_wait(attempt: int) -> int:
     return min(90, int(window + 5) * (attempt + 1))
 
 
-def chat(model: str, system: str, user: str, temperature: float = 0.2,
-         max_tokens: int = 4000, tries: int = 2, role: str = "debug") -> str:
-    """Ask the job's backend, walking the job's chain when an id is refused.
+def handoff_brief() -> str:
+    """What the replacement model should read before it continues.
 
-    A model id that belongs to the other backend answers 404 and used to kill
-    the run on its first call. Retrying a daily cap is just as pointless: the
-    cap does not refill for hours, so the next model in the chain is tried
-    instead of sleeping the run's whole time budget away.
+    Only sale metadata, private builds and build logs are read. Credential
+    files, workflows and .env are deliberately never touched. The result is
+    capped so a handoff cannot turn a small copy job into a huge prompt.
+    """
+    parts: list[str] = []
+    catalog = ROOT / "site" / "apps.json"
+    if catalog.exists():
+        try:
+            diff = subprocess.run(
+                ["git", "diff", "--", "site/apps.json"], cwd=ROOT,
+                capture_output=True, text=True, timeout=10).stdout.strip()
+            if diff:
+                parts.append("Catalog changes:\n" + diff[:1200])
+        except Exception:  # noqa: BLE001
+            pass
+    paid = ROOT / "paid"
+    if paid.is_dir():
+        try:
+            files = sorted(paid.glob("*.html"),
+                           key=lambda p: p.stat().st_mtime, reverse=True)[:2]
+            for p in files:
+                text = p.read_text(encoding="utf-8", errors="replace")
+                snippet = text[:500] + "\n...\n" + text[-500:]
+                parts.append(f"Private build {p.name}:\n{snippet}")
+        except Exception:  # noqa: BLE001
+            pass
+    logs: list[Path] = []
+    generate = ROOT / "data" / "generate-log.txt"
+    if generate.exists():
+        logs.append(generate)
+    logs.extend(sorted((ROOT / "errors").glob("remake-*.log"),
+                       key=lambda p: p.stat().st_mtime, reverse=True)[:2])
+    for p in logs:
+        try:
+            tail = "\n".join(p.read_text(encoding="utf-8",
+                                         errors="replace").splitlines()[-30:])
+            if tail.strip():
+                parts.append(f"Build log {p.name}:\n{tail}")
+        except Exception:  # noqa: BLE001
+            pass
+    return "\n\n".join(parts)[:3500]
+
+
+def _with_handoff(system: str, user: str, handoff: str | None,
+                  needed: bool) -> tuple[str, str]:
+    if not needed:
+        return system, user
+    brief = handoff if handoff is not None else handoff_brief()
+    block = ("HANDOFF FROM THE PREVIOUS MODEL: it hit a limit or a refused "
+             "model. Read what it already changed below and continue from "
+             "that work. Do not restart or undo it.\n")
+    if brief:
+        block += brief + "\n"
+    return system + "\n\n" + block, user
+
+
+def _secondary_candidates(role: str, primary: str):
+    """OpenRouter models that may take over after a Cloudflare failure."""
+    if primary != "cloudflare":
+        return []
+    entry = _by_name("openrouter")
+    if not entry or not entry[1]():
+        return []
+    return [("openrouter", entry[3], m)
+            for m in OPENROUTER_CHAINS.get(role, OPENROUTER_CHAINS["chat"])]
+
+
+def chat(model: str, system: str, user: str, temperature: float = 0.2,
+         max_tokens: int = 4000, tries: int = 2, role: str = "debug",
+         handoff: str | None = None) -> str:
+    """Ask the role's backend; hand off to the secondary lane on a limit.
+
+    A model id from another role is ignored: the role chain is the authority.
+    The Cloudflare chain is always tried first. A per-day cap, a deprecated id
+    or a free-plan refusal moves to the next candidate; after the Cloudflare
+    chain is spent, the old OpenRouter models take over with a handoff brief.
     """
     try:
-        _, _, send = for_role(role)
+        name, _, send = for_role(role)
     except SystemExit as e:
-        # A missing key is a normal, catchable failure for every caller. Letting
-        # SystemExit through killed the process instead of letting a job fall
-        # back to its deterministic path.
         raise RuntimeError(str(e) or "no model provider is configured") from None
     chain = model_chain(role)
     if role in ("builder", "updater"):
-        # The developer and the update makers are fixed by the role split.
-        # A caller that passes an old id must not be able to smuggle it back.
         order = list(chain)
     else:
         order = list(dict.fromkeys([m for m in [model] + chain if m in chain]))
         if not order:
             order = list(chain)
+    candidates = [(name, send, m) for m in order]
+    candidates.extend(_secondary_candidates(role, name))
     last = ""
-    for m in order:
+    for index, (provider, sender, m) in enumerate(candidates):
+        sys_text, user_text = _with_handoff(
+            system, user, handoff, needed=index > 0)
         for attempt in range(tries):
             try:
-                out = send(m, system, user, temperature, max_tokens)
+                out = sender(m, sys_text, user_text, temperature, max_tokens)
                 if out:
                     return out
-                last = f"{m}: empty reply"
+                last = f"{provider}:{m}: empty reply"
             except urllib.error.HTTPError as e:
                 body = e.read().decode("utf-8", "replace")
-                last = f"{m}: {e.code}: {body[:200]}"
-                if e.code in (401, 403):
-                    # A bad key is not model-specific; walking the chain only
-                    # spends time and hides the real cause.
+                last = f"{provider}:{m}: {e.code}: {body[:200]}"
+                if e.code in (401, 403) and not _is_model_plan_skip(e.code, body):
                     raise RuntimeError(f"{e.code}: {body[:200]}") from None
                 if _is_model_not_found(e.code, body):
                     break
@@ -486,7 +626,7 @@ def chat(model: str, system: str, user: str, temperature: float = 0.2,
                         break
                     time.sleep(_rate_limit_wait(attempt))
             except Exception as e:  # noqa: BLE001
-                last = f"{m}: {str(e)[:200]}"
+                last = f"{provider}:{m}: {str(e)[:200]}"
                 if _is_model_not_found(0, last):
                     break
                 if "429" in last or "Rate limit" in last:
@@ -498,16 +638,8 @@ def chat(model: str, system: str, user: str, temperature: float = 0.2,
 
 def vision(model: str, system: str, user: str, image_png: bytes,
            temperature: float = 0.2, max_tokens: int = 900, tries: int = 2,
-           role: str = "vision") -> str:
-    """Ask the job's backend with a screenshot attached.
-
-    The design gate is the only caller: it photographs the app it just built
-    and asks a model what is wrong with the way it looks. A text model cannot
-    do this, so the chain for this role only holds models whose input modalities
-    include images. Everything else - walking the chain on a 404, sitting out a
-    rate limit, refusing a daily cap by moving on - matches chat() on purpose,
-    so a vision failure is as ordinary as any other model failure.
-    """
+           role: str = "vision", handoff: str | None = None) -> str:
+    """Ask the role's vision backend with a screenshot attached."""
     import base64
 
     try:
@@ -515,43 +647,62 @@ def vision(model: str, system: str, user: str, image_png: bytes,
     except SystemExit as e:
         raise RuntimeError(str(e) or "no model provider is configured") from None
     b64 = base64.b64encode(image_png).decode("ascii")
-    headers = {"Authorization": f"Bearer {key}"}
-    if name == "openrouter":
-        headers["HTTP-Referer"] = "https://tbougnar.github.io/Slingshot-Tools/"
-        headers["X-Title"] = "Slingshot Tools"
-    payload = {
-        "model": model,
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": [
-                {"type": "text", "text": user},
-                {"type": "image_url",
-                 "image_url": {"url": f"data:image/png;base64,{b64}"}},
-            ]},
-        ],
-    }
+    data_url = f"data:image/png;base64,{b64}"
     chain = model_chain(role)
     order = list(dict.fromkeys([m for m in [model] + chain if m in chain]))
     if not order:
         order = list(chain)
-    last = ""
+    plans: list[tuple[str, str, str, dict]] = []
     for m in order:
-        payload["model"] = m
+        plans.append((name, base, m, {"Authorization": f"Bearer {key}"}))
+    if name == "cloudflare" and openrouter_available():
+        or_key = os.environ["OPENROUTER_API_KEY"].strip()
+        for m in OPENROUTER_CHAINS.get("vision", ()):
+            plans.append(("openrouter", OPENROUTER_BASE, m, {
+                "Authorization": f"Bearer {or_key}",
+                "HTTP-Referer": "https://tbougnar.github.io/Slingshot-Tools/",
+                "X-Title": "Slingshot Tools",
+            }))
+    last = ""
+    for index, (provider, url_base, m, headers) in enumerate(plans):
+        sys_text, user_text = _with_handoff(
+            system, user, handoff, needed=index > 0)
+        payload = {
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "messages": [
+                {"role": "system", "content": sys_text},
+                {"role": "user", "content": [
+                    {"type": "text", "text": user_text},
+                    {"type": "image_url",
+                     "image_url": {"url": data_url}},
+                ]},
+            ],
+        }
+        if provider == "cloudflare":
+            endpoint = f"{url_base}/{m}"
+            payload["model"] = m
+        else:
+            endpoint = f"{url_base}/chat/completions"
+            payload["model"] = m
         for attempt in range(tries):
             try:
-                d = _post(f"{base}/chat/completions", payload, headers)
-                _account(d, m, name)
-                out = (d.get("choices") or [{}])[0].get("message", {}) \
-                    .get("content") or ""
+                d = _post(endpoint, payload, headers)
+                if provider == "cloudflare":
+                    result = d.get("result") or {}
+                    _account({"usage": result.get("usage") or {}}, m, "cloudflare")
+                    out = _cloudflare_reply(d)
+                else:
+                    _account(d, m, provider)
+                    out = ((d.get("choices") or [{}])[0]
+                           .get("message", {}).get("content") or "")
                 if out:
                     return out
-                last = f"{m}: empty reply"
+                last = f"{provider}:{m}: empty reply"
             except urllib.error.HTTPError as e:
                 body = e.read().decode("utf-8", "replace")
-                last = f"{m}: {e.code}: {body[:200]}"
-                if e.code in (401, 403):
+                last = f"{provider}:{m}: {e.code}: {body[:200]}"
+                if e.code in (401, 403) and not _is_model_plan_skip(e.code, body):
                     raise RuntimeError(f"{e.code}: {body[:200]}") from None
                 if _is_model_not_found(e.code, body):
                     break
@@ -560,7 +711,7 @@ def vision(model: str, system: str, user: str, image_png: bytes,
                         break
                     time.sleep(_rate_limit_wait(attempt))
             except Exception as e:  # noqa: BLE001
-                last = f"{m}: {str(e)[:200]}"
+                last = f"{provider}:{m}: {str(e)[:200]}"
                 if _is_model_not_found(0, last):
                     break
                 if "429" in last or "Rate limit" in last:
@@ -572,7 +723,12 @@ def vision(model: str, system: str, user: str, image_png: bytes,
 
 if __name__ == "__main__":
     print("active provider:", provider_name())
+    print("primary:", compat()[0])
     for m in models("builder"):
         print("  builder model:", m)
+    for m in models("updater"):
+        print("  update maker:", m)
     for m in models("debug"):
         print("  debugger model:", m)
+    for m in models("vision"):
+        print("  vision model:", m)

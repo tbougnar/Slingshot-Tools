@@ -1,10 +1,9 @@
 name: Slingshot — remake paid apps with the sole developer
 
-# Rebuilds the apps that are already for sale, using Qwen3 Coder 480B only.
-# Prices, itch.io URLs, previews and published state are preserved: this lane
-# replaces the software, not the sale. OpenRouter is the only backend used here;
-# the NVIDIA key is accepted for compatibility but the NIM endpoint for Qwen3
-# Coder 480B reached end of life on 2026-06-11.
+# Rebuilds the apps that are already for sale with Cloudflare's Qwen2.5-Coder
+# 32B. Prices, itch.io URLs, previews and published state are preserved: this
+# lane replaces the software, not the sale. If Cloudflare hits a limit, the old
+# OpenRouter developer takes over with a handoff of what already changed.
 #
 #   gh workflow run remake-paid.yml -f slug=all
 #   gh workflow run remake-paid.yml -f slug=file-renamer
@@ -31,6 +30,8 @@ jobs:
     timeout-minutes: 60
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       SITE_URL: ${{ vars.SITE_URL }}
       PRICE_FLOOR: '1.00'
@@ -115,7 +116,7 @@ jobs:
             echo "catalog unchanged"
             exit 0
           fi
-          git commit -q -m "build: remake paid apps with Qwen3 Coder 480B [skip ci]"
+          git commit -q -m "build: remake paid apps with Cloudflare Qwen2.5-Coder [skip ci]"
           for attempt in 1 2 3; do
             git fetch origin main
             git rebase origin/main || git rebase --abort

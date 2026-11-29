@@ -135,8 +135,9 @@ def require_real(name: str, value: str, how: str) -> bool:
 
 
 # ------------------------------------------------------------------- model
-# OpenRouter is the backend this project runs on; Groq is the rollback. Both
-# answer the same OpenAI-shaped /models call, but that call is PUBLIC on
+# Cloudflare Workers AI is the primary backend; OpenRouter is the secondary
+# handoff lane. Both answer an OpenAI-shaped chat call, but OpenRouter's /models
+# call is PUBLIC on
 # OpenRouter: it returns 200 with a bogus token, so it can never tell a good key
 # from a revoked one. The authenticated endpoints below are what actually prove
 # a key works.
@@ -158,7 +159,74 @@ def _live_backend() -> tuple[str, str, str, str]:
     return "", "", "", ""
 
 
+def check_cloudflare() -> bool | None:
+    """Probe the primary backend. None means it is not configured at all."""
+    token = (os.environ.get("CLOUDFLARE_API_TOKEN")
+             or os.environ.get("CLOUDFLARE_AUTH_TOKEN")
+             or os.environ.get("CF_API_TOKEN") or "").strip()
+    account = (os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+               or os.environ.get("CF_ACCOUNT_ID") or "").strip()
+    if not token and not account:
+        return None
+    if not token:
+        return bad("Cloudflare Workers AI", "account id set but token missing",
+                   "gh secret set CLOUDFLARE_API_TOKEN --repo "
+                   "tbougnar/Slingshot-Tools")
+    if not account:
+        return bad("Cloudflare Workers AI", "token set but account id missing",
+                   "gh variable set CLOUDFLARE_ACCOUNT_ID --body <account-id> "
+                   "--repo tbougnar/Slingshot-Tools")
+    if not require_real("Cloudflare Workers AI", token,
+                        "make a Workers AI token, then gh secret set "
+                        "CLOUDFLARE_API_TOKEN --repo tbougnar/Slingshot-Tools"):
+        return False
+    try:
+        import providers
+        chains = providers.CLOUDFLARE_CHAINS
+    except Exception:  # noqa: BLE001
+        return bad("Cloudflare Workers AI", "providers.py could not be imported")
+    candidates = list(dict.fromkeys(
+        [chains["builder"][0], chains["updater"][0],
+         chains["debug"][0], chains["chat"][0], chains["vision"][0]]))
+    headers = {"Authorization": f"Bearer {token}",
+               "Content-Type": "application/json"}
+    good: list[str] = []
+    for model in candidates:
+        payload = json.dumps({
+            "messages": [{"role": "user", "content": "Reply with ok."}],
+            "max_tokens": 32, "temperature": 0,
+        }).encode("utf-8")
+        url = (f"https://api.cloudflare.com/client/v4/accounts/{account}"
+               f"/ai/run/{model}")
+        try:
+            with get(url, headers, payload, retry_429=False) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            result = data.get("result") or {}
+            choices = result.get("choices") or []
+            reply = ((choices[0].get("message") or {}).get("content")
+                     if choices else result.get("response"))
+            if not str(reply or "").strip():
+                raise ValueError("empty reply")
+            print(f"  PASS  Workers AI model {model} - {str(reply)[:20]!r}")
+            good.append(model)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")[:180]
+            print(f"  FAIL  Workers AI model {model} - HTTP {e.code} {body}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL  Workers AI model {model} - {str(e)[:120]}")
+    if not good:
+        return bad("Cloudflare Workers AI",
+                   "no role model answered a tiny completion",
+                   "rotate the token, confirm Workers AI is enabled for the "
+                   "account, and update providers.CLOUDFLARE_CHAINS")
+    return ok("Cloudflare Workers AI",
+              f"authenticated; {len(good)}/{len(candidates)} role models replied")
+
+
 def check_model() -> bool:
+    cloudflare = check_cloudflare()
+    if cloudflare is not None:
+        return cloudflare
     name, key, url, keys_page = _live_backend()
     if not name:
         return bad("model", "no backend key is set",

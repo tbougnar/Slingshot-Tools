@@ -5,7 +5,9 @@
 # own machine, where it can reach services that block cloud runners.
 #
 # On your machine, set the values first in the SAME window:
-#   $env:OPENROUTER_API_KEY="sk-or-v1-..."
+#   $env:CLOUDFLARE_API_TOKEN="..."
+#   $env:CLOUDFLARE_ACCOUNT_ID="..."
+#   $env:OPENROUTER_API_KEY="sk-or-v1-..."   (secondary handoff)
 #   $env:DISCORD_BOT_TOKEN="..."
 #   $env:DISCORD_GUILD_ID="1516907450983383201"
 #   $env:ITCH_USER="slingshot-tools"
@@ -14,7 +16,8 @@
 #   .\check.ps1
 #
 # Where each value comes from:
-#   OPENROUTER_API_KEY    https://openrouter.ai/keys  (primary)
+#   CLOUDFLARE_*          Workers & Pages, API token and account id (primary)
+#   OPENROUTER_API_KEY    https://openrouter.ai/keys  (secondary handoff)
 #   GROQ_API_KEY          https://console.groq.com/keys  (rollback only)
 #   DISCORD_BOT_TOKEN     Developer Portal, your app, Bot, Reset Token
 #   DISCORD_GUILD_ID      right-click the server name, Copy Server ID
@@ -51,7 +54,9 @@ foreach ($name in $required) {
 # it is only read when the OpenRouter key is missing. ITCH_SESSION_COOKIE is
 # only needed to create a new project; uploads use the API key.
 # ALLOW_FREE_ONLY=1 accepts a launch without YouTube upload credentials.
-$optional = "GROQ_API_KEY", "ITCH_SESSION_COOKIE", "YOUTUBE_CLIENT_ID",
+$optional = "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_AUTH_TOKEN", "CF_API_TOKEN",
+            "CLOUDFLARE_ACCOUNT_ID", "CF_ACCOUNT_ID", "GROQ_API_KEY",
+            "ITCH_SESSION_COOKIE", "YOUTUBE_CLIENT_ID",
             "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN",
             "DISCORD_WEBHOOK_URL", "YOUTUBE_API_KEY", "ALLOW_FREE_ONLY"
 

@@ -26,7 +26,11 @@ def check(label, ok, detail=""):
 
 
 saved = os.environ.get("OPENROUTER_API_KEY")
+saved_cf = {k: os.environ.get(k) for k in
+            ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID")}
 os.environ["OPENROUTER_API_KEY"] = "sk-or-v1-test"
+os.environ["CLOUDFLARE_API_TOKEN"] = "cfut-test"
+os.environ["CLOUDFLARE_ACCOUNT_ID"] = "acct-test"
 
 print("\nPROVIDERS ENFORCE THE ROLE, NOT THE CALLER'S MODEL ID\n")
 real_for_role = providers.for_role
@@ -49,19 +53,24 @@ try:
     providers.chat(providers.DEVELOPER_MODEL, "s", "u",
                    role="updater", tries=1)
     check("the developer cannot write update notes",
-          seen and seen[0] in providers.OLD_DEVELOPERS, str(seen))
+          seen and seen[0] in providers.CLOUDFLARE_CHAINS["updater"], str(seen))
 
     seen.clear()
     providers.chat(providers.DEVELOPER_MODEL, "s", "u",
                    role="debug", tries=1)
     check("the developer cannot join the debug team",
-          seen and seen[0] in providers.REMAINING_MODELS, str(seen))
+          seen and seen[0] in providers.CLOUDFLARE_CHAINS["debug"], str(seen))
 finally:
     providers.for_role = real_for_role
     if saved is None:
         os.environ.pop("OPENROUTER_API_KEY", None)
     else:
         os.environ["OPENROUTER_API_KEY"] = saved
+    for k, v in saved_cf.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
 
 print("\nCALL SITES USE THE RIGHT ROLE\n")
 expect = {
@@ -114,9 +123,19 @@ check("the builder prompt forbids URL-based editions",
 provider = (ROOT / "providers.py").read_text(encoding="utf-8")
 check("an OpenRouter reply without choices explains itself",
       "OpenRouter reply without choices" in provider)
-check("the builder client waits for the 480B model",
+check("the builder client waits for a long generation",
       "TIMEOUT = 600" in provider)
-check("the remake lets credit reservations settle",
+check("Cloudflare is wired in as the primary role chain",
+      "CLOUDFLARE_CHAINS" in provider
+      and 'DEVELOPER_MODEL = "@cf/qwen/qwen2.5-coder-32b-instruct"' in provider)
+check("the old models are kept as a handoff lane",
+      "_secondary_candidates" in provider and "handoff_brief" in provider)
+check("a replacement reads the earlier model's changes",
+      "HANDOFF FROM THE PREVIOUS MODEL" in provider
+      and "Private build" in provider)
+check("the remake workflow supplies Cloudflare credentials",
+      "CLOUDFLARE_API_TOKEN" in flow and "CLOUDFLARE_ACCOUNT_ID" in flow)
+check("the remake lets reservations settle",
       "time.sleep(20)" in maker)
 check("the remake does not block on unpatchable control warnings",
       "accept_unpatched_controls=True" in maker)
@@ -157,6 +176,11 @@ check("paid-builder lanes are manual while credits are low",
 conn = (ROOT / "check_connections.py").read_text(encoding="utf-8")
 check("connection check reports the remaining OpenRouter balance",
       "limit_remaining" in conn and "budget left" in conn)
+check("connection check also verifies Cloudflare",
+      "CLOUDFLARE_API_TOKEN" in conn and "Workers AI" in conn)
+roles_doc = (ROOT / "MODEL_ROLES.md").read_text(encoding="utf-8")
+check("the role document explains the Cloudflare primary and handoff",
+      "Cloudflare" in roles_doc and "handoff" in roles_doc)
 
 print()
 print("FAILURES:", fails if fails else "none")
