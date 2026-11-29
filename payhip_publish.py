@@ -366,10 +366,18 @@ def session_works(page) -> bool:
             title = (page.title() or "")[:60]
         except Exception:  # noqa: BLE001
             title = ""
-        log(f"the Payhip session was refused (HTTP {status}, {page.url}); "
-            "no captcha or bot check was attempted")
-        if title:
-            log(f"refusal page title: {title}")
+        low_title = title.lower()
+        if "attention required" in low_title or "cloudflare" in low_title:
+            # This is Payhip's edge refusing the automated browser, not a bad
+            # cookie. Say so plainly; do not try to solve the challenge.
+            log(f"Cloudflare refused the Payhip browser at the edge "
+                f"(HTTP {status}, {title}); no captcha or bot check was "
+                "attempted")
+        else:
+            log(f"the Payhip session was refused (HTTP {status}, {page.url}); "
+                "no captcha or bot check was attempted")
+            if title:
+                log(f"refusal page title: {title}")
     return ok
 
 

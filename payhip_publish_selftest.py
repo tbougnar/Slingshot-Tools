@@ -14,6 +14,8 @@ seller session is ever used:
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tempfile
 import zipfile
@@ -71,6 +73,32 @@ header = pp.cookie_specs("foo=bar; cisession=session-value; Path=/")
 check("a whole Cookie header is accepted",
       all(c["value"] == "session-value" for c in header))
 check("no usable cookie makes no cookies", pp.cookie_specs("") == [])
+
+print("\nA CLOUDFLARE EDGE BLOCK IS NAMED, NOT SOLVED\n")
+class RefusedPage:
+    url = "https://payhip.com/products"
+
+    def goto(self, *a, **k):
+        return type("Response", (), {"status": 403})()
+
+    def wait_for_timeout(self, *a, **k) -> None:
+        pass
+
+    def content(self) -> str:
+        return "<title>Attention Required! | Cloudflare</title>"
+
+    def title(self) -> str:
+        return "Attention Required! | Cloudflare"
+
+
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    refused = pp.session_works(RefusedPage())
+message = buf.getvalue()
+check("an edge block is not treated as a good session", refused is False)
+check("the log names Cloudflare and attempts no bypass",
+      "Cloudflare refused the Payhip browser" in message
+      and "no captcha or bot check was attempted" in message)
 
 print("\nTHE PAYHIP FORM AND ZIP\n")
 class FakeEl:
