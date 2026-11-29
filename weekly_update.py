@@ -186,6 +186,10 @@ def main() -> int:
         print(json.dumps(plans, indent=2, ensure_ascii=False))
         log("dry run; no app, store or manifest was changed")
         return 0
+    if not drive.configured():
+        log("the private Drive endpoint is not configured; no build was "
+            "started and no store was touched")
+        return 1
     done = apply_update(plans, apps)
     return publish_updates(done, apps)
 

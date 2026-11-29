@@ -157,8 +157,8 @@ def installers(apps: list) -> dict[str, Path]:
 def publish(apps: list | None = None, *, summary: dict | None = None) -> int:
     """Upload new builds, sign their links and write the public manifest."""
     if not configured():
-        log("Drive secrets or endpoint missing; skipping update upload")
-        return 0
+        log("Drive secrets or endpoint missing; no update was announced")
+        return 1
     if apps is None:
         try:
             apps = json.loads(CATALOG.read_text(encoding="utf-8"))

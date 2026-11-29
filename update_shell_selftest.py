@@ -85,6 +85,8 @@ url = drive.signed_url("https://updates.example.com/download",
                        "unit-converter", tok)
 check("the endpoint gets the documented query",
       url.startswith("https://updates.example.com/download?slug=unit-converter&token="))
+check("a missing Drive setup refuses to announce an update",
+      drive.publish([]) == 1)
 
 
 class FakeFiles:
