@@ -1,1 +1,10 @@
-{}
+{
+  "tried": [
+    {
+      "fingerprint": "no-plan",
+      "at": 1795986897,
+      "outcome": "no-change",
+      "detail": "the model proposed nothing"
+    }
+  ]
+}
