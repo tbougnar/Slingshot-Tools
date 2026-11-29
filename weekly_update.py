@@ -171,6 +171,10 @@ def main() -> int:
                     help="no model calls; fixed plans only")
     args = ap.parse_args()
 
+    # This whole lane is free. A Cloudflare failure must stop the release, not
+    # quietly hand the same prompt to a paid OpenRouter model.
+    os.environ["SLINGSHOT_NO_SECONDARY"] = "1"
+
     apps = targets(load_apps(), args.slug)
     if not apps:
         log("no published paid apps to update")

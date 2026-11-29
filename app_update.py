@@ -25,8 +25,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import update_state as us
 
@@ -115,6 +117,32 @@ def installed_version(app_dir: Path) -> str:
         except (json.JSONDecodeError, OSError, ValueError, AttributeError):
             continue
     return "1.0.0"
+
+
+def signed_download_name(url: str, info: dict | None = None) -> str:
+    """Name for a signed updater download, or '' when this is not one.
+
+    The private Drive link is a Worker URL such as
+    ``https://.../?slug=unit-converter&token=...`` and deliberately has no
+    ``.exe`` suffix: hiding the file type stops casual scraping. The launcher
+    used to treat any URL without that suffix as a web page, so the dark-red
+    button opened a browser instead of installing. A signed ``token`` query is
+    the proof that this URL is a real installer, not a product page.
+    """
+    try:
+        parts = urlparse(str(url or ""))
+        if parts.scheme not in ("http", "https"):
+            return ""
+        query = parse_qs(parts.query, keep_blank_values=False)
+        if not query.get("token", [""])[0]:
+            return ""
+        info = info or {}
+        slug = str(info.get("slug") or query.get("slug", [""])[0] or "app")
+        version = str(info.get("latest") or info.get("version") or "update")
+        safe = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{slug}-{version}").strip("-._")
+        return (safe or "slingshot-update") + ".exe"
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _coerce_app_entry(value) -> dict:

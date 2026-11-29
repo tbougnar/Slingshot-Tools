@@ -191,14 +191,23 @@ class UpdateBridge:
                 webbrowser.open("https://tbougnar.github.io/Slingshot-Tools/")
                 return {"ok": True, "opened": True}
 
-            # If URL is a web page (not a direct binary), open it for manual download.
+            # If URL is a web page (not a direct binary), open it for manual
+            # download. A signed update link has no file suffix on purpose, so
+            # ask app_update to recognise its token before calling it a page.
             lower = url.lower().split("?")[0]
-            if not lower.endswith((".exe", ".msi", ".zip")):
+            signed_name = ""
+            try:
+                from importlib import import_module
+                signed_name = import_module("app_update").signed_download_name(
+                    url, info)
+            except Exception:  # noqa: BLE001
+                signed_name = ""
+            if not lower.endswith((".exe", ".msi", ".zip")) and not signed_name:
                 import webbrowser
                 webbrowser.open(url)
                 return {"ok": True, "opened": True}
 
-            name = Path(lower).name or "Slingshot-Update.exe"
+            name = signed_name or Path(lower).name or "Slingshot-Update.exe"
             dest_dir = Path(tempfile.gettempdir()) / "slingshot-updates"
             dest_dir.mkdir(parents=True, exist_ok=True)
             dest = dest_dir / name

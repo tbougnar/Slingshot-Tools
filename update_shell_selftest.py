@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 import app_shell
+import app_update
 import drive_updates as drive
 import release_level
 import settings_classifier
@@ -87,6 +88,13 @@ check("the endpoint gets the documented query",
       url.startswith("https://updates.example.com/download?slug=unit-converter&token="))
 check("a missing Drive setup refuses to announce an update",
       drive.publish([]) == 1)
+check("a signed Worker URL is treated as an installer",
+      app_update.signed_download_name(
+          url, {"slug": "unit-converter", "latest": "1.0.1"})
+      == "unit-converter-1.0.1.exe")
+check("a product page is not treated as an installer",
+      app_update.signed_download_name(
+          "https://slingshot-tools.itch.io/unit-converter", {}) == "")
 
 
 class FakeFiles:
