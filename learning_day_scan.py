@@ -312,35 +312,41 @@ def main() -> int:
     summary = ai_update_summary(scan)
     scan["summary"] = summary
 
-    # Bump and publish per-app updates so installed apps worldwide see it today.
-    today = datetime.now(timezone.utc).date().isoformat()
-    base_version = us.bump(state.get("version") or "1.0.0", "patch")
-    state["version"] = base_version
-    state["last_update_title"] = summary.get("title")
-    state["last_update_description"] = summary.get("description", "")
-    state["last_update_notes"] = list(summary.get("notes") or [])[:6]
-    state["last_update_at"] = today
+    # Only an app with a real, signed installer link may be announced. A store
+    # page is not an installer: telling an installed app to download a web page
+    # makes the button open a browser and leaves the customer on an old build.
+    # The weekly feature lane writes these signed links after a real upload.
+    shippable = [a for a in apps if "token=" in str(a.get("download_url") or "")]
 
+    today = datetime.now(timezone.utc).date().isoformat()
     updated_slugs = []
-    if apps:
-        for app in apps:
-            slug = app["slug"]
-            cur = us.app_version(state, slug)
-            new_ver = us.bump(cur, "patch")
-            us.set_app_update(
-                state,
-                slug,
-                version=new_ver,
-                title=summary.get("title"),
-                description=summary.get("description", ""),
-                notes=list(summary.get("notes") or [])[:6],
-                download_url=app.get("download_url") or "https://tbougnar.github.io/Slingshot-Tools/",
-                restart_required=True,
-            )
-            updated_slugs.append(slug)
-            log(f"queued update: {slug} {cur} -> {new_ver}")
-    else:
-        log("no known apps discovered; published global update metadata only")
+    for app in shippable:
+        slug = app["slug"]
+        cur = us.app_version(state, slug)
+        new_ver = us.bump(cur, "patch")
+        us.set_app_update(
+            state,
+            slug,
+            version=new_ver,
+            title=summary.get("title"),
+            description=summary.get("description", ""),
+            notes=list(summary.get("notes") or [])[:6],
+            download_url=str(app["download_url"]),
+            restart_required=True,
+        )
+        updated_slugs.append(slug)
+        log(f"queued update: {slug} {cur} -> {new_ver}")
+    if not shippable:
+        log("no signed installer links; no version was bumped and no update "
+            "was announced")
+
+    if updated_slugs:
+        base_version = us.bump(state.get("version") or "1.0.0", "patch")
+        state["version"] = base_version
+        state["last_update_title"] = summary.get("title")
+        state["last_update_description"] = summary.get("description", "")
+        state["last_update_notes"] = list(summary.get("notes") or [])[:6]
+        state["last_update_at"] = today
 
     saved = us.save(state)
     published = us.publish_public(state)

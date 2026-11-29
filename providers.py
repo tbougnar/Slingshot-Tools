@@ -571,7 +571,14 @@ def _with_handoff(system: str, user: str, handoff: str | None,
 
 
 def _secondary_candidates(role: str, primary: str):
-    """OpenRouter models that may take over after a Cloudflare failure."""
+    """OpenRouter models that may take over after a Cloudflare failure.
+
+    A lane with no budget must be able to say so. SLINGSHOT_NO_SECONDARY=1
+    keeps a free Cloudflare lane from quietly spending OpenRouter credit when
+    the free model is unavailable.
+    """
+    if os.environ.get("SLINGSHOT_NO_SECONDARY", "").strip() in ("1", "true", "yes"):
+        return []
     if primary != "cloudflare":
         return []
     entry = _by_name("openrouter")

@@ -166,17 +166,23 @@ for p in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         bad.append(p.name)
 check("no workflow supplies a Groq key", not bad, ", ".join(bad))
 
-print("\nNO SCHEDULED JOB MAY SPEND THE PAID BUILDER BLIND\n")
-builder_markers = ("self_upgrade.py", "stage_app.py", "--remake")
-scheduled_builder = []
+print("\nSCHEDULED BUILDERS ARE FREE-ONLY\n")
+# The user approved re-enabling Wednesday as a real feature lane. A scheduled
+# builder is now allowed only when it cannot fall back to paid OpenRouter credit.
+builder_markers = ("self_upgrade.py", "stage_app.py", "--remake",
+                   "weekly_update.py")
+unsafe = []
 for p in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
     text = p.read_text(encoding="utf-8", errors="replace")
     active_cron = any(line.strip().startswith("- cron:")
                       for line in text.splitlines())
-    if active_cron and any(marker in text for marker in builder_markers):
-        scheduled_builder.append(p.name)
-check("paid-builder lanes are manual while credits are low",
-      not scheduled_builder, ", ".join(scheduled_builder))
+    if not active_cron or not any(m in text for m in builder_markers):
+        continue
+    if ("SLINGSHOT_NO_SECONDARY: \"1\"" not in text
+            or "OPENROUTER_API_KEY" in text):
+        unsafe.append(p.name)
+check("every scheduled builder refuses paid fallback", not unsafe,
+      ", ".join(unsafe))
 conn = (ROOT / "check_connections.py").read_text(encoding="utf-8")
 check("connection check reports the remaining OpenRouter balance",
       "limit_remaining" in conn and "budget left" in conn)

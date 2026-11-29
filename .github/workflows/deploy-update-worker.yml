@@ -1,0 +1,29 @@
+name: Slingshot — deploy the signed update downloader
+
+# One-off setup for the private Drive update path. Manual only; it never runs
+# on a schedule and never prints a secret.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      LICENSE_SECRET: ${{ secrets.LICENSE_SECRET }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Deploy Worker and install its secrets
+        run: python deploy_update_worker.py
+      - name: Set SLINGSHOT_UPDATE_ENDPOINT to the URL printed above
+        run: echo "Copy the workers.dev URL into the repository variable SLINGSHOT_UPDATE_ENDPOINT."

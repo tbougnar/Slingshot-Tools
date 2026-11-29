@@ -174,6 +174,13 @@ def _spawn_updater(downloaded: Path, download_url: str) -> None:
 
 
 class UpdateBridge:
+    def check_update(self):
+        """Let the app's Settings window ask for a fresh check on demand."""
+        try:
+            return _update_notice() or {"update_available": False}
+        except Exception as e:  # noqa: BLE001
+            return {"update_available": False, "error": str(e)}
+
     def apply_update(self, info=None):
         try:
             info = info or {}
@@ -196,6 +203,16 @@ class UpdateBridge:
             dest_dir.mkdir(parents=True, exist_ok=True)
             dest = dest_dir / name
             _download_file(url, dest)
+            # The updater keeps only the newest installers, so a long-lived
+            # machine does not fill %TEMP% with every release it ever saw.
+            try:
+                old = sorted(
+                    (p for p in dest_dir.glob("*.exe") if p.resolve() != dest.resolve()),
+                    key=lambda p: p.stat().st_mtime, reverse=True)
+                for stale in old[1:]:
+                    stale.unlink(missing_ok=True)
+            except Exception:  # noqa: BLE001
+                pass
             _spawn_updater(dest, url)
 
             def _quit():

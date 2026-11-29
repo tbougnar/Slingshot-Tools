@@ -160,7 +160,7 @@ check("and it keeps the global declaration", "global CHAT_MODEL" in body)
 # ---- 8. the protected-commit audit must actually use the guard
 audit = (ROOT / "selftest_audit.py").read_text(encoding="utf-8")
 check("the audit calls the guard, not a substring test",
-      "_guard.is_protected(" in audit)
+      "_guard.is_protected(" in audit or "_guard.violations(" in audit)
 check("the old substring check is gone",
       '"site/index.html", "check_exposure.py "' not in audit)
 

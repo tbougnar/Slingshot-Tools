@@ -244,6 +244,11 @@ try:
         text = wf_file.read_text(encoding="utf-8")
         if "git add -A" not in text and "git add ." not in text:
             continue
+        # A release lane is allowed to stage site/apps.json and site/update.json
+        # when it calls the guard with --allow-release. Ask the guard with that
+        # same allowance instead of calling is_protected directly, which would
+        # flag the one path the guard exists to permit.
+        allow = _guard.RELEASE_WRITES if "--allow-release" in text else ()
         for line in text.splitlines():
             if "git add" not in line:
                 continue
@@ -253,7 +258,7 @@ try:
                                      "publish_paid", "set_itch_url",
                                      "retire_product", "check_exposure")):
                     rel = token.strip("'\"").rstrip(",;")
-                    if _guard.is_protected(rel):
+                    if _guard.violations([rel], allow):
                         problems.append(
                             ("-", f"{wf_file.name} stages the protected "
                                   f"{rel} with a blanket add"))

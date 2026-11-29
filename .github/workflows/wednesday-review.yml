@@ -1,11 +1,24 @@
 name: Slingshot — Tuesday, review and improve
 
 on:
-  # PAUSED 2026-11-29: this lane calls self_upgrade.py, which uses the paid
-  # builder role. Keep it manual until the OpenRouter balance is restored.
-  # schedule:
-  #   - cron: "0 9 * * 2"
+  # Wednesday is the weekly feature/release lane. The user approved turning it
+  # back on. Every model call uses Cloudflare's free roles; OpenRouter is
+  # explicitly disabled with SLINGSHOT_NO_SECONDARY so a free day can never
+  # spend credit.
+  schedule:
+    - cron: "0 9 * * 3"
   workflow_dispatch:
+    inputs:
+      slug:
+        description: "one app to update, or all"
+        required: false
+        default: "all"
+        type: string
+      offline:
+        description: "use fixed plans instead of model calls"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -19,10 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      OPENROUTER_CHAT_MODEL: ${{ vars.OPENROUTER_CHAT_MODEL }}
+      SLINGSHOT_NO_SECONDARY: "1"
       ITCH_API_KEY: ${{ secrets.ITCH_API_KEY }}
       # Every other workflow and reputation.py read ITCH_USER. This lane read
       # ITCH_PAGE, which is undefined, so it silently fell back to a default.
@@ -97,10 +109,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      OPENROUTER_CHAT_MODEL: ${{ vars.OPENROUTER_CHAT_MODEL }}
+      SLINGSHOT_NO_SECONDARY: "1"
       SLINGSHOT_MONTHLY_HOURS: "9999"
     steps:
       - uses: actions/checkout@v4
@@ -140,3 +151,99 @@ jobs:
           git add -A
           git commit -q -m "chore: self-improvement [skip ci]" || echo "nothing to commit"
           git push || (git pull --rebase origin main && git push)
+
+  # A real release, not just a number in a manifest. One AI-chosen feature per
+  # published app, rebuilt with the same free developer role, uploaded to its
+  # itch.io project and to private Drive, then announced to installed apps.
+  feature_update:
+    needs: review
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      YOUTUBE_PRIVACY: unlisted
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      SLINGSHOT_NO_SECONDARY: "1"
+      SLINGSHOT_MONTHLY_HOURS: "9999"
+      SLINGSHOT_EMERGENCY_HOURS: "9999"
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-v1
+
+      - name: Install build, store and Drive tools
+        run: |
+          python -m pip install --quiet pillow requests pyinstaller pywebview playwright pyyaml google-auth google-api-python-client
+          python -m playwright install chromium
+          ./install_nsis.ps1 -WarnOnly
+          $makensis = "$env:ProgramFiles\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { $makensis = 'C:\NSIS\makensis.exe' }
+          if (Test-Path $makensis) { & $makensis /VERSION }
+
+      - name: The free model roles and the new shell are intact
+        run: |
+          python backend_selftest.py
+          python role_split_selftest.py
+          python update_shell_selftest.py
+
+      - name: Build, publish and queue the Wednesday update
+        env:
+          ITCH_USER: ${{ vars.ITCH_USER }}
+          ITCH_API_KEY: ${{ secrets.ITCH_API_KEY }}
+          ITCH_SESSION_COOKIE: ${{ secrets.ITCH_SESSION_COOKIE }}
+          LICENSE_SECRET: ${{ secrets.LICENSE_SECRET }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ vars.GOOGLE_DRIVE_FOLDER_ID }}
+          SLINGSHOT_UPDATE_ENDPOINT: ${{ vars.SLINGSHOT_UPDATE_ENDPOINT }}
+        shell: pwsh
+        run: |
+          $extra = @()
+          $slug = "${{ inputs.slug }}".Trim()
+          if ($slug -ne '' -and $slug -ne 'all') {
+            $extra += '--slug'
+            $extra += $slug
+          }
+          if ("${{ inputs.offline }}" -eq 'true') { $extra += '--offline' }
+          python weekly_update.py @extra
+
+      - name: The store pages and the public site still pass
+        if: always()
+        env:
+          ITCH_USER: ${{ vars.ITCH_USER }}
+        run: |
+          python storepage_selftest.py
+          python check_exposure.py
+          python e2e_links.py
+
+      - name: Commit only the public release facts
+        shell: bash
+        run: |
+          git config user.name "slingshot-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add site/apps.json data/update_state.json site/update.json
+          if git diff --staged --quiet; then
+            echo "release facts unchanged"
+            exit 0
+          fi
+          python weekly_guard.py check --allow-release
+          git commit -q -m "build: Wednesday feature update [skip ci]"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || git rebase --abort
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::the release facts could not be pushed after three attempts"
+          exit 1

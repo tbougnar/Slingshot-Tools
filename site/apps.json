@@ -27,7 +27,8 @@
       "light": "shots/unit-converter-light.png",
       "detail": "shots/unit-converter-detail.png"
     },
-    "shot_source": "simulated"
+    "shot_source": "simulated",
+    "version": "1.0.0"
   },
   {
     "slug": "dev-converter",
@@ -58,7 +59,8 @@
       "light": "shots/dev-converter-light.png",
       "detail": "shots/dev-converter-detail.png"
     },
-    "shot_source": "simulated"
+    "shot_source": "simulated",
+    "version": "1.0.0"
   },
   {
     "slug": "file-renamer",
@@ -89,7 +91,8 @@
       "light": "shots/file-renamer-light.png",
       "detail": "shots/file-renamer-detail.png"
     },
-    "shot_source": "simulated"
+    "shot_source": "simulated",
+    "version": "1.0.0"
   },
   {
     "slug": "password-manager",
@@ -118,6 +121,7 @@
       "light": "shots/password-manager-light.png",
       "detail": "shots/password-manager-detail.png"
     },
-    "shot_source": "app"
+    "shot_source": "app",
+    "version": "1.0.0"
   }
 ]

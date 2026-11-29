@@ -193,10 +193,10 @@ BANNER_HTML = f"""
     <!-- Slingshot Tools update notice. Injected by app_update.py; the app
          itself makes no network calls, this is filled in by the launcher. -->
     <div id="{BANNER_ID}" hidden
-         style="position:fixed;top:14px;right:14px;z-index:99999;font:500 14px/1.45 system-ui,sans-serif;color:#fff">
+         style="position:fixed;top:66px;right:14px;z-index:99999;font:500 14px/1.45 system-ui,sans-serif;color:#fff">
       <button type="button" id="{BANNER_ID}-btn"
-              style="appearance:none;border:0;border-radius:999px;padding:10px 14px;
-                     background:#d92d20;color:#fff;font:700 13px/1 system-ui,sans-serif;
+              style="appearance:none;border:1px solid #5F1116;border-radius:999px;padding:10px 14px;
+                     background:#78171D;color:#fff;font:700 13px/1 system-ui,sans-serif;
                      box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer">
         Update available
       </button>
@@ -216,8 +216,8 @@ BANNER_HTML = f"""
         <div id="{BANNER_ID}-status" style="margin-top:10px;color:#ffd2d2;font-size:12px;min-height:18px"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button type="button" id="{BANNER_ID}-download"
-                  style="appearance:none;border:0;border-radius:10px;padding:10px 12px;
-                         background:#d92d20;color:#fff;font:700 13px/1 system-ui,sans-serif;cursor:pointer">
+                  style="appearance:none;border:1px solid #5F1116;border-radius:10px;padding:10px 12px;
+                         background:#78171D;color:#fff;font:700 13px/1 system-ui,sans-serif;cursor:pointer">
             Download &amp; restart
           </button>
           <button type="button" id="{BANNER_ID}-later"
@@ -287,8 +287,25 @@ BANNER_HTML = f"""
           dl.disabled=false;
         }}
       }};
+      async function recheck(){{
+        try{{
+          if(window.__slingshotBridge && typeof window.__slingshotBridge.checkUpdate==="function"){{
+            return await window.__slingshotBridge.checkUpdate();
+          }}
+          if(window.pywebview && window.pywebview.api && typeof window.pywebview.api.check_update==="function"){{
+            return await window.pywebview.api.check_update();
+          }}
+          throw new Error("Update check is not available in this launcher.");
+        }}catch(e){{ return {{update_available:false, error:String(e && e.message ? e.message : e)}}; }}
+      }}
       window.__slingshotUpdate=show;
       window.__slingshotUpdatePanel=function(data){{ show(data); openPanel(); }};
+      window.__slingshotCheckUpdate=async function(){{
+        var got=await recheck();
+        window.__slingshotLastUpdate=got;
+        if(got && got.update_available) show(got);
+        return got;
+      }};
     }})();
     </script>
 """

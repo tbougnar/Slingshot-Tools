@@ -36,9 +36,11 @@ import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+import app_shell
 import buglog
 import popularity
 import qa_loop
+import settings_classifier
 
 ROOT = Path(__file__).resolve().parent
 SITE_APPS = ROOT / "site" / "apps"
@@ -746,6 +748,9 @@ def compact_builder_prompt(concept, lessons, attempt=1, feedback=""):
         "switch. Adding ?paid, ?full or ?premium must change nothing.\n"
         "- Keep JavaScript syntactically valid and wire every visible control.\n"
     )
+    if concept.get("feature"):
+        user += ("\nNEW FEATURE THIS RELEASE MUST ADD (keep everything else "
+                 "working): " + str(concept["feature"])[:300] + "\n")
     if lessons:
         user += "\nBUGS TO AVOID: " + lessons[:400] + "\n"
     if feedback:
@@ -1404,9 +1409,14 @@ def build_installer(app_dir: Path, concept):
     nsi.write_text(text, encoding="utf-8")
     # the installer ships these; without them makensis aborts on a missing File
     (app_dir / "Start App.cmd").write_text(LAUNCH_CMD.replace("%%", "%"), encoding="utf-8")
+    # The installed version is the one the updater compares against. It starts
+    # at 1.0.0 and is only moved by a real release, never by a local guess.
     (app_dir / "app" / "app.json").write_text(
-        json.dumps({"title": concept["title"]}, ensure_ascii=False),
-        encoding="utf-8")
+        json.dumps({
+            "title": concept["title"],
+            "slug": concept["slug"],
+            "version": str(concept.get("version") or "1.0.0"),
+        }, ensure_ascii=False), encoding="utf-8")
     launcher_src = ROOT / "native_launcher.py"
     if launcher_src.exists():
         shutil.copy2(launcher_src, app_dir / "launcher.py")
@@ -1421,6 +1431,17 @@ def build_installer(app_dir: Path, concept):
         au.inject(app_dir / "app" / "index.html")
     except Exception as e:  # noqa: BLE001
         log(f"update banner inject skipped: {e}")
+    # Shared top bar, local logo, theme-aware dark-red update button and the
+    # grouped Settings window. Built after the AI file passed its gates.
+    try:
+        index = app_dir / "app" / "index.html"
+        controls = app_shell.controls_from_html(index.read_text(encoding="utf-8"))
+        groups = settings_classifier.classify(controls)
+        app_shell.inject(index, brand=str(concept.get("brand") or concept["title"]),
+                         version=str(concept.get("version") or "1.0.0"),
+                         groups=groups)
+    except Exception as e:  # noqa: BLE001
+        log(f"shared app shell inject skipped: {e}")
     for mod in ("app_update.py", "update_state.py"):
         src = ROOT / mod
         if src.exists():
@@ -1944,7 +1965,7 @@ ERRORS = ROOT / "errors"
 # the sale: the price, store URL, preview and provenance are facts about the
 # product that another step proved and customers rely on.
 REMAKE_KEEP = ("date", "badge", "shots", "shot_source", "price_source",
-               "price_reason", "popularity", "itch_url", "built")
+               "price_reason", "popularity", "itch_url", "built", "version")
 
 
 def record_failure(stage: str, detail: str) -> None:
@@ -1987,7 +2008,17 @@ def _restore_catalog_fields(slug: str, original: dict) -> None:
     CATALOG.write_text(json.dumps(apps, indent=2) + "\n", encoding="utf-8")
 
 
-def remake_apps(slugs: list[str] | None = None) -> int:
+def set_catalog_version(slug: str, version: str) -> None:
+    """Record the version a real rebuild shipped, not a future plan."""
+    apps = _load_catalog()
+    for app in apps:
+        if isinstance(app, dict) and app.get("slug") == slug:
+            app["version"] = str(version)
+    CATALOG.write_text(json.dumps(apps, indent=2) + "\n", encoding="utf-8")
+
+
+def remake_apps(slugs: list[str] | None = None, *, feature: str = "",
+                version: str | None = None) -> int:
     """Remake sold apps with the sole developer, keeping every sale fact.
 
     ``python make_app.py --remake`` rebuilds all published paid apps.
@@ -2041,8 +2072,11 @@ def remake_apps(slugs: list[str] | None = None) -> int:
             "tag": original.get("tag") or slug.split("-")[0],
             "blurb": original.get("blurb") or "",
             "tags": original.get("tags") or [],
+            "feature": str(feature or ""),
+            "version": str(version or original.get("version") or "1.0.0"),
         }
-        log(f"remaking {slug} at ${price:.2f}")
+        log(f"remaking {slug} at ${price:.2f}, "
+            f"v{concept['version']}, feature={feature or 'none'}")
         done = False
         feedback = ""
         # At most two developer calls per app, and only when a static gate
@@ -2104,6 +2138,8 @@ def remake_apps(slugs: list[str] | None = None) -> int:
                     free_blurb=concept["blurb"], paid_blurb=concept["blurb"],
                     published=True, price_override=price)
             _restore_catalog_fields(slug, original)
+            if version:
+                set_catalog_version(slug, concept["version"])
             log(f"REMADE {slug}: ${price:.2f}, "
                 f"installer={installer.name if installer else 'portable folder'}")
             done = True
@@ -2125,9 +2161,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--remake", nargs="*", default=None, metavar="SLUG",
                     help="remake published paid apps; no slug means all of them")
+    ap.add_argument("--feature", default="",
+                    help="feature brief passed to a remake or weekly update")
+    ap.add_argument("--version", default="",
+                    help="version to stamp into a remake's installer")
     args = ap.parse_args(argv)
     if args.remake is not None:
-        return remake_apps(args.remake)
+        return remake_apps(args.remake, feature=args.feature,
+                           version=args.version or None)
     try:
         import providers
         ready = providers.configured()

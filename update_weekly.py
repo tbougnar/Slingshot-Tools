@@ -76,17 +76,15 @@ def choose(state: dict) -> dict:
     return (fresh or LANES)[0]
 
 
-def pick_version(state: dict | None = None) -> str:
-    """This week's version, which is always a patch.
+def pick_version(state: dict | None = None, level: str = "patch") -> str:
+    """This week's version. A caller may request the level AI chose.
 
-    Hard-coded to patch on purpose: a weekly that bumped major would announce
-    the whole product has changed, which is not what a weekly is.
-
-    Takes the state so it can be checked without touching the file, which is
-    what makes it safe to test.
+    The default stays patch: a plain weekly maintenance run must not announce a
+    major release by accident. A feature lane passes ``minor`` or ``major``
+    explicitly after the change itself has been approved.
     """
     current = (state or us.load()).get("version") or "1.0.0"
-    return us.bump(current, "patch")
+    return us.bump(current, level if level in us.LEVELS else "patch")
 
 
 def main() -> int:
