@@ -1,4 +1,15 @@
 {
+  "version": "1.0.0",
+  "updated": "2026-11-29",
+  "next_major": null,
+  "next_major_title": null,
+  "next_major_notes": [],
+  "discord_event_id": null,
+  "last_trailer": null,
+  "last_update_title": null,
+  "last_update_description": "",
+  "last_update_notes": [],
+  "last_update_at": null,
   "apps": {},
   "latest_update": {
     "title": "Clean start",
