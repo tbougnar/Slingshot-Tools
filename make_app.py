@@ -1449,7 +1449,11 @@ def build_installer(app_dir: Path, concept):
     try:
         index = app_dir / "app" / "index.html"
         controls = app_shell.controls_from_html(index.read_text(encoding="utf-8"))
-        groups = settings_classifier.classify(controls)
+        # The offline repackage lane must never call a model, not even for the
+        # optional settings grouping. The fixed rules cover every control in
+        # the pinned source and produce exactly the same four groups.
+        groups = settings_classifier.classify(
+            controls, allow_ai=os.environ.get("SLINGSHOT_OFFLINE") != "1")
         app_shell.inject(index, brand=str(concept.get("brand") or concept["title"]),
                          version=str(concept.get("version") or "1.0.0"),
                          groups=groups)

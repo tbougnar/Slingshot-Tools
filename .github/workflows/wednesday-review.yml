@@ -22,6 +22,9 @@ on:
 
 permissions:
   contents: write
+  # The offline rebuild reads the pinned, verified source artifact from the
+  # successful remake run. Without this the token cannot download it.
+  actions: read
 
 concurrency:
   group: slingshot-wednesday

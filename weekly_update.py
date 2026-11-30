@@ -163,9 +163,30 @@ def installer_for(slug: str) -> Path | None:
     return None
 
 
-def apply_update(plans: list, apps: list) -> list:
+def apply_update(plans: list, apps: list, *, offline: bool = False) -> list:
     """Rebuild and stage each app; never announce a build that is not real."""
     import make_app
+
+    if offline:
+        # Cloudflare's free allocation can stay exhausted for days because of
+        # the 4006 counter bug. Repackage the pinned, already-published source
+        # with the current shell instead of asking a model to rewrite it.
+        import offline_rebuild
+        source = ROOT / ".verified-source" / "artifact.zip"
+        versions = {str(i["slug"]): str(i["to"]) for i in plans}
+        rc = offline_rebuild.rebuild(list(versions), versions, source)
+        if rc != 0:
+            log("offline rebuild failed; no store or manifest was touched")
+            return []
+        done = []
+        for item in plans:
+            exe = installer_for(str(item["slug"]))
+            if exe is None:
+                log(f"no real installer for {item['slug']}; skipping its update")
+                continue
+            log(f"{item['slug']}: verified {exe.name} ({exe.stat().st_size} bytes)")
+            done.append(item)
+        return done
 
     done = []
     for item in plans:
@@ -252,6 +273,8 @@ def main() -> int:
     # This whole lane is free. A Cloudflare failure must stop the release, not
     # quietly hand the same prompt to a paid OpenRouter model.
     os.environ["SLINGSHOT_NO_SECONDARY"] = "1"
+    if args.offline:
+        os.environ["SLINGSHOT_OFFLINE"] = "1"
 
     apps = targets(load_apps(), args.slug)
     if not apps:
@@ -272,7 +295,7 @@ def main() -> int:
         log("the private Drive endpoint is not configured; no build was "
             "started and no store was touched")
         return 1
-    done = apply_update(plans, apps)
+    done = apply_update(plans, apps, offline=args.offline)
     return publish_updates(done, apps)
 
 

@@ -129,8 +129,7 @@ SCRIPT = """
     return b;
   }
   // A small, tested feature that lives in the shell itself. It never depends
-  // on the generated tool's JavaScript, so an AI feature that fails QA cannot
-  // take this down with it.
+  // on generated JavaScript, so a bad AI feature cannot take it down with it.
   function fallbackCopy(text){
     try {
       var t = document.createElement('textarea');
