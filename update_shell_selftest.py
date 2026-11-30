@@ -54,6 +54,14 @@ with tempfile.TemporaryDirectory() as td:
     check("the settings dialog is present",
           'id="slingshot-settings"' in html
           and 'id="slingshot-settings-open"' in html)
+    css_at = html.find('<style id="slingshot-shell-css">')
+    css_end = html.find("</style>", css_at)
+    shell_at = html.find('<div id="slingshot-shell">')
+    check("the shell styles stay inside their own style block",
+          css_at >= 0 and css_end > css_at and shell_at > css_end,
+          f"style {css_at}-{css_end}, shell {shell_at}")
+    check("the shell markup comes after the app's body opens",
+          shell_at > html.lower().find("<body"))
     check("the update button is dark red and theme aware",
           "--ss-red: #78171D" in html
           and 'html[data-theme="light"] { --ss-red-fg:' in html)

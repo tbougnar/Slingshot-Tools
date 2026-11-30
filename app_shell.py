@@ -295,10 +295,18 @@ def inject(html_path: Path, *, brand: str, version: str = "1.0.0",
     frag = shell_html(brand, version, groups, logo)
     low = html.lower()
     head = low.find("</head>")
+    body = low.find("<body")
+    if body < 0:
+        return False
     if head >= 0:
         html = html[:head] + CSS + html[head:]
     else:
         html = frag[:frag.find("<div id=")] + html
+    # The CSS insert moved everything after </head>, so the body position from
+    # the original document is stale. Re-read it, otherwise the top bar, the
+    # Settings dialog and the update script land inside the <style> block and
+    # the browser drops them as CSS text.
+    low = html.lower()
     body = low.find("<body")
     if body < 0:
         return False
