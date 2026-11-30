@@ -21,6 +21,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -243,6 +244,16 @@ def verify_live(public: str, urls: dict[str, str],
     return True, public
 
 
+def _safe(text: str) -> str:
+    """Wrangler output without anything that could be a credential."""
+    token = _env("CLOUDFLARE_API_TOKEN")
+    if token:
+        text = text.replace(token, "***")
+    text = re.sub(r"(?i)(authorization|bearer)\s*[:=]?\s*\S+",
+                  r"\1 ***", text)
+    return text
+
+
 def deploy(entries: dict[str, dict],
            access: dict[str, dict] | None = None) -> tuple[bool, str]:
     """Deploy the Worker with these bytes and their capability tokens."""
@@ -256,12 +267,16 @@ def deploy(entries: dict[str, dict],
                                           encoding="utf-8")
         (work / "wrangler.toml").write_text(CONFIG, encoding="utf-8")
         config = str(work / "wrangler.toml")
+        npx = shutil.which("npx") or "npx"
+        log(f"npx={npx}; {len(entries)} installer(s), "
+            f"{len(access or {})} token(s), "
+            f"releases.js={(work / 'releases.js').stat().st_size} B")
         code, out = _npx(["deploy", "--config", config])
+        for line in _safe(out).splitlines()[-30:]:
+            if line.strip():
+                log(f"wrangler| {line.strip()[:320]}")
         if code != 0:
-            return False, f"deploy failed: {out[-900:]}"
-        tail = [ln.strip() for ln in out.splitlines() if ln.strip()]
-        if tail:
-            log(f"wrangler: {tail[-1][:240]}")
+            return False, f"deploy failed with exit {code}"
     public = public_url()
     if not public:
         return True, ("the Worker is live, but its public URL could not be "
