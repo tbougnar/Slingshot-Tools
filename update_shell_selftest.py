@@ -4,17 +4,19 @@
 """
 from __future__ import annotations
 
+import base64
 import json
 import tempfile
 from pathlib import Path
 
 import app_shell
 import app_update
-import kv_updates as store
+import release_links as links
 import release_level
 import settings_classifier
 import update_state as us
 import weekly_update as wu
+import worker_releases as store
 
 fails = []
 
@@ -78,20 +80,20 @@ check("major clears minor and patch", us.bump("1.2.9", "major") == "2.0.0")
 
 print("\nSIGNED UPDATE LINKS\n")
 secret = "test-only-secret"
-tok = store.signed_token("unit-converter", "1.0.1", "file123",
+tok = links.signed_token("unit-converter", "1.0.1", "file123",
                          secret=secret, now=1_000_000)
 check("a token is slug, version and file scoped", tok.count(".") == 1)
 check("the same release signs the same way",
-      tok == store.signed_token("unit-converter", "1.0.1", "file123",
+      tok == links.signed_token("unit-converter", "1.0.1", "file123",
                                 secret=secret, now=1_000_000))
 check("a different file cannot reuse the token",
-      tok != store.signed_token("unit-converter", "1.0.1", "file999",
+      tok != links.signed_token("unit-converter", "1.0.1", "file999",
                                 secret=secret, now=1_000_000))
-url = store.signed_url("https://updates.example.com/download",
+url = links.signed_url("https://updates.example.com/download",
                        "unit-converter", tok)
 check("the endpoint gets the documented query",
       url.startswith("https://updates.example.com/download?slug=unit-converter&token="))
-check("a missing KV setup refuses to announce an update",
+check("a missing release store refuses to announce an update",
       store.publish([]) == 1)
 check("a signed Worker URL is treated as an installer",
       app_update.signed_download_name(
@@ -101,26 +103,44 @@ check("a product page is not treated as an installer",
       app_update.signed_download_name(
           "https://slingshot-tools.itch.io/unit-converter", {}) == "")
 
-
-keys = [
-    "unit-converter-1.0.0-1.exe",
-    "unit-converter-1.0.1-2.exe",
-    "unit-converter-1.0.2-3.exe",
-    "file-renamer-1.0.0-4.exe",
-    "readme.txt",
-]
-deleted = []
-real_keys, real_delete = store._keys, store._delete
-try:
-    store._keys = lambda namespace: list(keys)
-    store._delete = lambda namespace, key: deleted.append(key)
-    gone = store.prune_old("namespace", "unit-converter", keep=2)
-finally:
-    store._keys, store._delete = real_keys, real_delete
-check("old versions are deleted", gone == ["unit-converter-1.0.0-1.exe"])
-check("another app's file is never deleted",
-      "file-renamer-1.0.0-4.exe" not in deleted)
-check("a readme is never treated as an installer", "readme.txt" not in deleted)
+print("\nTHE PRIVATE WORKER BUNDLE\n")
+with tempfile.TemporaryDirectory() as td:
+    paid = Path(td) / "paid"
+    own = paid / "unit-converter"
+    own.mkdir(parents=True)
+    raw = b"MZ" + b"Nullsoft" + bytes(range(256)) * 300
+    exe = own / "SlingshotTool-unit-converter-Setup.exe"
+    exe.write_bytes(raw)
+    one = [{"slug": "unit-converter", "title": "Unit converter",
+            "version": "1.0.1"}]
+    real_paid = store.PAID
+    try:
+        store.PAID = paid
+        entries = store.entries_for(one)
+        module = store.module_source(entries)
+    finally:
+        store.PAID = real_paid
+    key = next(iter(entries))
+    check("the bundle key names the app and version",
+          key.startswith("unit-converter-1.0.1-"))
+    check("the bundle carries the exact installer bytes",
+          base64.b64encode(raw).decode("ascii") in module)
+    check("the bundle is a real ES module",
+          module.lstrip().startswith("//") and "export default {" in module)
+    check("an empty bundle is still valid JavaScript",
+          store.module_source({}).strip().endswith("export default {};"))
+    exe.rename(own / "real.exe")
+    (own / "fake-Setup.exe").write_bytes(b"MZ" + b"x" * 60_000)
+    try:
+        store.PAID = paid
+        refused = False
+        try:
+            store.entries_for(one)
+        except ValueError:
+            refused = True
+    finally:
+        store.PAID = real_paid
+    check("a file that is not NSIS is not bundled", refused)
 
 print("\nWEDNESDAY PLANS REAL BUILDS\n")
 apps = [{"slug": "unit-converter", "title": "Unit converter",

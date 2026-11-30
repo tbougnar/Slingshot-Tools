@@ -1,8 +1,18 @@
 // Signed update downloader. No captcha, no bypass, no public file link.
-// The EXE stays in a private Workers KV namespace; this Worker checks the
-// release-scoped HMAC token from site/update.json before streaming it.
+// The EXE stays in a private Workers KV namespace when one is bound, and in
+// this Worker's own bundle otherwise; this Worker checks the release-scoped
+// HMAC token from site/update.json before streaming either one.
+
+import bundled from './releases.js';
 
 const encoder = new TextEncoder();
+
+function installerBytes(text) {
+  const bin = atob(String(text || ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
 
 function b64u(bytes) {
   let s = '';
@@ -57,10 +67,17 @@ export default {
     if (!release) {
       return new Response('this update link is invalid or expired', {status: 403});
     }
-    if (!env.UPDATES) {
-      return new Response('storage is unavailable', {status: 502});
+    let raw = null;
+    if (env.UPDATES) {
+      try {
+        raw = await env.UPDATES.get(release.fileId, {type: 'arrayBuffer'});
+      } catch (_) {
+        raw = null;
+      }
     }
-    const raw = await env.UPDATES.get(release.fileId, {type: 'arrayBuffer'});
+    if (!raw && bundled[release.fileId]) {
+      raw = installerBytes(bundled[release.fileId]);
+    }
     if (!raw) return new Response('installer is unavailable', {status: 404});
     return new Response(request.method === 'HEAD' ? null : raw, {
       status: 200,

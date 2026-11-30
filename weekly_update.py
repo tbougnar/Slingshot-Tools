@@ -7,7 +7,7 @@ hope the binary changes. For each published paid app it:
 2. asks for a semver level (patch / minor / major) that matches the change
 3. rebuilds the installer with that feature and stamps the new version
 4. publishes the installer to itch.io (Payhip stays out of this lane)
-5. uploads it to private Workers KV, signs the update link and writes the manifest
+5. embeds it in the signed Worker, signs the update link and writes the manifest
 
 The app on a customer's PC checks on launch and shows the dark-red button; the
 button closes the app, runs the installer and relaunches it. No workflow can
@@ -25,9 +25,9 @@ import os
 import sys
 from pathlib import Path
 
-import kv_updates as updates
 import release_level
 import update_state as us
+import worker_releases as releases
 
 ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / "site" / "apps.json"
@@ -249,22 +249,36 @@ def publish_updates(done: list, apps: list) -> int:
             + " did not publish")
         return 1
 
+    announce = []
+    summaries = {}
     for item in done:
         slug = item["slug"]
-        summary = {
-            "title": "Wednesday update",
-            "description": "A new feature was added and verified this week.",
-            "notes": [item["feature"]],
-        }
         app = by_slug.get(slug)
         if not isinstance(app, dict):
             log(f"no catalog entry for {slug}; its update was not announced")
             failed.append(slug)
             continue
-        if updates.publish([app], summary=summary) != 0:
-            log(f"the signed update manifest failed for {slug}")
-            failed.append(slug)
-    return 1 if failed else 0
+        announce.append(app)
+        summaries[slug] = {
+            "title": "Wednesday update",
+            "description": "A new feature was added and verified this week.",
+            "notes": [item["feature"]],
+        }
+    if failed:
+        log("no update manifest was written because " + ", ".join(failed)
+            + " could not be announced")
+        return 1
+    # The bundle is replaced as a whole. A partial run would remove the other
+    # apps' bytes and break their existing signed links, so require a full set.
+    every = targets(load_apps(), "")
+    if {a["slug"] for a in announce} != {a["slug"] for a in every}:
+        log("the in-Worker release store needs every app in one rebuild; "
+            "run again with --slug all")
+        return 1
+    if releases.publish(announce, summaries=summaries) != 0:
+        log("the signed update manifest failed")
+        return 1
+    return 0
 
 
 def main() -> int:
@@ -299,9 +313,9 @@ def main() -> int:
         print(json.dumps(plans, indent=2, ensure_ascii=False))
         log("dry run; no app, store or manifest was changed")
         return 0
-    if not updates.configured():
-        log("the private KV store or update endpoint is not configured; no "
-            "build was started and no store was touched")
+    if not releases.configured():
+        log("the private release store or update endpoint is not configured; "
+            "no build was started and no store was touched")
         return 1
     done = apply_update(plans, apps, offline=args.offline)
     return publish_updates(done, apps)

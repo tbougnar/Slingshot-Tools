@@ -150,10 +150,3 @@ site/update.json
 /dashboard.html
 /site/dashboard-data.json
 errors/
-
-errors/
-errors/
-errors/
-
-# deploy_update_worker.py fills the KV namespace id into this temporary copy.
-update_worker/wrangler.deploy.toml

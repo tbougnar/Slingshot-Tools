@@ -157,7 +157,8 @@ jobs:
 
   # A real release, not just a number in a manifest. One AI-chosen feature per
   # published app, rebuilt with the same free developer role, uploaded to its
-  # itch.io project and to private Drive, then announced to installed apps.
+  # itch.io project, embedded in the signed Worker, then announced to installed
+  # apps.
   feature_update:
     needs: review
     runs-on: windows-latest
@@ -180,6 +181,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # The private release store deploys the Worker bundle from this job.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - uses: actions/cache@v4
         with:

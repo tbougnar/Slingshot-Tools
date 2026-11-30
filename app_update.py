@@ -122,7 +122,7 @@ def installed_version(app_dir: Path) -> str:
 def signed_download_name(url: str, info: dict | None = None) -> str:
     """Name for a signed updater download, or '' when this is not one.
 
-    The private Drive link is a Worker URL such as
+    The private Worker link is a signed URL such as
     ``https://.../?slug=unit-converter&token=...`` and deliberately has no
     ``.exe`` suffix: hiding the file type stops casual scraping. The launcher
     used to treat any URL without that suffix as a web page, so the dark-red

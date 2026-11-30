@@ -22,26 +22,33 @@ Settings window can check again on demand.
 
 ## Where the installer lives
 
-The EXE is **not** published on the open web. It is uploaded to a private
-Cloudflare Workers KV namespace. `site/update.json` contains only a short-lived
-signed link:
+The EXE is **not** published on the open web and there is no public file host
+or folder share. The current build of each app is embedded in the deployed
+Worker bundle. `site/update.json` contains only a short-lived signed link:
 
 ```
-app -> https://<worker>/?slug=...&token=... -> HMAC check -> Workers KV -> EXE
+app -> https://<worker>/?slug=...&token=... -> HMAC check -> bundled bytes -> EXE
 ```
 
 The Worker in `update_worker/worker.js` checks the token against
 `LICENSE_SECRET`, confirms it names this app and has not expired, then streams
-the KV object. The object key is part of the signed token, so a token cannot be
-edited to fetch another app's installer. Old versions are deleted after two
-releases, which keeps the free KV namespace small. A token is scoped to one
+the bytes for that exact key. The key is part of the signed token, so a token
+cannot be edited to fetch another app's installer. A token is scoped to one
 release; it is not a per-buyer licence check. A buyer-specific licence would
 require the store to give the app a licence key, which itch.io and Payhip do not
 currently do.
 
-Workers KV was chosen because Google now refuses `drive.file` uploads from
-service accounts with no storage quota of their own. No OAuth delegation, no
-credit card and no public folder share is involved.
+Each release deploys a new bundle containing exactly the current installer for
+every app, so old versions disappear and the bundle stays small. Cloudflare's
+free Worker limit is far above four installers. The bundle is readable only by
+the Worker; downloading the Worker script needs account access.
+
+This replaces the earlier Google Drive plan, because Google now refuses
+`drive.file` uploads from service accounts with no storage quota of their own.
+It also avoids Workers KV, because Cloudflare refused a KV namespace for the
+token available to Actions. Neither change needs a paid plan, a credit card or
+a public share. If a KV namespace is bound as `UPDATES` later, the Worker
+prefers it over the bundle.
 
 No captcha, bot check or Cloudflare protection is bypassed anywhere.
 
@@ -52,8 +59,8 @@ Add these as GitHub **secrets**, never as files in the repo:
 | Name | What it is |
 | --- | --- |
 | `LICENSE_SECRET` | The HMAC secret already used for licence keys; the Worker uses the same value |
-| `CLOUDFLARE_API_TOKEN` | Existing token, with **Workers Scripts:Edit** and **Workers KV Storage:Edit** |
-| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that owns the Worker and the KV namespace (a repository variable is fine) |
+| `CLOUDFLARE_API_TOKEN` | Existing token with **Workers Scripts:Edit**; the deploy also needs permission to install the Worker secret |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that owns the Worker (a repository variable is fine) |
 
 Add this as a GitHub **variable**:
 
@@ -61,20 +68,15 @@ Add this as a GitHub **variable**:
 | --- | --- |
 | `SLINGSHOT_UPDATE_ENDPOINT` | The deployed Worker URL, e.g. `https://slingshot-updates.<account>.workers.dev` |
 
-The token needs `Workers KV Storage:Edit` only on the machine that creates the
-namespace or uploads a release. The deployed Worker reads the namespace through
-its binding; it never needs an API token.
-
 Deploy the Worker once with:
 
 ```powershell
 python deploy_update_worker.py
 ```
 
-It finds or creates the private KV namespace `slingshot-updates`, fills the id
-into a temporary wrangler config, installs `LICENSE_SECRET` through stdin, and
-deletes the temporary config. It then proves the deployment by asking the live
-Worker for a forged token and expecting HTTP `403`.
+It deploys an empty release bundle, installs `LICENSE_SECRET` through stdin,
+and then proves the deployment by asking the live Worker for a forged token and
+expecting HTTP `403`.
 
 ## Wednesday
 
@@ -84,7 +86,8 @@ dispatched by hand. It:
 1. asks the free Cloudflare updater role for one useful feature per app
 2. asks for a patch / minor / major level and rebuilds with that version
 3. uploads the installer to its existing itch.io project
-4. uploads it to private Workers KV, signs the link and writes `site/update.json`
+4. embeds every rebuilt installer in the signed Worker, signs the links and
+   writes `site/update.json`
 5. commits only `site/apps.json`, `data/update_state.json` and `site/update.json`
 
 `SLINGSHOT_NO_SECONDARY=1` is set on every scheduled builder. If Cloudflare is
@@ -93,6 +96,10 @@ unavailable, the lane stops; it does not spend OpenRouter credit.
 When the free daily model allocation is exhausted, the `--offline` lane
 repackages the last hash-pinned verified artifact with the current shell. That
 path makes no model call and still produces a real NSIS installer.
+
+Because one deploy replaces the whole bundle, the lane requires every published
+app in the same run. A one-app dispatch (`--slug`) is refused at the announce
+step; use `--slug all` so the other apps keep their signed links.
 
 A workflow cannot open a customer's app. The update is live the day it is
 built, and each installed PC applies it on its next launch when the person
@@ -105,10 +112,10 @@ clicks the dark-red button.
 python weekly_update.py --dry-run
 python weekly_update.py
 
-# one app, fixed plan, no model call
-python weekly_update.py --slug file-renamer --offline
+# full rebuild, fixed shell feature, no model call
+python weekly_update.py --slug all --offline
 ```
 
-Without the KV secrets or the update endpoint the lane builds and uploads to
-itch.io but refuses to announce an update, because a store page is not a direct
-installer.
+Without the Cloudflare secrets or the update endpoint the lane builds and
+uploads to itch.io but refuses to announce an update, because a store page is
+not a direct installer.
