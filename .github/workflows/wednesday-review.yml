@@ -250,9 +250,13 @@ jobs:
           fi
           python weekly_guard.py check --allow-release
           git commit -q -m "build: Wednesday feature update [skip ci]"
+          # The build also rewrites logs and the deployed bundle, which are not
+          # part of this commit. Autostash keeps them out of the rebase instead
+          # of failing with "You have unstaged changes".
+          git status --short
           for attempt in 1 2 3; do
             git fetch origin main
-            git rebase origin/main || git rebase --abort
+            git -c rebase.autoStash=true rebase origin/main || git rebase --abort
             if git push origin HEAD:main; then exit 0; fi
             sleep 10
           done
