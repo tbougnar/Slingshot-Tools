@@ -11,6 +11,12 @@
       "at": 1796045823,
       "outcome": "no-change",
       "detail": "the model proposed nothing"
+    },
+    {
+      "fingerprint": "no-plan",
+      "at": 1796047080,
+      "outcome": "no-change",
+      "detail": "the model proposed nothing"
     }
   ]
 }
