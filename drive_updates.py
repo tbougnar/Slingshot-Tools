@@ -187,7 +187,7 @@ def publish(apps: list | None = None, *, summary: dict | None = None) -> int:
                 download_url=url, restart_required=True)
             done += 1
         except Exception as e:  # noqa: BLE001
-            log(f"FAILED {slug}: {str(e)[:160]}")
+            log(f"FAILED {slug}: {str(e)[:600]}")
     if not done:
         log("no installer was uploaded; the old manifest stays as it was")
         return 1
