@@ -42,5 +42,49 @@
     ],
     "known_problems": 154,
     "text": "## What happened\nThe company shipped four desktop tools this week, including a unit converter, developer unit converter, batch file renamer, and offline password manager. However, there were zero votes, zero revenue, and no engagement (stars, forks, watchers) on the repository. The repository has been open for 58 days, and there are 154 known problems.\n\n## What to change\nTo improve engagement and revenue, the following changes can be implemented:\n1. **Open a ballot**: Open a ballot to gather feedback from users and encourage participation.\n2. **Reduce price**: Consider reducing the price of the tools from $3.0 to a lower tier, such as $1.0, to make them more attractive to potential customers.\n3. **Improve product descriptions**: Enhance the product descriptions to better showcase the features and benefits of each tool.\n4. **Fix known problems**: Prioritize fixing the 154 known problems to improve the overall quality and reliability of the tools.\n5. **Increase online presence**: Establish a social media presence and create content (e.g., blog posts, videos) to promote the tools and engage with potential customers.\n\n## Risk\nThe biggest risk is that the company's tools may not be competitive or appealing to potential customers, resulting in continued zero revenue and engagement, which could lead to the company's failure to sustain itself."
+  },
+  "2026-W49": {
+    "week": "2026-W49",
+    "ballot_open": false,
+    "ballot_question": "",
+    "ballot_votes": 0,
+    "recent_winners": [],
+    "stars": 0,
+    "forks": 0,
+    "watchers": 0,
+    "repo_days": 58,
+    "revenue": {
+      "orders": 0,
+      "total": 0.0,
+      "available": false
+    },
+    "products": [
+      {
+        "slug": "unit-converter",
+        "title": "Unit converter",
+        "tier": "full",
+        "price": 3.0
+      },
+      {
+        "slug": "dev-converter",
+        "title": "Developer unit converter",
+        "tier": "full",
+        "price": 3.0
+      },
+      {
+        "slug": "file-renamer",
+        "title": "Batch file renamer",
+        "tier": "full",
+        "price": 3.0
+      },
+      {
+        "slug": "password-manager",
+        "title": "Offline password manager",
+        "tier": "full",
+        "price": 3.0
+      }
+    ],
+    "known_problems": 156,
+    "text": "## What happened\n- No ballot is open, so nobody is choosing next week's tool.\n- 4 product(s) on sale.\n- Revenue data is not available in this checkout (data/earnings.json was not produced), so the number of sales is unknown rather than zero.\n- Public interest: 0 stars, 0 forks.\n\n## What to change\n- Nobody voted. The ballot may be posted where members cannot see it.\n- Compare the winner of the last ballot against what was actually built.\n\n## Risk\n- The model that writes this review was unavailable, so this one is generated from the raw numbers only."
   }
 }
