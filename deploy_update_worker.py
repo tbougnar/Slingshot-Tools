@@ -60,6 +60,24 @@ def worker_url() -> str:
     return f"https://slingshot-updates.{subdomain}.workers.dev"
 
 
+def _token_status() -> str:
+    """Say whether Cloudflare accepts the token itself, without printing it."""
+    token = _env("CLOUDFLARE_API_TOKEN")
+    req = urllib.request.Request(
+        "https://api.cloudflare.com/client/v4/user/tokens/verify",
+        headers={"Authorization": f"Bearer {token}",
+                 "Accept": "application/json",
+                 "User-Agent": "slingshot-update-deploy"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            data = json.loads(response.read(200000).decode("utf-8", "replace"))
+    except urllib.error.HTTPError as e:
+        return f"HTTP {e.code}"
+    except Exception:  # noqa: BLE001
+        return "unreachable"
+    return str((data.get("result") or {}).get("status") or "unknown")
+
+
 def _wrangler(args: list[str], *, stdin: str = "") -> tuple[int, str]:
     cmd = ["npx", "--yes", "wrangler@latest", *args]
     try:
@@ -100,6 +118,7 @@ def main() -> int:
             return 1
     os.environ["CLOUDFLARE_API_TOKEN"] = _env("CLOUDFLARE_API_TOKEN")
     os.environ["CLOUDFLARE_ACCOUNT_ID"] = _env("CLOUDFLARE_ACCOUNT_ID")
+    log(f"the token reports itself as {_token_status()}")
 
     try:
         namespace = kv_updates.ensure_namespace()

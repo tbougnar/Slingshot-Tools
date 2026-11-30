@@ -101,8 +101,9 @@ def _request(method: str, path: str, body: dict | None = None,
         detail = e.read(2_000).decode("utf-8", "replace") if e.fp else ""
         if e.code in (401, 403):
             raise RuntimeError(
-                "the Cloudflare token cannot edit Workers KV; give it the "
-                "'Workers KV Storage:Edit' permission") from e
+                "Cloudflare refused the token (HTTP %d): %s. Give it the "
+                "'Workers KV Storage:Edit' permission."
+                % (e.code, detail[:300] or "no detail")) from e
         raise RuntimeError(f"Cloudflare {e.code}: {detail[:300]}") from e
     except (OSError, urllib.error.URLError) as e:
         raise RuntimeError(f"Cloudflare is unreachable: {e}") from e
