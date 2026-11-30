@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-30T13:36:41.310023+00:00",
+  "date": "2026-11-30T13:57:36.712263+00:00",
   "apps_count": 4,
   "findings": {
     "secrets": [],
@@ -50,7 +50,7 @@
       }
     ],
     "stats": {
-      "files_scanned": 213
+      "files_scanned": 214
     }
   },
   "checks": [
@@ -60,7 +60,7 @@
         "selftest_audit.py"
       ],
       "rc": 0,
-      "out": "scanning 167 python files\n\n== problems ==\n  none\n\n0 problems across 167 files"
+      "out": "scanning 168 python files\n\n== problems ==\n  none\n\n0 problems across 168 files"
     },
     {
       "cmd": [
@@ -76,7 +76,7 @@
         "check_repo_hygiene.py"
       ],
       "rc": 0,
-      "out": "[hygiene] 274 tracked files\n[hygiene] ok: no paid source, no business data, no credentials\n[hygiene]     and the website holds only free editions"
+      "out": "[hygiene] 275 tracked files\n[hygiene] ok: no paid source, no business data, no credentials\n[hygiene]     and the website holds only free editions"
     }
   ],
   "apps": [
