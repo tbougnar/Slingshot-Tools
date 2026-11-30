@@ -184,6 +184,54 @@ def refuses_bad_token(public: str) -> bool:
     return False
 
 
+def health(public: str) -> dict:
+    """What the live Worker says it carries, or {} when it cannot answer."""
+    if not public:
+        return {}
+    try:
+        with urllib.request.urlopen(f"{public}/health", timeout=30) as r:
+            data = json.loads(r.read(50000).decode("utf-8", "replace"))
+    except Exception:  # noqa: BLE001
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def verify_live(public: str, urls: dict[str, str],
+                expected: int) -> tuple[bool, str]:
+    """The deployed bundle must serve exactly the links just written.
+
+    A deploy can exit 0 and still leave an older script live. Checking the
+    count and prefixes first, then HEADing every signed URL, turns that silent
+    mismatch into a failed release instead of dead update buttons.
+    """
+    seen = health(public)
+    count = seen.get("tokens")
+    if count != expected:
+        log(f"the live Worker reports {count!r} token(s), expected {expected}")
+        return False, "the deployed Worker does not carry this release"
+    prefixes = {str(p) for p in (seen.get("prefixes") or [])}
+    want = {token[:6] for token in urls}
+    if prefixes and prefixes != want:
+        log(f"live token prefixes {sorted(prefixes)} != {sorted(want)}")
+        return False, "the deployed Worker carries different tokens"
+    for slug, url in urls.items():
+        for _ in range(3):
+            req = urllib.request.Request(url, method="HEAD")
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    if r.status == 200:
+                        break
+            except urllib.error.HTTPError as e:
+                if e.code != 403:
+                    return False, f"{slug} answered HTTP {e.code}"
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(3)
+        else:
+            return False, f"{slug} did not serve its signed installer"
+    return True, public
+
+
 def deploy(entries: dict[str, dict],
            access: dict[str, dict] | None = None) -> tuple[bool, str]:
     """Deploy the Worker with these bytes and their capability tokens."""
@@ -200,6 +248,9 @@ def deploy(entries: dict[str, dict],
         code, out = _npx(["deploy", "--config", config])
         if code != 0:
             return False, f"deploy failed: {out[-900:]}"
+        tail = [ln.strip() for ln in out.splitlines() if ln.strip()]
+        if tail:
+            log(f"wrangler: {tail[-1][:240]}")
     public = public_url()
     if not public:
         return True, ("the Worker is live, but its public URL could not be "
@@ -242,12 +293,14 @@ def publish(apps: list | None = None, *, summaries: dict | None = None,
     by_file = {grant["fileId"]: token for token, grant in access.items()}
     summaries = summaries or {}
     state = us.load()
-    endpoint = _env("SLINGSHOT_UPDATE_ENDPOINT")
+    endpoint = _env("SLINGSHOT_UPDATE_ENDPOINT").rstrip("/")
+    urls: dict[str, str] = {}
     for key, item in entries.items():
         slug = str(item["slug"])
         version = str(item["version"])
         token = by_file[key]
         url = release_links.signed_url(endpoint, slug, token)
+        urls[slug] = url
         note = summaries.get(slug) or summary or {}
         us.set_app_update(
             state, slug, version=version,
@@ -256,6 +309,10 @@ def publish(apps: list | None = None, *, summaries: dict | None = None,
                             "A new feature is ready to install."),
             notes=list(note.get("notes") or [])[:8],
             download_url=url, restart_required=True)
+    live, why = verify_live(endpoint, urls, len(entries))
+    if not live:
+        log(why + "; the update manifest was not written")
+        return 1
     if not us.save(state):
         return 1
     if not us.publish_public(state):

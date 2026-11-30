@@ -21,6 +21,19 @@ export default {
     const url = new URL(request.url);
     const slug = url.searchParams.get('slug') || '';
     const token = url.searchParams.get('token') || '';
+    if (url.pathname === '/health') {
+      // Counts and short prefixes only. Tokens are published in the manifest
+      // anyway, so this leaks nothing, and it lets a release prove that the
+      // live bundle really is the one it just signed.
+      const body = JSON.stringify({
+        releases: Object.keys(bundled).length,
+        tokens: Object.keys(access).length,
+        prefixes: Object.keys(access).map(t => t.slice(0, 6)),
+      });
+      return new Response(body, {
+        headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'},
+      });
+    }
     const grant = Object.prototype.hasOwnProperty.call(access, token)
       ? access[token] : null;
     if (!grant || grant.slug !== slug ||
