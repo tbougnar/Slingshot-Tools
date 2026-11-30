@@ -152,6 +152,44 @@ with tempfile.TemporaryDirectory() as td:
         store.PAID = real_paid
     check("a file that is not NSIS is not bundled", refused)
 
+print("\nA RELEASE MUST PROVE ITSELF LIVE\n")
+_real_health = store.health
+_real_urlopen = store.urllib.request.urlopen
+
+
+class _Ok:
+    status = 200
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+try:
+    store.health = lambda public: {"tokens": 1, "prefixes": ["abcdef"]}
+    store.urllib.request.urlopen = lambda req, timeout=0: _Ok()
+    live, why = store.verify_live(
+        "https://updates.example.com",
+        {"unit-converter":
+         "https://updates.example.com?slug=unit-converter&token=abcdefXYZ"}, 1)
+    check("a matching live release passes", live)
+    live, why = store.verify_live(
+        "https://updates.example.com",
+        {"unit-converter":
+         "https://updates.example.com?slug=unit-converter&token=zzzzzzXYZ"}, 1)
+    check("a manifest with stale tokens is refused", not live)
+    store.health = lambda public: {"tokens": 0, "prefixes": []}
+    live, why = store.verify_live(
+        "https://updates.example.com",
+        {"unit-converter":
+         "https://updates.example.com?slug=unit-converter&token=abcdefXYZ"}, 1)
+    check("a Worker without the release is refused", not live)
+finally:
+    store.health = _real_health
+    store.urllib.request.urlopen = _real_urlopen
+
 print("\nWEDNESDAY PLANS REAL BUILDS\n")
 apps = [{"slug": "unit-converter", "title": "Unit converter",
          "tier": "full", "price": 3.0, "version": "1.0.0",

@@ -140,6 +140,7 @@ def _npx(args: list[str], *, stdin: str = "") -> tuple[int, str]:
         cmd = ["cmd", "/c", *cmd]
     try:
         done = subprocess.run(cmd, cwd=str(ROOT), input=stdin, text=True,
+                              encoding="utf-8", errors="replace",
                               capture_output=True, timeout=1500)
     except (OSError, subprocess.SubprocessError) as e:
         return 1, str(e)[:300]
@@ -168,6 +169,13 @@ def public_url() -> str:
     return f"https://{WORKER_NAME}.{subdomain}.workers.dev"
 
 
+# The release job talks to its own public Worker. Cloudflare answers urllib's
+# default User-Agent with `error code: 1010`, which looks exactly like a refused
+# token; naming the client avoids that false alarm. The launcher and the app
+# already send their own names, so customers are not affected.
+HEADERS = {"User-Agent": "slingshot-tools-release", "Accept": "*/*"}
+
+
 def refuses_bad_token(public: str) -> bool:
     """The live Worker must answer a forged token with 403, not a file."""
     if not public:
@@ -175,7 +183,8 @@ def refuses_bad_token(public: str) -> bool:
     probe = f"{public}?slug=unit-converter&token=invalid"
     for _ in range(4):
         try:
-            urllib.request.urlopen(probe, timeout=20)
+            urllib.request.urlopen(
+                urllib.request.Request(probe, headers=HEADERS), timeout=20)
         except urllib.error.HTTPError as e:
             return e.code == 403
         except Exception:  # noqa: BLE001
@@ -189,7 +198,8 @@ def health(public: str) -> dict:
     if not public:
         return {}
     try:
-        with urllib.request.urlopen(f"{public}/health", timeout=30) as r:
+        req = urllib.request.Request(f"{public}/health", headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=30) as r:
             data = json.loads(r.read(50000).decode("utf-8", "replace"))
     except Exception:  # noqa: BLE001
         return {}
@@ -210,13 +220,14 @@ def verify_live(public: str, urls: dict[str, str],
         log(f"the live Worker reports {count!r} token(s), expected {expected}")
         return False, "the deployed Worker does not carry this release"
     prefixes = {str(p) for p in (seen.get("prefixes") or [])}
-    want = {token[:6] for token in urls}
+    want = {url.split("token=", 1)[-1][:6] for url in urls.values()
+            if "token=" in url}
     if prefixes and prefixes != want:
         log(f"live token prefixes {sorted(prefixes)} != {sorted(want)}")
         return False, "the deployed Worker carries different tokens"
     for slug, url in urls.items():
         for _ in range(3):
-            req = urllib.request.Request(url, method="HEAD")
+            req = urllib.request.Request(url, headers=HEADERS, method="HEAD")
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     if r.status == 200:
