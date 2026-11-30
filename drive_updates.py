@@ -171,9 +171,9 @@ def publish(apps: list | None = None, *, summary: dict | None = None) -> int:
     summary = summary or {}
     done = 0
     for slug, exe in installers(apps).items():
-        version = str(next((a.get("version") or "1.0.0") for a in apps
-                           if isinstance(a, dict) and a.get("slug") == slug),
-                      "1.0.0")
+        version = str(next((a.get("version") or "1.0.0" for a in apps
+                            if isinstance(a, dict) and a.get("slug") == slug),
+                           "1.0.0"))
         try:
             file_id = upload_installer(service, folder, exe, slug, version)
             token = signed_token(slug, version, file_id)

@@ -180,11 +180,19 @@ def apply_update(plans: list, apps: list, *, offline: bool = False) -> list:
             return []
         done = []
         for item in plans:
-            exe = installer_for(str(item["slug"]))
+            slug = str(item["slug"])
+            exe = installer_for(slug)
             if exe is None:
-                log(f"no real installer for {item['slug']}; skipping its update")
+                log(f"no real installer for {slug}; skipping its update")
                 continue
-            log(f"{item['slug']}: verified {exe.name} ({exe.stat().st_size} bytes)")
+            # The catalog is what the store page and the signed manifest read.
+            # Stamp the version that was actually built into this installer.
+            make_app.set_catalog_version(slug, str(item["to"]))
+            for app in apps:
+                if isinstance(app, dict) and app.get("slug") == slug:
+                    app["version"] = str(item["to"])
+            log(f"{slug}: verified {exe.name} ({exe.stat().st_size} bytes), "
+                f"v{item['to']}")
             done.append(item)
         return done
 
