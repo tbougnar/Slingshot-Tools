@@ -84,7 +84,7 @@
         "price": 3.0
       }
     ],
-    "known_problems": 162,
+    "known_problems": 164,
     "text": "## What happened\n- No ballot is open, so nobody is choosing next week's tool.\n- 4 product(s) on sale.\n- Revenue data is not available in this checkout (data/earnings.json was not produced), so the number of sales is unknown rather than zero.\n- Public interest: 0 stars, 0 forks.\n\n## What to change\n- Nobody voted. The ballot may be posted where members cannot see it.\n- Compare the winner of the last ballot against what was actually built.\n\n## Risk\n- The model that writes this review was unavailable, so this one is generated from the raw numbers only."
   }
 }
