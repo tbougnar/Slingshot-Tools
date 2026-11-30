@@ -141,6 +141,9 @@ def rebuild(slugs: list[str], versions: dict[str, str], source: Path) -> int:
     # No model call is allowed anywhere in this lane, including the build-time
     # settings classifier.
     os.environ["SLINGSHOT_OFFLINE"] = "1"
+    if not source.exists():
+        fetch(int(os.environ.get("SLINGSHOT_SOURCE_ARTIFACT") or SOURCE_ARTIFACT),
+              source)
     handle = read_source(source)
     try:
         verify(handle, slugs)
