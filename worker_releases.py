@@ -207,27 +207,35 @@ def health(public: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def verify_live(public: str, urls: dict[str, str],
-                expected: int) -> tuple[bool, str]:
+def verify_live(public: str, urls: dict[str, str], expected: int,
+                *, attempts: int = 12, pause: int = 5) -> tuple[bool, str]:
     """The deployed bundle must serve exactly the links just written.
 
-    A deploy can exit 0 and still leave an older script live. Checking the
-    count and prefixes first, then HEADing every signed URL, turns that silent
+    A deploy can exit 0 and still leave an older script live, and a fresh
+    upload takes a few seconds to reach every edge. Checking the count and
+    prefixes first, with retries, then HEADing every signed URL, turns that
     mismatch into a failed release instead of dead update buttons.
     """
-    seen = health(public)
-    count = seen.get("tokens")
-    if count != expected:
-        log(f"the live Worker reports {count!r} token(s), expected {expected}")
-        return False, "the deployed Worker does not carry this release"
-    prefixes = {str(p) for p in (seen.get("prefixes") or [])}
     want = {url.split("token=", 1)[-1][:6] for url in urls.values()
             if "token=" in url}
-    if prefixes and prefixes != want:
-        log(f"live token prefixes {sorted(prefixes)} != {sorted(want)}")
-        return False, "the deployed Worker carries different tokens"
+    seen: dict = {}
+    for attempt in range(max(1, attempts)):
+        seen = health(public)
+        prefixes = {str(p) for p in (seen.get("prefixes") or [])}
+        same = (seen.get("tokens") == expected
+                and (not prefixes or prefixes == want))
+        if same:
+            break
+        if attempt + 1 < attempts:
+            time.sleep(pause)
+    else:
+        log(f"the live Worker reports {seen.get('tokens')!r} token(s), "
+            f"expected {expected}")
+        if seen.get("prefixes"):
+            log(f"live token prefixes {sorted(seen['prefixes'])} != {sorted(want)}")
+        return False, "the deployed Worker does not carry this release"
     for slug, url in urls.items():
-        for _ in range(3):
+        for _ in range(5):
             req = urllib.request.Request(url, headers=HEADERS, method="HEAD")
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:

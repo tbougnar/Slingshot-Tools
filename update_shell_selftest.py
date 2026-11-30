@@ -173,18 +173,21 @@ try:
     live, why = store.verify_live(
         "https://updates.example.com",
         {"unit-converter":
-         "https://updates.example.com?slug=unit-converter&token=abcdefXYZ"}, 1)
+         "https://updates.example.com?slug=unit-converter&token=abcdefXYZ"}, 1,
+        attempts=1)
     check("a matching live release passes", live)
     live, why = store.verify_live(
         "https://updates.example.com",
         {"unit-converter":
-         "https://updates.example.com?slug=unit-converter&token=zzzzzzXYZ"}, 1)
+         "https://updates.example.com?slug=unit-converter&token=zzzzzzXYZ"}, 1,
+        attempts=1)
     check("a manifest with stale tokens is refused", not live)
     store.health = lambda public: {"tokens": 0, "prefixes": []}
     live, why = store.verify_live(
         "https://updates.example.com",
         {"unit-converter":
-         "https://updates.example.com?slug=unit-converter&token=abcdefXYZ"}, 1)
+         "https://updates.example.com?slug=unit-converter&token=abcdefXYZ"}, 1,
+        attempts=1)
     check("a Worker without the release is refused", not live)
 finally:
     store.health = _real_health

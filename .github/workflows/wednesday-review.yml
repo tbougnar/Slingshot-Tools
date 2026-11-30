@@ -229,15 +229,9 @@ jobs:
           if ("${{ inputs.offline }}" -eq 'true' -or "${{ github.event_name }}" -eq 'schedule') { $extra += '--offline' }
           python weekly_update.py @extra
 
-      - name: The store pages and the public site still pass
-        if: always()
-        env:
-          ITCH_USER: ${{ vars.ITCH_USER }}
-        run: |
-          python storepage_selftest.py
-          python check_exposure.py
-          python e2e_links.py
-
+      # The verified release facts are committed before the external store
+      # checks. A transient itch.io 429 must not leave a live bundle without a
+      # manifest that points at it.
       - name: Commit only the public release facts
         shell: bash
         run: |
@@ -262,3 +256,12 @@ jobs:
           done
           echo "::error::the release facts could not be pushed after three attempts"
           exit 1
+
+      - name: The store pages and the public site still pass
+        if: always()
+        env:
+          ITCH_USER: ${{ vars.ITCH_USER }}
+        run: |
+          python storepage_selftest.py
+          python check_exposure.py
+          python e2e_links.py
