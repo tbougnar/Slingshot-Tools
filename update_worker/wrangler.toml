@@ -2,10 +2,7 @@ name = "slingshot-updates"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 
-# The release bytes are embedded in releases.js at deploy time, so no public
-# file host and no KV permission are needed. deploy and publish write their
-# own temporary config, so nothing secret is stored here. LICENSE_SECRET is
-# installed with `wrangler secret put`, so only the Worker can see it.
-#
-# If a private KV namespace is bound as UPDATES later, the Worker prefers it
-# over the bundle; neither path is ever a public file URL.
+# The release bytes and their capability tokens are embedded in releases.js at
+# deploy time, so no public file host, KV permission or Worker secret is needed.
+# deploy and publish write their own temporary config, so nothing secret is
+# stored here.

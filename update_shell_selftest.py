@@ -117,16 +117,26 @@ with tempfile.TemporaryDirectory() as td:
     try:
         store.PAID = paid
         entries = store.entries_for(one)
-        module = store.module_source(entries)
+        access = store.token_map(entries, secret="test-only-secret",
+                                 now=1_000_000)
+        module = store.module_source(entries, access)
     finally:
         store.PAID = real_paid
     key = next(iter(entries))
+    token = next(iter(access))
     check("the bundle key names the app and version",
           key.startswith("unit-converter-1.0.1-"))
     check("the bundle carries the exact installer bytes",
           base64.b64encode(raw).decode("ascii") in module)
     check("the bundle is a real ES module",
           module.lstrip().startswith("//") and "export default {" in module)
+    check("the bundle carries the exact tokens, not a secret",
+          "export const access = {" in module and token in module
+          and "test-only-secret" not in module)
+    check("a token names one file, one app and an expiry",
+          access[token]["fileId"] == key
+          and access[token]["slug"] == "unit-converter"
+          and access[token]["expires"] == 1_000_000 + 30 * 86400)
     check("an empty bundle is still valid JavaScript",
           store.module_source({}).strip().endswith("export default {};"))
     exe.rename(own / "real.exe")

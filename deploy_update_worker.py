@@ -1,14 +1,13 @@
 """Deploy the signed update Worker with an empty release bundle.
 
-This is a one-off setup helper. It never prints a secret: the HMAC key is
-handed to wrangler on stdin, not on a command line, and the only output shown
-is the public URL wrangler reports.
+This is a one-off setup helper. It prints only the public URL wrangler reports;
+no secret is used or written, because the Worker validates the capability
+tokens embedded in its bundle instead of recomputing an HMAC.
 
     python deploy_update_worker.py
 """
 from __future__ import annotations
 
-import json
 import os
 import sys
 import urllib.error
@@ -35,6 +34,8 @@ def _token_status() -> str:
                  "User-Agent": "slingshot-update-deploy"})
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
+            import json
+
             data = json.loads(response.read(200000).decode("utf-8", "replace"))
     except urllib.error.HTTPError as e:
         return f"HTTP {e.code}"
@@ -44,12 +45,10 @@ def _token_status() -> str:
 
 
 def main() -> int:
-    for name in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "LICENSE_SECRET"):
+    for name in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
         if not _env(name):
             log(f"{name} is missing; the Worker was not deployed")
             return 1
-    os.environ["CLOUDFLARE_API_TOKEN"] = _env("CLOUDFLARE_API_TOKEN")
-    os.environ["CLOUDFLARE_ACCOUNT_ID"] = _env("CLOUDFLARE_ACCOUNT_ID")
     log(f"the token reports itself as {_token_status()}")
 
     ok, detail = worker_releases.deploy({})

@@ -23,20 +23,21 @@ Settings window can check again on demand.
 ## Where the installer lives
 
 The EXE is **not** published on the open web and there is no public file host
-or folder share. The current build of each app is embedded in the deployed
-Worker bundle. `site/update.json` contains only a short-lived signed link:
+or folder share. The current build of each app and the exact tokens allowed to
+fetch it are embedded in the deployed Worker bundle. `site/update.json`
+contains only a short-lived capability link:
 
 ```
-app -> https://<worker>/?slug=...&token=... -> HMAC check -> bundled bytes -> EXE
+app -> https://<worker>/?slug=...&token=... -> token map -> bundled bytes -> EXE
 ```
 
-The Worker in `update_worker/worker.js` checks the token against
-`LICENSE_SECRET`, confirms it names this app and has not expired, then streams
-the bytes for that exact key. The key is part of the signed token, so a token
-cannot be edited to fetch another app's installer. A token is scoped to one
-release; it is not a per-buyer licence check. A buyer-specific licence would
-require the store to give the app a licence key, which itch.io and Payhip do not
-currently do.
+The Worker in `update_worker/worker.js` looks the token up in the map that was
+embedded beside the bytes, confirms it names this app and has not expired, then
+streams the bytes for that exact key. A token cannot be edited to fetch another
+app's installer, because the map is fixed at deploy time. No signing secret is
+installed on the Worker. A token is scoped to one release; it is not a
+per-buyer licence check. A buyer-specific licence would require the store to
+give the app a licence key, which itch.io and Payhip do not currently do.
 
 Each release deploys a new bundle containing exactly the current installer for
 every app, so old versions disappear and the bundle stays small. Cloudflare's
@@ -47,8 +48,7 @@ This replaces the earlier Google Drive plan, because Google now refuses
 `drive.file` uploads from service accounts with no storage quota of their own.
 It also avoids Workers KV, because Cloudflare refused a KV namespace for the
 token available to Actions. Neither change needs a paid plan, a credit card or
-a public share. If a KV namespace is bound as `UPDATES` later, the Worker
-prefers it over the bundle.
+a public share.
 
 No captcha, bot check or Cloudflare protection is bypassed anywhere.
 
@@ -58,8 +58,8 @@ Add these as GitHub **secrets**, never as files in the repo:
 
 | Name | What it is |
 | --- | --- |
-| `LICENSE_SECRET` | The HMAC secret already used for licence keys; the Worker uses the same value |
-| `CLOUDFLARE_API_TOKEN` | Existing token with **Workers Scripts:Edit**; the deploy also needs permission to install the Worker secret |
+| `LICENSE_SECRET` | The HMAC secret already used for licence keys; the release job mints the update tokens with it, and the Worker never receives it |
+| `CLOUDFLARE_API_TOKEN` | Existing token with **Workers Scripts:Edit**; no KV or secret permission is needed |
 | `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that owns the Worker (a repository variable is fine) |
 
 Add this as a GitHub **variable**:
@@ -74,9 +74,8 @@ Deploy the Worker once with:
 python deploy_update_worker.py
 ```
 
-It deploys an empty release bundle, installs `LICENSE_SECRET` through stdin,
-and then proves the deployment by asking the live Worker for a forged token and
-expecting HTTP `403`.
+It deploys an empty release bundle and then proves the deployment by asking the
+live Worker for a forged token and expecting HTTP `403`.
 
 ## Wednesday
 

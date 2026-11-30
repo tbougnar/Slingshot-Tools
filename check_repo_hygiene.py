@@ -66,7 +66,10 @@ SECRET_PATTERNS = [
     (r"\bsk-[A-Za-z0-9]{32,}", "an API secret key"),
     (r"\bgsk_[A-Za-z0-9]{20,}", "a Groq API key"),
     (r"x-access-token:[A-Za-z0-9_]{10,}@", "a token in a git remote"),
-    (r"M[TIU5ODExNDA2MDE3ODgyMTI1MQ\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}",
+    # Discord bot tokens: base64 user id, a 6-char timestamp, then the HMAC.
+    # The old rule had an unclosed character class and matched any long opaque
+    # string containing one dot, such as a signed update link.
+    (r"[MN][A-Za-z0-9_-]{23,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}",
      "a Discord bot token"),
     (r"\bA[A-Za-z0-9_-]{50,}\b", "a PayPal client id"),
     (r"\bEO[A-Za-z0-9_-]{50,}\b", "a PayPal secret"),

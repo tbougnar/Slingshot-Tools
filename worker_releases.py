@@ -36,7 +36,6 @@ ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / "site" / "apps.json"
 PAID = ROOT / "paid"
 WORKER = ROOT / "update_worker" / "worker.js"
-SECRETS = ("LICENSE_SECRET",)
 WORKER_NAME = "slingshot-updates"
 
 CONFIG = f"""name = "{WORKER_NAME}"
@@ -101,11 +100,35 @@ def entries_for(apps: list) -> dict[str, dict]:
     return out
 
 
-def module_source(entries: dict[str, dict]) -> str:
-    """A small ES module that maps a signing key to its installer bytes."""
+def token_map(entries: dict[str, dict], *, secret: str = "",
+              ttl_days: int = 30, now: int | None = None) -> dict[str, dict]:
+    """The exact capability tokens this deploy will honour.
+
+    The Worker compares a request token against this map, so it never needs a
+    copy of the signing secret. The token still names one release and expires;
+    it is embedded where only the Worker can read it, and the token itself is
+    published in the manifest on purpose.
+    """
+    issued = int(time.time() if now is None else now)
+    expires = issued + int(ttl_days) * 86400
+    out: dict[str, dict] = {}
+    for key, item in entries.items():
+        token = release_links.signed_token(
+            item["slug"], item["version"], key,
+            secret=secret, ttl_days=ttl_days, now=issued)
+        out[token] = {"slug": item["slug"], "fileId": key,
+                      "version": item["version"], "expires": expires}
+    return out
+
+
+def module_source(entries: dict[str, dict],
+                  access: dict[str, dict] | None = None) -> str:
+    """A small ES module carrying the installer bytes and their tokens."""
     payload = {key: base64.b64encode(item["raw"]).decode("ascii")
                for key, item in entries.items()}
     return ("// Generated at release time; never committed.\n"
+            "export const access = "
+            + json.dumps(access or {}, separators=(",", ":")) + ";\n"
             "export default " + json.dumps(payload, separators=(",", ":"))
             + ";\n")
 
@@ -161,40 +184,22 @@ def refuses_bad_token(public: str) -> bool:
     return False
 
 
-def deploy(entries: dict[str, dict]) -> tuple[bool, str]:
-    """Deploy the Worker with these bytes and install its HMAC secret."""
-    for name in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", *SECRETS):
+def deploy(entries: dict[str, dict],
+           access: dict[str, dict] | None = None) -> tuple[bool, str]:
+    """Deploy the Worker with these bytes and their capability tokens."""
+    for name in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
         if not _env(name):
             return False, f"{name} is missing; the Worker was not deployed"
     with tempfile.TemporaryDirectory(prefix="slingshot-worker-") as raw:
         work = Path(raw)
         shutil.copy2(WORKER, work / "worker.js")
-        (work / "releases.js").write_text(module_source(entries),
+        (work / "releases.js").write_text(module_source(entries, access),
                                           encoding="utf-8")
         (work / "wrangler.toml").write_text(CONFIG, encoding="utf-8")
         config = str(work / "wrangler.toml")
-        if entries:
-            # The script already exists. Replace its key before the bundle so a
-            # failed secret write cannot break the links that are live today.
-            for name in SECRETS:
-                code, out = _npx(
-                    ["secret", "put", name, "--config", config],
-                    stdin=_env(name))
-                if code != 0:
-                    return False, f"could not install {name}: {out[-500:]}"
-            code, out = _npx(["deploy", "--config", config])
-            if code != 0:
-                return False, f"deploy failed: {out[-900:]}"
-        else:
-            code, out = _npx(["deploy", "--config", config])
-            if code != 0:
-                return False, f"deploy failed: {out[-900:]}"
-            for name in SECRETS:
-                code, out = _npx(
-                    ["secret", "put", name, "--config", config],
-                    stdin=_env(name))
-                if code != 0:
-                    return False, f"could not install {name}: {out[-500:]}"
+        code, out = _npx(["deploy", "--config", config])
+        if code != 0:
+            return False, f"deploy failed: {out[-900:]}"
     public = public_url()
     if not public:
         return True, ("the Worker is live, but its public URL could not be "
@@ -228,18 +233,20 @@ def publish(apps: list | None = None, *, summaries: dict | None = None,
         log("no staged installer for " + ", ".join(missing)
             + "; no release was deployed")
         return 1
-    ok, detail = deploy(entries)
+    access = token_map(entries)
+    ok, detail = deploy(entries, access)
     if not ok:
         log(detail)
         return 1
 
+    by_file = {grant["fileId"]: token for token, grant in access.items()}
     summaries = summaries or {}
     state = us.load()
     endpoint = _env("SLINGSHOT_UPDATE_ENDPOINT")
     for key, item in entries.items():
         slug = str(item["slug"])
         version = str(item["version"])
-        token = release_links.signed_token(slug, version, key)
+        token = by_file[key]
         url = release_links.signed_url(endpoint, slug, token)
         note = summaries.get(slug) or summary or {}
         us.set_app_update(
