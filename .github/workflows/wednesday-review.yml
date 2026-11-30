@@ -186,9 +186,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-v1
 
-      - name: Install build, store and Drive tools
+      - name: Install build and store tools
         run: |
-          python -m pip install --quiet pillow requests pyinstaller pywebview playwright pyyaml google-auth google-api-python-client
+          python -m pip install --quiet pillow requests pyinstaller pywebview playwright pyyaml
           python -m playwright install chromium
           ./install_nsis.ps1 -WarnOnly
           $makensis = "$env:ProgramFiles\NSIS\makensis.exe"
@@ -207,8 +207,6 @@ jobs:
           ITCH_API_KEY: ${{ secrets.ITCH_API_KEY }}
           ITCH_SESSION_COOKIE: ${{ secrets.ITCH_SESSION_COOKIE }}
           LICENSE_SECRET: ${{ secrets.LICENSE_SECRET }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          GOOGLE_DRIVE_FOLDER_ID: ${{ vars.GOOGLE_DRIVE_FOLDER_ID }}
           SLINGSHOT_UPDATE_ENDPOINT: ${{ vars.SLINGSHOT_UPDATE_ENDPOINT }}
         shell: pwsh
         run: |

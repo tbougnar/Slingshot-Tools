@@ -23,19 +23,25 @@ Settings window can check again on demand.
 ## Where the installer lives
 
 The EXE is **not** published on the open web. It is uploaded to a private
-Google Drive folder owned by a service account. `site/update.json` contains
-only a short-lived signed link:
+Cloudflare Workers KV namespace. `site/update.json` contains only a short-lived
+signed link:
 
 ```
-app -> https://<worker>/?slug=...&token=... -> HMAC check -> Drive -> EXE
+app -> https://<worker>/?slug=...&token=... -> HMAC check -> Workers KV -> EXE
 ```
 
 The Worker in `update_worker/worker.js` checks the token against
 `LICENSE_SECRET`, confirms it names this app and has not expired, then streams
-the file from Drive. Old versions are deleted after two releases, which keeps
-the free 15 GB quota from filling up. A token is scoped to one release; it is
-not a per-buyer licence check. A buyer-specific licence would require the store
-to give the app a licence key, which itch.io and Payhip do not currently do.
+the KV object. The object key is part of the signed token, so a token cannot be
+edited to fetch another app's installer. Old versions are deleted after two
+releases, which keeps the free KV namespace small. A token is scoped to one
+release; it is not a per-buyer licence check. A buyer-specific licence would
+require the store to give the app a licence key, which itch.io and Payhip do not
+currently do.
+
+Workers KV was chosen because Google now refuses `drive.file` uploads from
+service accounts with no storage quota of their own. No OAuth delegation, no
+credit card and no public folder share is involved.
 
 No captcha, bot check or Cloudflare protection is bypassed anywhere.
 
@@ -45,19 +51,19 @@ Add these as GitHub **secrets**, never as files in the repo:
 
 | Name | What it is |
 | --- | --- |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | The full service account JSON for a Google Cloud project with Drive enabled |
-| `LICENSE_SECRET` | The existing HMAC secret already used for licence keys; the Worker uses the same value |
-| `CLOUDFLARE_API_TOKEN` | Existing token, with Workers Script permissions if the Worker should be deployed by Actions |
+| `LICENSE_SECRET` | The HMAC secret already used for licence keys; the Worker uses the same value |
+| `CLOUDFLARE_API_TOKEN` | Existing token, with **Workers Scripts:Edit** and **Workers KV Storage:Edit** |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that owns the Worker and the KV namespace (a repository variable is fine) |
 
-Add these as GitHub **variables**:
+Add this as a GitHub **variable**:
 
 | Name | What it is |
 | --- | --- |
-| `GOOGLE_DRIVE_FOLDER_ID` | The private folder shared with the service account's `client_email` |
 | `SLINGSHOT_UPDATE_ENDPOINT` | The deployed Worker URL, e.g. `https://slingshot-updates.<account>.workers.dev` |
 
-Share the folder with the service account email as **Editor**. Do not make it
-public and do not turn on “anyone with the link”.
+The token needs `Workers KV Storage:Edit` only on the machine that creates the
+namespace or uploads a release. The deployed Worker reads the namespace through
+its binding; it never needs an API token.
 
 Deploy the Worker once with:
 
@@ -65,8 +71,10 @@ Deploy the Worker once with:
 python deploy_update_worker.py
 ```
 
-It installs `LICENSE_SECRET` and `GOOGLE_SERVICE_ACCOUNT_JSON` into the Worker
-through stdin, so they never appear in a command line or a log.
+It finds or creates the private KV namespace `slingshot-updates`, fills the id
+into a temporary wrangler config, installs `LICENSE_SECRET` through stdin, and
+deletes the temporary config. It then proves the deployment by asking the live
+Worker for a forged token and expecting HTTP `403`.
 
 ## Wednesday
 
@@ -76,11 +84,15 @@ dispatched by hand. It:
 1. asks the free Cloudflare updater role for one useful feature per app
 2. asks for a patch / minor / major level and rebuilds with that version
 3. uploads the installer to its existing itch.io project
-4. uploads it to private Drive, signs the link and writes `site/update.json`
+4. uploads it to private Workers KV, signs the link and writes `site/update.json`
 5. commits only `site/apps.json`, `data/update_state.json` and `site/update.json`
 
 `SLINGSHOT_NO_SECONDARY=1` is set on every scheduled builder. If Cloudflare is
 unavailable, the lane stops; it does not spend OpenRouter credit.
+
+When the free daily model allocation is exhausted, the `--offline` lane
+repackages the last hash-pinned verified artifact with the current shell. That
+path makes no model call and still produces a real NSIS installer.
 
 A workflow cannot open a customer's app. The update is live the day it is
 built, and each installed PC applies it on its next launch when the person
@@ -97,5 +109,6 @@ python weekly_update.py
 python weekly_update.py --slug file-renamer --offline
 ```
 
-Without the Drive secrets the lane builds and uploads to itch.io but refuses
-to announce an update, because a store page is not a direct installer.
+Without the KV secrets or the update endpoint the lane builds and uploads to
+itch.io but refuses to announce an update, because a store page is not a direct
+installer.

@@ -2,6 +2,13 @@ name = "slingshot-updates"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 
-# No vars and no secrets are stored here. LICENSE_SECRET and
-# GOOGLE_SERVICE_ACCOUNT_JSON are installed with `wrangler secret put` by
-# deploy_update_worker.py, so only the Worker can see them.
+# No vars and no secrets are stored here. LICENSE_SECRET is installed with
+# `wrangler secret put` by deploy_update_worker.py, so only the Worker can
+# see it.
+#
+# The namespace id is filled in by deploy_update_worker.py, which creates the
+# KV namespace once and then writes a temporary config for the deploy. The
+# marker below never reaches Cloudflare unchanged.
+[[kv_namespaces]]
+binding = "UPDATES"
+id = "__SLINGSHOT_KV_NAMESPACE__"

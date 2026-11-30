@@ -1,5 +1,5 @@
 // Signed update downloader. No captcha, no bypass, no public file link.
-// The EXE stays in a private Google Drive folder; this Worker checks the
+// The EXE stays in a private Workers KV namespace; this Worker checks the
 // release-scoped HMAC token from site/update.json before streaming it.
 
 const encoder = new TextEncoder();
@@ -37,43 +37,12 @@ async function verify(token, slug, secret) {
   if (fields.length !== 4) return null;
   const [wantedSlug, version, fileId, expires] = fields;
   if (wantedSlug !== slug) return null;
-  if (!/^[A-Za-z0-9_-]+$/.test(fileId) || !/^\d+$/.test(expires)) return null;
+  // The key names the exact KV object. The dot is the only addition to the
+  // earlier alphabet: KV keys end in ".exe" so a downloaded file has a name.
+  if (!/^[A-Za-z0-9._-]{1,220}$/.test(fileId)) return null;
+  if (!/^\d+$/.test(expires)) return null;
   if (Number(expires) < Math.floor(Date.now() / 1000)) return null;
   return {version, fileId};
-}
-
-async function driveToken(raw) {
-  const sa = JSON.parse(raw);
-  const now = Math.floor(Date.now() / 1000);
-  const encode = value => b64u(encoder.encode(JSON.stringify(value)));
-  const unsigned = encode({alg: 'RS256', typ: 'JWT'}) + '.' + encode({
-    iss: sa.client_email,
-    scope: 'https://www.googleapis.com/auth/drive.readonly',
-    aud: 'https://oauth2.googleapis.com/token',
-    iat: now,
-    exp: now + 3600,
-  });
-  // Strip the PEM envelope without spelling a key header literally: scanners
-  // must not mistake source code for a committed credential.
-  const pem = String(sa.private_key || '')
-    .replace(/^-+BEGIN [A-Z ]+-+$/gm, '')
-    .replace(/^-+END [A-Z ]+-+$/gm, '')
-    .replace(/\s/g, '');
-  const key = await crypto.subtle.importKey(
-    'pkcs8', unb64u(pem),
-    {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['sign']);
-  const signature = await crypto.subtle.sign(
-    'RSASSA-PKCS1-v1_5', key, encoder.encode(unsigned));
-  const assertion = unsigned + '.' + b64u(signature);
-  const reply = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-    body: 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=' +
-      encodeURIComponent(assertion),
-  });
-  if (!reply.ok) return '';
-  const json = await reply.json();
-  return json.access_token || '';
 }
 
 export default {
@@ -88,18 +57,16 @@ export default {
     if (!release) {
       return new Response('this update link is invalid or expired', {status: 403});
     }
-    const access = await driveToken(env.GOOGLE_SERVICE_ACCOUNT_JSON || '{}');
-    if (!access) return new Response('storage is unavailable', {status: 502});
-    const file = await fetch(
-      'https://www.googleapis.com/drive/v3/files/' +
-      encodeURIComponent(release.fileId) +
-      '?alt=media&supportsAllDrives=true',
-      {headers: {Authorization: 'Bearer ' + access}});
-    if (!file.ok) return new Response('installer is unavailable', {status: 502});
-    return new Response(file.body, {
+    if (!env.UPDATES) {
+      return new Response('storage is unavailable', {status: 502});
+    }
+    const raw = await env.UPDATES.get(release.fileId, {type: 'arrayBuffer'});
+    if (!raw) return new Response('installer is unavailable', {status: 404});
+    return new Response(request.method === 'HEAD' ? null : raw, {
       status: 200,
       headers: {
         'Content-Type': 'application/octet-stream',
+        'Content-Length': String(raw.byteLength),
         'Content-Disposition': 'attachment; filename="' + slug + '-' +
           release.version + '.exe"',
         'Cache-Control': 'no-store',

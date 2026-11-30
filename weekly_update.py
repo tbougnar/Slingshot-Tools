@@ -7,7 +7,7 @@ hope the binary changes. For each published paid app it:
 2. asks for a semver level (patch / minor / major) that matches the change
 3. rebuilds the installer with that feature and stamps the new version
 4. publishes the installer to itch.io (Payhip stays out of this lane)
-5. uploads it to private Drive, signs the update link and writes the manifest
+5. uploads it to private Workers KV, signs the update link and writes the manifest
 
 The app on a customer's PC checks on launch and shows the dark-red button; the
 button closes the app, runs the installer and relaunches it. No workflow can
@@ -25,7 +25,7 @@ import os
 import sys
 from pathlib import Path
 
-import drive_updates as drive
+import kv_updates as updates
 import release_level
 import update_state as us
 
@@ -261,7 +261,7 @@ def publish_updates(done: list, apps: list) -> int:
             log(f"no catalog entry for {slug}; its update was not announced")
             failed.append(slug)
             continue
-        if drive.publish([app], summary=summary) != 0:
+        if updates.publish([app], summary=summary) != 0:
             log(f"the signed update manifest failed for {slug}")
             failed.append(slug)
     return 1 if failed else 0
@@ -299,9 +299,9 @@ def main() -> int:
         print(json.dumps(plans, indent=2, ensure_ascii=False))
         log("dry run; no app, store or manifest was changed")
         return 0
-    if not drive.configured():
-        log("the private Drive endpoint is not configured; no build was "
-            "started and no store was touched")
+    if not updates.configured():
+        log("the private KV store or update endpoint is not configured; no "
+            "build was started and no store was touched")
         return 1
     done = apply_update(plans, apps, offline=args.offline)
     return publish_updates(done, apps)

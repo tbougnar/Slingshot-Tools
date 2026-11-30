@@ -10,7 +10,7 @@ from pathlib import Path
 
 import app_shell
 import app_update
-import drive_updates as drive
+import kv_updates as store
 import release_level
 import settings_classifier
 import update_state as us
@@ -78,21 +78,21 @@ check("major clears minor and patch", us.bump("1.2.9", "major") == "2.0.0")
 
 print("\nSIGNED UPDATE LINKS\n")
 secret = "test-only-secret"
-tok = drive.signed_token("unit-converter", "1.0.1", "file123",
+tok = store.signed_token("unit-converter", "1.0.1", "file123",
                          secret=secret, now=1_000_000)
 check("a token is slug, version and file scoped", tok.count(".") == 1)
 check("the same release signs the same way",
-      tok == drive.signed_token("unit-converter", "1.0.1", "file123",
+      tok == store.signed_token("unit-converter", "1.0.1", "file123",
                                 secret=secret, now=1_000_000))
 check("a different file cannot reuse the token",
-      tok != drive.signed_token("unit-converter", "1.0.1", "file999",
+      tok != store.signed_token("unit-converter", "1.0.1", "file999",
                                 secret=secret, now=1_000_000))
-url = drive.signed_url("https://updates.example.com/download",
+url = store.signed_url("https://updates.example.com/download",
                        "unit-converter", tok)
 check("the endpoint gets the documented query",
       url.startswith("https://updates.example.com/download?slug=unit-converter&token="))
-check("a missing Drive setup refuses to announce an update",
-      drive.publish([]) == 1)
+check("a missing KV setup refuses to announce an update",
+      store.publish([]) == 1)
 check("a signed Worker URL is treated as an installer",
       app_update.signed_download_name(
           url, {"slug": "unit-converter", "latest": "1.0.1"})
@@ -102,49 +102,25 @@ check("a product page is not treated as an installer",
           "https://slingshot-tools.itch.io/unit-converter", {}) == "")
 
 
-class FakeFiles:
-    def __init__(self, files):
-        self.files = list(files)
-        self.deleted = []
-
-    def list(self, **kw):
-        class Req:
-            def __init__(self, files):
-                self._files = files
-
-            def execute(self):
-                return {"files": self._files}
-        return Req(self.files)
-
-    def delete(self, fileId):
-        class Req:
-            def __init__(self, owner, ident):
-                self.owner, self.ident = owner, ident
-
-            def execute(self):
-                self.owner.deleted.append(self.ident)
-                return {}
-        return Req(self, fileId)
-
-
-class FakeService:
-    def __init__(self, files):
-        self._files = FakeFiles(files)
-
-    def files(self):
-        return self._files
-
-
-service = FakeService([
-    {"id": "a", "name": "unit-converter-1.0.0-1.exe", "createdTime": "1"},
-    {"id": "b", "name": "unit-converter-1.0.1-2.exe", "createdTime": "2"},
-    {"id": "c", "name": "unit-converter-1.0.2-3.exe", "createdTime": "3"},
-    {"id": "d", "name": "file-renamer-1.0.0-4.exe", "createdTime": "4"},
-    {"id": "e", "name": "readme.txt", "createdTime": "5"},
-])
-gone = drive.prune_old(service, "folder", "unit-converter", keep=2)
+keys = [
+    "unit-converter-1.0.0-1.exe",
+    "unit-converter-1.0.1-2.exe",
+    "unit-converter-1.0.2-3.exe",
+    "file-renamer-1.0.0-4.exe",
+    "readme.txt",
+]
+deleted = []
+real_keys, real_delete = store._keys, store._delete
+try:
+    store._keys = lambda namespace: list(keys)
+    store._delete = lambda namespace, key: deleted.append(key)
+    gone = store.prune_old("namespace", "unit-converter", keep=2)
+finally:
+    store._keys, store._delete = real_keys, real_delete
 check("old versions are deleted", gone == ["unit-converter-1.0.0-1.exe"])
-check("another app's file is never deleted", "d" not in service._files.deleted)
+check("another app's file is never deleted",
+      "file-renamer-1.0.0-4.exe" not in deleted)
+check("a readme is never treated as an installer", "readme.txt" not in deleted)
 
 print("\nWEDNESDAY PLANS REAL BUILDS\n")
 apps = [{"slug": "unit-converter", "title": "Unit converter",
