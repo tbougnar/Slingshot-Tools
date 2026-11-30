@@ -333,6 +333,22 @@ check("and pages.yml commits nothing back, so it cannot loop either",
       not any("git push" in str(s.get("run", ""))
               for s in _pg["jobs"]["deploy"]["steps"]),
       "it pushes, so removing [skip ci] would loop")
+# Release commits are pushed with GITHUB_TOKEN, and GitHub does not start a
+# push-triggered workflow for those. The manifest and signed links therefore
+# only reach the public site if pages.yml also listens for the Wednesday lane.
+# The name must match the em dash in wednesday-review.yml byte for byte.
+_wednesday = yaml.safe_load((ROOT / ".github" / "workflows"
+                             / "wednesday-review.yml")
+                            .read_text(encoding="utf-8")).get("name")
+check("pages also deploys after the Wednesday release finishes",
+      _wednesday in ((_pg.get(True, {}).get("workflow_run") or {})
+                     .get("workflows") or []),
+      f"pages.yml waits for {_wednesday!r}")
+_wr_job = _pg["jobs"]["deploy"].get("if") or ""
+check("and only for a successful run on main",
+      "workflow_run.conclusion == 'success'" in _wr_job
+      and "workflow_run.head_branch == 'main'" in _wr_job,
+      "a failed or side-branch run must not publish a half release")
 check("and the release asks for the deploy, because a push cannot",
       all(("gh workflow run pages.yml" in str(s.get("run", ""))
            or "actions/workflows/pages.yml/dispatches" in str(s.get("run", "")))

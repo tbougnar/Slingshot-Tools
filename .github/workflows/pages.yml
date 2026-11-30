@@ -17,7 +17,7 @@ on:
   # push-triggered workflow for those. Without this, a signed update manifest
   # would sit in the repository while installed apps kept reading the old one.
   workflow_run:
-    workflows: ["Slingshot - Wednesday, review and feature update"]
+    workflows: ["Slingshot — Wednesday, review and feature update"]
     types: [completed]
   workflow_dispatch:
 
