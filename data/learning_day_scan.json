@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01T12:44:30.616349+00:00",
+  "date": "2026-12-01T13:50:40.767789+00:00",
   "apps_count": 4,
   "findings": {
     "secrets": [],
@@ -50,7 +50,7 @@
       }
     ],
     "stats": {
-      "files_scanned": 216
+      "files_scanned": 217
     }
   },
   "checks": [
@@ -60,7 +60,7 @@
         "selftest_audit.py"
       ],
       "rc": 0,
-      "out": "scanning 169 python files\n\n== problems ==\n  none\n\n0 problems across 169 files"
+      "out": "scanning 170 python files\n\n== problems ==\n  none\n\n0 problems across 170 files"
     },
     {
       "cmd": [
@@ -76,7 +76,7 @@
         "check_repo_hygiene.py"
       ],
       "rc": 0,
-      "out": "[hygiene] 276 tracked files\n[hygiene] ok: no paid source, no business data, no credentials\n[hygiene]     and the website holds only free editions"
+      "out": "[hygiene] 277 tracked files\n[hygiene] ok: no paid source, no business data, no credentials\n[hygiene]     and the website holds only free editions"
     }
   ],
   "apps": [
@@ -102,14 +102,14 @@
     }
   ],
   "summary": {
-    "title": "Slingshot Apps Update – Security & Stability Improvements",
-    "description": "We’ve released a new update for all Slingshot desktop applications that focuses on improving stability, fixing several bugs, and tightening security. The update removes the use of unsafe eval calls and replaces all non‑local HTTP URLs with secure, local or HTTPS alternatives. Users may notice smoother performance and fewer crashes, especially when interacting with external services. All changes have been thoroughly tested to ensure a reliable experience.",
+    "title": "Slingshot Apps – Version 2.3.1 – Bug Fixes, Stability, and Security Enhancements",
+    "description": "This update brings a number of bug fixes and performance improvements across all Slingshot desktop applications. We have refined network handling and removed legacy eval usage to strengthen the overall security posture. Minor UI glitches have been resolved and the startup time is noticeably faster. Users should experience a more reliable and secure experience with this release.",
     "notes": [
-      "Fixed a crash when opening large project files",
-      "Improved error handling for network requests",
-      "Replaced unsafe eval usage with safer alternatives",
-      "Updated all external URLs to use HTTPS or local endpoints",
-      "Enhanced logging for easier troubleshooting"
+      "Fixed several UI rendering bugs that caused occasional crashes on startup.",
+      "Optimized network requests to reduce latency and improve responsiveness.",
+      "Removed deprecated eval calls and replaced them with safer alternatives.",
+      "Enhanced error handling for external HTTP connections to prevent unexpected failures.",
+      "Updated documentation and added new logging for easier troubleshooting."
     ]
   },
   "result": {
