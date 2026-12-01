@@ -1,16 +1,20 @@
 # Payhip checkout setup
 
-The storefront is ready for Payhip but stays on itch.io until you add products.
-Payhip is a **hosted checkout**, so it calculates the total for two or more
-apps itself; this site never handles card details and never fakes a total.
+Payhip checkout is live for all four published apps. Payhip is a **hosted
+checkout**, so it calculates the total for two or more apps itself; this site
+never handles card details and never fakes a total. The documented cart URL
+built from `site/payhip.json` was checked in a real browser: four items,
+`USD $12.00`, with the keys `V3t9C`, `Y5Eh4`, `PWpNt` and `TSef2`.
 
-`payhip_publish.py` does step 1 and step 2 for you on each release. Add one
-repository secret, `PAYHIP_SESSION_COOKIE`, and the Friday job creates or
-updates a product for every published app, checks its public `/b/KEY` page and
-writes only the verified public keys to `site/payhip.json`. No API key is used
-or stored in the repository. If the cookie is missing or Payhip blocks the
-browser, the job logs the failure under `errors/` and leaves the itch.io
-checkout working.
+`payhip_publish.py` can do step 1 and step 2 for you on each release. Add one
+repository secret, `PAYHIP_SESSION_COOKIE`, and the job creates or updates a
+product for every published app, checks its public `/b/KEY` page and writes
+only the verified public keys to `site/payhip.json`. No API key is used or
+stored in the repository. This automation is optional now: the products and
+their public keys already exist. If the cookie is missing or Payhip's bot
+protection refuses a headless browser, the script logs the failure under
+`errors/` and leaves the working checkout and the itch.io links untouched.
+It never solves a captcha or a bot check.
 
 To get the cookie, sign in to Payhip in the connected Chrome, press **F12**,
 open **Application → Cookies → payhip.com** and copy the value of `cisession`.

@@ -70,4 +70,9 @@ if (-not $exe) {
 }
 
 Write-Output "makensis at $exe"
-Add-Content -Path $env:GITHUB_PATH -Value (Split-Path $exe)
+if ($env:GITHUB_PATH) {
+    Add-Content -Path $env:GITHUB_PATH -Value (Split-Path $exe)
+} else {
+    # Local runs have no GITHUB_PATH; do not fail after a successful install.
+    Write-Output "add $(Split-Path $exe) to PATH to use makensis in this shell"
+}
