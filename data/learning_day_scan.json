@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-30T20:25:49.872436+00:00",
+  "date": "2026-12-01T12:44:30.616349+00:00",
   "apps_count": 4,
   "findings": {
     "secrets": [],
@@ -50,7 +50,7 @@
       }
     ],
     "stats": {
-      "files_scanned": 215
+      "files_scanned": 216
     }
   },
   "checks": [
@@ -68,7 +68,7 @@
         "update_selftest.py"
       ],
       "rc": 0,
-      "out": "ok    a version parses \nok    v-prefixed junk parses \nok    an empty version is 1.0.0 \nok    patch bump \nok    patch bump carries, not wraps \nok    minor bump carries \nok    major bump clears \nok    1.10.0 is newer than 1.9.0 \nok    1.9.0 is not newer than 1.10.0 \nok    same version is not newer \nok    a two-part version is padded, not discarded parse('2.0') gave (2, 0, 0)\nok    a one-part version is padded too \nok    a version with no digits is still the unknown 1.0.0 \nok    and a bump on a short version still moves forward bump('2.0','patch') gave 2.0.1\nok    the installed version is read from the app folder inside the root got 1.4.0\nok    and from the app folder itself got 1.4.0\nok    no date is idle \nok    30 days out is idle \nok    10 days out is countdown \nok    5 days out is announced \nok    a past date is live \n[update] public file says idle\nok    idle publishes no date \nok    idle publishes no days \n[update] public file says announced\nok    announced publishes a date \nok    announced publishes days \nok    published phase agrees \n[update] public file says live\nok    a shipped release drops its countdown \n[update] public file says announced\nok    no event id leaks to the page \nok    plan is in the future \nok    plan is not tomorrow \nok    plan rolls past the 26th \nok    plan survives a 31st \nok    menu is not empty \nok    every theme has a title \nok    every theme has notes \nok    fallback lands on the menu \nok    fallback avoids a repeat \nok    fallback is marked as such \nok    event time keeps an offset 2026-12-05T18:00:00+00:00\nok    event body names the update \nok    event body lists a change \nok    event body has no null date \nok    no stored id means no event \nok    a stored id is reused \n[event] no bot token or guild, so the event cannot be created\n[event] the bot also needs the Create Events permission, which is not granted by default\nok    upsert without credentials is safe \n[event] no plan is set, so there is nothing to announce\nok    announce without a plan is safe \nok    installed version reads app.json \nok    an older install sees an update \nok    the message names both versions \nok    a current install sees nothing \nok    the check can be turned off \nok    a missing app.json is not a crash \nok    a missing public file is not a crash \n[appupdate] injected the banner into index.html\nok    first inject works \n[appupdate] the banner is already there\nok    second inject is refused \nok    only one banner element \nok    the app content survives \n[appupdate] no <body> to insert after\nok    a page with no body is refused \nok    and is left untouched \n[appupdate] gone.html does not exist\nok    a missing file is refused \nok    weekly bumps patch only \nok    weekly leaves major alone \nok    weekly leaves minor alone \nok    weekly versions only go up \nok    weekly carries past 9 \nok    weekly rotates past recent lanes \nok    every lane is described \nok    the trailer is landscape \nok    at 1920x1080 \nok    the Shorts renderer is not landscape \nok    every frame is the right size \nok    a frame renders with no parts at all \nok    a frame renders with no title \nok    cover fit is exact \nok    stage directions are stripped \nok    markdown is stripped \nok    a clean line is untouched \nok    an empty line is empty \nok    a very long line is cut \n\nFAILURES: none"
+      "out": "ok    a version parses \nok    v-prefixed junk parses \nok    an empty version is 1.0.0 \nok    patch bump \nok    patch bump carries, not wraps \nok    minor bump carries \nok    major bump clears \nok    1.10.0 is newer than 1.9.0 \nok    1.9.0 is not newer than 1.10.0 \nok    same version is not newer \nok    a two-part version is padded, not discarded parse('2.0') gave (2, 0, 0)\nok    a one-part version is padded too \nok    a version with no digits is still the unknown 1.0.0 \nok    and a bump on a short version still moves forward bump('2.0','patch') gave 2.0.1\nok    the installed version is read from the app folder inside the root got 1.4.0\nok    and from the app folder itself got 1.4.0\nok    no date is idle \nok    30 days out is idle \nok    10 days out is countdown \nok    5 days out is announced \nok    a past date is live \n[update] public file says idle\nok    idle publishes no date \nok    idle publishes no days \n[update] public file says announced\nok    announced publishes a date \nok    announced publishes days \nok    published phase agrees \n[update] public file says live\nok    a shipped release drops its countdown \n[update] public file says announced\nok    no event id leaks to the page \nok    plan is in the future \nok    plan is not tomorrow \nok    plan rolls past the 26th \nok    plan survives a 31st \nok    menu is not empty \nok    every theme has a title \nok    every theme has notes \nok    fallback lands on the menu \nok    fallback avoids a repeat \nok    fallback is marked as such \nok    event time keeps an offset 2026-12-06T18:00:00+00:00\nok    event body names the update \nok    event body lists a change \nok    event body has no null date \nok    no stored id means no event \nok    a stored id is reused \n[event] no bot token or guild, so the event cannot be created\n[event] the bot also needs the Create Events permission, which is not granted by default\nok    upsert without credentials is safe \n[event] no plan is set, so there is nothing to announce\nok    announce without a plan is safe \nok    installed version reads app.json \nok    an older install sees an update \nok    the message names both versions \nok    a current install sees nothing \nok    the check can be turned off \nok    a missing app.json is not a crash \nok    a missing public file is not a crash \n[appupdate] injected the banner into index.html\nok    first inject works \n[appupdate] the banner is already there\nok    second inject is refused \nok    only one banner element \nok    the app content survives \n[appupdate] no <body> to insert after\nok    a page with no body is refused \nok    and is left untouched \n[appupdate] gone.html does not exist\nok    a missing file is refused \nok    weekly bumps patch only \nok    weekly leaves major alone \nok    weekly leaves minor alone \nok    weekly versions only go up \nok    weekly carries past 9 \nok    weekly rotates past recent lanes \nok    every lane is described \nok    the trailer is landscape \nok    at 1920x1080 \nok    the Shorts renderer is not landscape \nok    every frame is the right size \nok    a frame renders with no parts at all \nok    a frame renders with no title \nok    cover fit is exact \nok    stage directions are stripped \nok    markdown is stripped \nok    a clean line is untouched \nok    an empty line is empty \nok    a very long line is cut \n\nFAILURES: none"
     },
     {
       "cmd": [
@@ -102,12 +102,14 @@
     }
   ],
   "summary": {
-    "title": "System maintenance, bug fixes, and security update",
-    "description": "This update includes same-day maintenance across Slingshot apps. Security and stability checks were reviewed and hardening improvements were applied where needed. Download the update and restart the app to apply the latest fixes.",
+    "title": "Slingshot Apps Update – Security & Stability Improvements",
+    "description": "We’ve released a new update for all Slingshot desktop applications that focuses on improving stability, fixing several bugs, and tightening security. The update removes the use of unsafe eval calls and replaces all non‑local HTTP URLs with secure, local or HTTPS alternatives. Users may notice smoother performance and fewer crashes, especially when interacting with external services. All changes have been thoroughly tested to ensure a reliable experience.",
     "notes": [
-      "Code safety and stability hardening",
-      "General bug fixes and performance improvements",
-      "Update delivery improvements for faster installs"
+      "Fixed a crash when opening large project files",
+      "Improved error handling for network requests",
+      "Replaced unsafe eval usage with safer alternatives",
+      "Updated all external URLs to use HTTPS or local endpoints",
+      "Enhanced logging for easier troubleshooting"
     ]
   },
   "result": {

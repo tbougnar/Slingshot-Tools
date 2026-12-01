@@ -2313,5 +2313,33 @@
     ],
     "detects": "learning day system scan and update publication",
     "verified": false
+  },
+  {
+    "id": "B181",
+    "date": "2026-12-01",
+    "symptom": "weekly review 2026-W49: 0 order(s), $0.00, 0 star(s), 0 vote(s) on the open ballot",
+    "cause": "The company shipped four desktop tools this week, including a unit converter, developer unit converter, batch file renamer, and offline password manager. However, there were zero votes, zero revenue, and no engagement on the repository, with zero stars, forks, and watchers. The r",
+    "fix": "read data/weekly_reviews.json before the next build; it carries this week's numbers and what to change",
+    "files": [
+      "data/weekly_reviews.json",
+      "weekly_review.py"
+    ],
+    "detects": "recurs every Wednesday; one entry per week is expected",
+    "verified": false
+  },
+  {
+    "id": "B182",
+    "date": "2026-12-01",
+    "symptom": "learning-day scan: 0 app(s) queued for same-day update, 0 failed check(s), 0 secret finding(s), 11 suspect pattern hit(s)",
+    "cause": "We’ve released a new update for all Slingshot desktop applications that focuses on improving stability, fixing several bugs, and tightening security. The update removes the use of unsafe eval calls and replaces all non‑local HTTP URLs with secure, local or HTTPS alternatives. Use",
+    "fix": "Published same-day update manifest with AI-written notes for all known apps; run build/publish jobs to ship binaries.",
+    "files": [
+      "learning_day_scan.py",
+      "data/update_state.json",
+      "site/update.json",
+      "data/learning_day_scan.json"
+    ],
+    "detects": "learning day system scan and update publication",
+    "verified": false
   }
 ]
