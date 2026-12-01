@@ -1285,7 +1285,7 @@ Unicode true
 !define BRAND "Slingshot Tools"
 !define SLUG "__SLUG__"
 !define VENDOR "Slingshot Tools"
-!define PUBLISHER_URL "https://{SITE}"
+!define PUBLISHER_URL "{SITE}"
 Name "__APPNAME__"
 OutFile "__OUT__"
 InstallDir "$LOCALAPPDATA\Programs\Slingshot Tools\__SLUG__"
@@ -1293,6 +1293,10 @@ InstallDirRegKey HKCU "Software\Slingshot Tools\__SLUG__" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 Unicode true
+; A signed updater runs with /S. Without these lines NSIS can still show its
+; wizard, which is exactly the manual-click experience the updater removes.
+SilentInstall silent
+SilentUnInstall silent
 
 !include "MUI2.nsh"
 !define MUI_ABORTWARNING

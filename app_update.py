@@ -256,6 +256,25 @@ BANNER_HTML = f"""
         </div>
       </div>
     </div>
+    <style>
+    @keyframes {BANNER_ID}-spin{{to{{transform:rotate(360deg)}}}}
+    #{BANNER_ID}-loading[hidden]{{display:none}}
+    #{BANNER_ID}-spinner{{
+      width:38px;height:38px;border-radius:50%;
+      border:3px solid rgba(255,255,255,.18);border-top-color:#C1272D;
+      animation:{BANNER_ID}-spin .9s linear infinite;margin:0 auto 18px;
+    }}
+    </style>
+    <div id="{BANNER_ID}-loading" hidden
+         style="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;
+                justify-content:center;background:rgba(20,16,15,.95);
+                color:#F6EFEC;font:500 15px/1.5 system-ui,sans-serif;text-align:center">
+      <div style="width:min(360px,calc(100vw - 48px))">
+        <div id="{BANNER_ID}-spinner"></div>
+        <strong id="{BANNER_ID}-loading-title" style="font-size:20px;font-weight:650">Updating…</strong>
+        <div id="{BANNER_ID}-loading-status" style="margin-top:8px;color:#A89996">Preparing update…</div>
+      </div>
+    </div>
     <script>
     (function(){{
       var root=document.getElementById("{BANNER_ID}"); if(!root) return;
@@ -269,8 +288,17 @@ BANNER_HTML = f"""
       var desc=document.getElementById("{BANNER_ID}-desc");
       var notes=document.getElementById("{BANNER_ID}-notes");
       var status=document.getElementById("{BANNER_ID}-status");
+      var loading=document.getElementById("{BANNER_ID}-loading");
+      var loadingTitle=document.getElementById("{BANNER_ID}-loading-title");
+      var loadingStatus=document.getElementById("{BANNER_ID}-loading-status");
       var info={{}};
       function setStatus(msg,err){{ if(status){{ status.textContent=msg||""; status.style.color=err?"#ffb4b4":"#bfe3c5"; }} }}
+      function showLoading(msg){{
+        if(loadingTitle) loadingTitle.textContent="Updating…";
+        if(loadingStatus) loadingStatus.textContent=msg||"Preparing update…";
+        if(loading) loading.hidden=false;
+      }}
+      function hideLoading(){{ if(loading) loading.hidden=true; }}
       function openPanel(){{ if(panel) panel.hidden=false; }}
       function closePanel(){{ if(panel) panel.hidden=true; }}
       function show(data){{
@@ -289,6 +317,7 @@ BANNER_HTML = f"""
           }});
         }}
         root.hidden=false;
+        hideLoading();
         setStatus("", false);
       }}
       if(btn) btn.onclick=openPanel;
@@ -305,12 +334,17 @@ BANNER_HTML = f"""
       }}
       if(dl) dl.onclick=async function(){{
         try{{
-          setStatus("Downloading update...", false);
           dl.disabled=true;
+          showLoading("Downloading update…");
+          setStatus("Downloading update...", false);
+          // Let the loading screen paint before the bridge blocks this thread.
+          await new Promise(function(r){{ setTimeout(r, 60); }});
           var res=await callBridge();
           if(res && res.ok===false) throw new Error(res.error||"Update failed");
+          showLoading("Installing update and restarting…");
           setStatus("Applying update and restarting...", false);
         }}catch(e){{
+          hideLoading();
           setStatus(String(e && e.message ? e.message : e), true);
           dl.disabled=false;
         }}
@@ -327,6 +361,7 @@ BANNER_HTML = f"""
         }}catch(e){{ return {{update_available:false, error:String(e && e.message ? e.message : e)}}; }}
       }}
       window.__slingshotUpdate=show;
+      window.__slingshotUpdateLoading=showLoading;
       window.__slingshotUpdatePanel=function(data){{ show(data); openPanel(); }};
       window.__slingshotCheckUpdate=async function(){{
         var got=await recheck();

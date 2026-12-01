@@ -112,11 +112,34 @@ def _relaunch_target() -> str:
     return sys.executable
 
 
+def _relaunch_command() -> str:
+    """A cmd line that starts this exact install again after an update.
+
+    Our shipped installers are not frozen PyInstaller apps: they install the
+    launcher, the HTML and a small ``Start App.cmd``. Relaunching
+    ``sys.executable`` used to start a bare pythonw.exe and show nothing, which
+    made a successful update look like the app had vanished. The shortcut is
+    the one thing we know is installed correctly for this app.
+    """
+    if getattr(sys, "frozen", False):
+        exe = _relaunch_target()
+        return f'start "" "{exe}"' if exe else ""
+    install = Path(getattr(sys, "executable", "") or "").resolve().parent
+    for candidate in (install / "Start App.cmd", HERE / "Start App.cmd"):
+        if candidate.exists():
+            return f'start "" "{candidate}"'
+    launcher = HERE / "launcher.py"
+    if launcher.exists():
+        return f'start "" "{sys.executable}" "{launcher}"'
+    return ""
+
+
 def _spawn_updater(downloaded: Path, download_url: str) -> None:
     pid = os.getpid()
-    target = _relaunch_target()
+    launch = _relaunch_command()
     work = Path(tempfile.gettempdir()) / "slingshot-updates"
     work.mkdir(parents=True, exist_ok=True)
+    error_log = work / "last-error.txt"
     is_installer = downloaded.suffix.lower() in (".exe", ".msi")
 
     if os.name == "nt":
@@ -131,20 +154,22 @@ def _spawn_updater(downloaded: Path, download_url: str) -> None:
             "if %ERRORLEVEL%==0 goto waitloop",
         ]
         if is_installer:
-            # Try silent first for same-day seamless apply; installer may ignore /S.
+            # The NSIS script is built with SilentInstall, so /S is the whole
+            # experience: no wizard, no browser, no clicks. Never fall back to
+            # the visible installer; a failed install must be reported in a log
+            # and the old app must come back, not leave the customer stranded.
             lines += [
-                f"\"{downloaded}\" /S",
+                f'"{downloaded}" /S',
                 "if %ERRORLEVEL% NEQ 0 (",
-                f"  \"{downloaded}\"",
+                f'  echo update-install-failed > "{error_log}"',
                 ")",
             ]
         else:
-            lines += [f"start \"\" \"{downloaded}\""]
-        # Best-effort relaunch (installer may also relaunch depending on config)
-        if target and Path(target).exists() and getattr(sys, "frozen", False):
+            lines += [f'"{downloaded}"']
+        if launch:
             lines += [
                 "timeout /t 2 /nobreak >nul",
-                f"start \"\" \"{target}\"",
+                launch,
             ]
         lines += ["del \"%~f0\" >nul 2>&1", "endlocal"]
         helper.write_text("\r\n".join(lines), encoding="utf-8")
@@ -159,11 +184,11 @@ def _spawn_updater(downloaded: Path, download_url: str) -> None:
             "while kill -0 \"$PID\" 2>/dev/null; do sleep 1; done",
         ]
         if is_installer:
-            lines += [f'"{downloaded}" || true']
+            lines += [f'"{downloaded}" /S >/dev/null 2>&1 || echo update-install-failed > "{error_log}"']
         else:
-            lines += [f'xdg-open "{downloaded}" >/dev/null 2>&1 || open "{downloaded}" >/dev/null 2>&1 || true']
-        if target and Path(target).exists() and getattr(sys, "frozen", False):
-            lines += ["sleep 2", f'"{target}" >/dev/null 2>&1 &']
+            lines += [f'"{downloaded}" >/dev/null 2>&1 || true']
+        if launch:
+            lines += ["sleep 2", launch.replace("start \"\" ", "") + " &"]
         lines += ['rm -f "$0"']
         helper.write_text("\n".join(lines), encoding="utf-8")
         try:
@@ -182,18 +207,21 @@ class UpdateBridge:
             return {"update_available": False, "error": str(e)}
 
     def apply_update(self, info=None):
+        """Download and silently install an update. Never open a browser.
+
+        The old fallback treated any URL without an .exe suffix as a product
+        page and handed it to the browser. A signed Worker link deliberately
+        has no suffix, and the result was a browser full of manual download
+        steps. An update is now all-or-nothing: if the link is not a signed
+        installer, return an error the loading screen can show instead.
+        """
         try:
             info = info or {}
             url = str(info.get("download_url") or info.get("url") or "").strip()
             if not url:
-                # Fallback: open site/update page
-                import webbrowser
-                webbrowser.open("https://tbougnar.github.io/Slingshot-Tools/")
-                return {"ok": True, "opened": True}
+                return {"ok": False,
+                        "error": "No signed update link is published."}
 
-            # If URL is a web page (not a direct binary), open it for manual
-            # download. A signed update link has no file suffix on purpose, so
-            # ask app_update to recognise its token before calling it a page.
             lower = url.lower().split("?")[0]
             signed_name = ""
             try:
@@ -203,9 +231,8 @@ class UpdateBridge:
             except Exception:  # noqa: BLE001
                 signed_name = ""
             if not lower.endswith((".exe", ".msi", ".zip")) and not signed_name:
-                import webbrowser
-                webbrowser.open(url)
-                return {"ok": True, "opened": True}
+                return {"ok": False,
+                        "error": "This update link is not a signed installer."}
 
             name = signed_name or Path(lower).name or "Slingshot-Update.exe"
             dest_dir = Path(tempfile.gettempdir()) / "slingshot-updates"

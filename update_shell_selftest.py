@@ -5,12 +5,20 @@
 from __future__ import annotations
 
 import base64
+import inspect
 import json
+import sys
 import tempfile
+import types
 from pathlib import Path
+
+# The launcher's GUI dependency is not a test dependency. Stub it so the
+# updater logic can be checked on a machine without pywebview installed.
+sys.modules.setdefault("webview", types.ModuleType("webview"))
 
 import app_shell
 import app_update
+import native_launcher as launcher
 import release_links as links
 import release_level
 import settings_classifier
@@ -64,7 +72,8 @@ with tempfile.TemporaryDirectory() as td:
           shell_at > html.lower().find("<body"))
     check("the update button is dark red and theme aware",
           "--ss-red: #78171D" in html
-          and 'html[data-theme="light"] { --ss-red-fg:' in html)
+          and "--ss-red-fg: #1B1514" in html
+          and 'html[data-theme="light"]' in html)
     check("check for updates is a real settings action",
           "Check for updates" in html and "checkUpdate" in html)
     check("the tested Copy app details feature is present",
@@ -237,6 +246,71 @@ try:
 except RuntimeError:
     refused = True
 check("a missing published app is refused", refused)
+
+print("\nONE CLICK: LOADING SCREEN, SILENT INSTALL, AUTOMATIC RESTART\n")
+apply_src = inspect.getsource(launcher.UpdateBridge.apply_update)
+check("the updater never opens a browser",
+      "webbrowser.open(" not in apply_src and '"opened": True' not in apply_src)
+check("a non-installer link is refused, not shown as a page",
+      "This update link is not a signed installer." in apply_src)
+banner = app_update.BANNER_HTML
+check("a loading screen covers the app during an update",
+      "slingshot-update-loading" in banner
+      and "Installing update and restarting" in banner)
+check("the loading screen paints before the bridge blocks",
+      "setTimeout(r, 60)" in banner)
+check("a failed update hides the loader and re-enables the button",
+      "hideLoading();" in banner and "dl.disabled=false;" in banner)
+nsi = (Path(__file__).resolve().parent / "make_app.py").read_text(
+    encoding="utf-8")
+check("the installer is silent, so no wizard can appear",
+      "SilentInstall silent" in nsi and "SilentUnInstall silent" in nsi)
+check("every rebuild uses the fixed paid design",
+      all(token in app_shell.CSS for token in (
+          "--bg: #14100F", "--accent: #C1272D",
+          "system-ui, -apple-system", "border-radius: 12px !important",
+          "backdrop-filter: blur(14px) saturate(160%)")))
+check("the shell carries the quiet full-edition footer",
+      'class="ss-footer">Full edition · Offline · No tracking' in
+      app_shell.shell_html("Demo", "1.0.0", {}))
+
+with tempfile.TemporaryDirectory() as td:
+    real_here = launcher.HERE
+    real_gettempdir = launcher.tempfile.gettempdir
+    real_popen = launcher.subprocess.Popen
+    launch_calls = []
+
+    class _NoProcess:
+        def __init__(self, args, **kwargs):
+            launch_calls.append(args)
+
+    install = Path(td) / "install"
+    install.mkdir()
+    (install / "Start App.cmd").write_text("@echo off\n", encoding="utf-8")
+    fake_exe = Path(td) / "update.exe"
+    fake_exe.write_bytes(b"MZ")
+    launcher.HERE = install
+    launcher.tempfile.gettempdir = lambda: td
+    launcher.subprocess.Popen = _NoProcess
+    try:
+        relaunch = launcher._relaunch_command()
+        launcher._spawn_updater(fake_exe, "https://example.test/?token=x")
+        helper_path = next((Path(td) / "slingshot-updates").glob(
+            "apply-update-*.cmd"))
+        helper = helper_path.read_text(encoding="utf-8")
+    finally:
+        launcher.HERE = real_here
+        launcher.tempfile.gettempdir = real_gettempdir
+        launcher.subprocess.Popen = real_popen
+    check("an installed app relaunches through its own Start App.cmd",
+          "Start App.cmd" in relaunch and relaunch.startswith('start ""'))
+    check("the background helper installs with /S only",
+          f'"{fake_exe}" /S' in helper and "webbrowser" not in helper)
+    check("a failed silent install is logged, not shown as a wizard",
+          "update-install-failed" in helper
+          and f'\n  "{fake_exe}"\n' not in helper)
+    check("the helper restarts the app after the installer exits",
+          "Start App.cmd" in helper and len(launch_calls) == 1)
 
 print()
 if fails:

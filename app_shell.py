@@ -24,32 +24,64 @@ MARKER = "slingshot-shell"
 
 CSS = """
 <style id="slingshot-shell-css">
-:root {
+:root, html[data-theme="dark"], body[data-theme="dark"] {
+  --bg: #14100F; --surface: #1E1817; --surface2: #272020;
+  --border: #3A2F2E; --text: #F6EFEC; --muted: #A89996;
+  --accent: #C1272D; --accent-hover: #A01F24;
   --ss-red: #78171D;
   --ss-red-hover: #5F1116;
   --ss-red-fg: #FFFFFF;
 }
-html[data-theme="light"] { --ss-red-fg: #1B1514; }
+html[data-theme="light"] {
+  --bg: #F7F4F3; --surface: #FFFFFF; --surface2: #F0EBEA;
+  --border: #E2D9D7; --text: #1B1514; --muted: #6B5E5C;
+  --accent: #C1272D; --accent-hover: #A01F24;
+  --ss-red-fg: #1B1514;
+}
 body[data-theme="light"] { --ss-red-fg: #1B1514; }
-body { padding-top: 56px !important; }
+
+/* The paid look is fixed here, not left to whatever the model wrote. A model
+   may change the tool; it may not change the product's visual identity. */
+body {
+  padding-top: 56px !important; padding-bottom: 46px !important;
+  margin: 0 !important;
+  background: var(--bg) !important; color: var(--text) !important;
+  font: 400 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+  transition: background .15s, color .15s;
+}
 .ss-topbar {
   position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 99990;
   display: flex; align-items: center; gap: 10px; padding: 0 16px;
-  background: var(--surface, #1E1817); color: var(--text, #F6EFEC);
-  border-bottom: 1px solid var(--border, #3A2F2E);
+  background: rgba(30,24,23,.88) !important; color: var(--text) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border-bottom: 1px solid var(--border) !important;
   font: 600 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html[data-theme="light"] .ss-topbar,
+body[data-theme="light"] .ss-topbar {
+  background: rgba(255,255,255,.90) !important;
 }
 .ss-logo { width: 28px; height: 28px; border-radius: 7px; object-fit: contain; }
 .ss-brand { font-size: 17px; font-weight: 650; letter-spacing: .01em; }
 .ss-version { font-size: 12px; opacity: .65; font-weight: 500; }
 .ss-spacer { flex: 1; }
 .ss-button {
-  appearance: none; border: 1px solid var(--border, #3A2F2E); border-radius: 8px;
-  padding: 7px 12px; background: transparent; color: var(--text, #F6EFEC);
+  appearance: none; border: 1px solid var(--border) !important; border-radius: 8px;
+  padding: 7px 12px; background: transparent; color: var(--text) !important;
   font: 600 13px/1 system-ui, sans-serif; cursor: pointer; transition: .15s;
 }
-.ss-button:hover { background: var(--surface2, #272020); }
-.ss-button:focus-visible { outline: 2px solid var(--ss-red); outline-offset: 2px; }
+.ss-button:hover { background: var(--surface2) !important; }
+.ss-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ss-footer {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 99990;
+  padding: 12px 16px; text-align: center; pointer-events: none;
+  color: var(--muted) !important; background: rgba(20,16,15,.72) !important;
+  border-top: 1px solid var(--border) !important;
+  font: 500 13px/1 system-ui, sans-serif;
+}
+html[data-theme="light"] .ss-footer,
+body[data-theme="light"] .ss-footer { background: rgba(247,244,243,.84) !important; }
 .ss-modal {
   position: fixed; inset: 0; z-index: 99995; display: flex;
   align-items: center; justify-content: center; padding: 18px;
@@ -58,18 +90,98 @@ body { padding-top: 56px !important; }
 .ss-modal[hidden] { display: none; }
 .ss-card {
   width: min(680px, 100%); max-height: 82vh; overflow: auto;
-  background: var(--surface, #1E1817); color: var(--text, #F6EFEC);
-  border: 1px solid var(--border, #3A2F2E); border-radius: 14px;
+  background: var(--surface) !important; color: var(--text) !important;
+  border: 1px solid var(--border) !important; border-radius: 14px;
   box-shadow: 0 24px 70px rgba(0,0,0,.5); padding: 20px 22px;
   font: 400 14px/1.5 system-ui, sans-serif;
 }
 .ss-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ss-title { font-size: 19px; font-weight: 650; }
-.ss-group { margin-top: 18px; border-top: 1px solid var(--border, #3A2F2E); padding-top: 14px; }
+.ss-group { margin-top: 18px; border-top: 1px solid var(--border) !important; padding-top: 14px; }
 .ss-group h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
 .ss-group p { margin: 0 0 10px; font-size: 12px; opacity: .7; }
 .ss-rows { display: flex; flex-wrap: wrap; gap: 8px; }
 .ss-empty { font-size: 13px; opacity: .7; }
+
+/* Generated tool markup lives outside the shell ids. These rules make every
+   rebuild use the same cards, type scale and controls, however the model
+   chose to spell them. */
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) {
+  max-width: 880px !important; margin: 0 auto !important;
+  padding: 24px 24px 0 !important; box-sizing: border-box !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) section,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) .card,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) .panel,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) fieldset {
+  background: var(--surface) !important; color: var(--text) !important;
+  border: 1px solid var(--border) !important; border-radius: 12px !important;
+  padding: 20px 22px !important; margin: 0 0 16px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25) !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) h1 {
+  font-size: 28px !important; font-weight: 650 !important; line-height: 1.2 !important;
+  margin: 0 0 18px !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) h2 {
+  font-size: 20px !important; font-weight: 650 !important; line-height: 1.25 !important;
+  margin: 0 0 12px !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) h3 {
+  font-size: 16px !important; font-weight: 650 !important; margin: 0 0 8px !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) p,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) li,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) label {
+  color: var(--text) !important; font-size: 15px !important; line-height: 1.55 !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) label {
+  font-size: 13px !important; color: var(--muted) !important; display: block; margin-bottom: 6px;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) input,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) select,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) textarea {
+  background: var(--surface2) !important; color: var(--text) !important;
+  border: 1px solid var(--border) !important; border-radius: 8px !important;
+  padding: 10px 12px !important; font: 400 15px/1.4 system-ui, sans-serif !important;
+  width: 100% !important; box-sizing: border-box !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) button,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) .button {
+  appearance: none; border: 1px solid var(--border) !important; border-radius: 8px !important;
+  padding: 10px 16px !important; background: transparent !important;
+  color: var(--text) !important; font: 600 14px/1 system-ui, sans-serif !important;
+  cursor: pointer; transition: .15s;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) button:hover,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) .button:hover {
+  background: var(--surface2) !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) button:focus-visible,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) input:focus-visible,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) select:focus-visible,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) textarea:focus-visible {
+  outline: 2px solid var(--accent) !important; outline-offset: 2px;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) input[type="checkbox"],
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) input[type="radio"] {
+  appearance: none; width: 18px !important; height: 18px !important; padding: 0 !important;
+  border: 2px solid var(--border) !important; border-radius: 5px !important;
+  background: var(--surface2) !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) input[type="checkbox"]:checked,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) input[type="radio"]:checked {
+  background: var(--accent) !important; border-color: var(--accent) !important;
+}
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) footer,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) .footer,
+body > :not(#slingshot-shell):not(#slingshot-update):not(#slingshot-update-loading):not(script):not(style) [class*="footer"] {
+  position: static !important; width: auto !important; background: transparent !important;
+  color: var(--muted) !important; text-align: center !important;
+  padding: 18px 0 !important; border: 0 !important; box-shadow: none !important;
+  font: 500 13px/1 system-ui, sans-serif !important;
+}
+
 #slingshot-update-btn, #slingshot-update-download {
   background: var(--ss-red) !important; color: var(--ss-red-fg) !important;
   border: 1px solid var(--ss-red-hover) !important;
@@ -262,6 +374,7 @@ def shell_html(brand: str, version: str, groups: dict | None,
                + '<span class="ss-spacer"></span>'
                + '<button type="button" class="ss-button" id="slingshot-settings-open">'
                  'Settings</button></header>\n'
+               + '  <div class="ss-footer">Full edition · Offline · No tracking</div>\n'
                + '  <div class="ss-modal" id="slingshot-settings" hidden>'
                  '<div class="ss-card" role="dialog" aria-modal="true" '
                  'aria-label="Settings">'
