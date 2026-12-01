@@ -77,6 +77,12 @@
       "at": 1796070372,
       "outcome": "no-change",
       "detail": "the model proposed nothing"
+    },
+    {
+      "fingerprint": "import json\n\ndef check_weekly_review():\n    try:\n        with open('data/weekly_reviews.json', 'r') as file:\n            reviews = json.load(file)\n        if not reviews.get('open_ballot', False):\n            print('No ballot is open, so nobody is choosing next week's tool.')\n            return False\n        return True\n    except FileNotFoundError:\n        print('weekly_reviews.json not found. Pl",
+      "at": 1796129101,
+      "outcome": "rejected",
+      "detail": "selftest.py exited 1\n  PASS  css guard                    patches in, restyling out\n  PASS  size guard                   rejects oversize, accepts small\n  PASS  exposure check               paid work cannot sit in the published folder\n  PASS  token meter                  tracks and reports usage\n  PASS  fixbook                      180 lessons recorded\n  PASS  workflows parse              all 16 w"
     }
   ]
 }
