@@ -1325,7 +1325,7 @@ Section "Install" SecMain
   ; Start Menu + Desktop shortcuts launch the app in a chromeless app window
   WriteRegStr   HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\__SLUG__" "DisplayName" "__APPNAME__"
   WriteRegStr   HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\__SLUG__" "Publisher" "$VENDOR"
-  WriteRegStr   HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\__SLUG__" "DisplayVersion" "1.0.0"
+  WriteRegStr   HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\__SLUG__" "DisplayVersion" "__VERSION__"
   WriteRegStr   HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\__SLUG__" "InstallLocation" "$INSTDIR"
   WriteRegStr   HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\__SLUG__" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr   HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\__SLUG__" "DisplayIcon" "__ICON__"
@@ -1390,17 +1390,17 @@ if __name__ == "__main__":
 
 LAUNCH_CMD = """@echo off
 cd /d "%~dp0"
-where pythonw >nul 2>&1 && (start "" pythonw launcher.py & exit /b 0)
-where python  >nul 2>&1 && (start "" python  launcher.py & exit /b 0)
-rem Slingshot Tool launcher - opens the app in a real native window
+where pythonw >nul 2>&1 && pythonw -c "import webview" >nul 2>&1 && (start "" pythonw launcher.py & exit /b 0)
+where python  >nul 2>&1 && python  -c "import webview" >nul 2>&1 && (start "" python  launcher.py & exit /b 0)
+rem No Python/pywebview: still open the app in a native Edge window.
 set "APPDIR=%~dp0app\\index.html"
 set "FILEURL=file:///%%APPDIR:\\=\\%%"
-if exist "%ProgramFiles(x86)%%\\Microsoft%%\\Edge%%\\Application%%\\msedge.exe" (
-  start "" "%ProgramFiles(x86)%%\\Microsoft%%\\Edge%%\\Application%%\\msedge.exe" --app="%FILEURL%" --window-size=1180,820
+if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" (
+  start "" "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" --app="%FILEURL%" --window-size=1180,820
   exit /b 0
 )
-if exist "%ProgramFiles%%\\Microsoft%%\\Edge%%\\Application%%\\msedge.exe" (
-  start "" "%ProgramFiles%%\\Microsoft%%\\Edge%%\\Application%%\\msedge.exe" --app="%FILEURL%" --window-size=1180,820
+if exist "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe" (
+  start "" "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe" --app="%FILEURL%" --window-size=1180,820
   exit /b 0
 )
 start "" "%FILEURL%"
@@ -1425,6 +1425,7 @@ def build_installer(app_dir: Path, concept):
             .replace("__SLUG__", concept["slug"])
             .replace("__OUT__", out.as_posix())
             .replace("__ICON__", ico.as_posix())
+            .replace("__VERSION__", str(concept.get("version") or "1.0.0"))
             .replace("{SITE}", SITE_URL))
     nsi.write_text(text, encoding="utf-8")
     # the installer ships these; without them makensis aborts on a missing File

@@ -265,6 +265,15 @@ nsi = (Path(__file__).resolve().parent / "make_app.py").read_text(
     encoding="utf-8")
 check("the installer is silent, so no wizard can appear",
       "SilentInstall silent" in nsi and "SilentUnInstall silent" in nsi)
+check("Add/Remove Programs shows the version that was built",
+      '"DisplayVersion" "__VERSION__"' in nsi
+      and '.replace("__VERSION__", str(concept.get("version")' in nsi)
+check("the no-Python fallback finds the real Edge executable",
+      '"%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"' in nsi
+      and '%Microsoft%' not in nsi)
+check("the start command checks pywebview before choosing Python",
+      'pythonw -c "import webview"' in nsi
+      and 'python  -c "import webview"' in nsi)
 check("every rebuild uses the fixed paid design",
       all(token in app_shell.CSS for token in (
           "--bg: #14100F", "--accent: #C1272D",
