@@ -13,6 +13,7 @@ import json
 import pathlib
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -34,6 +35,33 @@ def get(url: str, timeout: int = 25):
         "User-Agent": "Mozilla/5.0 (compatible; slingshot-e2e/1.0)"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, r.geturl(), r.read().decode("utf-8", "replace")
+
+
+def get_store_page(url: str, attempts: int = 5):
+    """Fetch a product page until both its price and its upload are visible.
+
+    A Wednesday release checks the store seconds after butler returns. itch.io
+    can answer with the page from before that push, which once made this test
+    report "no paid upload" for a product that was in fact on sale. Poll the
+    public page the way a customer would reload it, and keep the last answer if
+    it never settles so the failure still says what the customer would see.
+    """
+    last = None
+    for i in range(attempts):
+        sep = "&" if "?" in url else "?"
+        try:
+            last = get(f"{url}{sep}e2e={time.time_ns()}")
+        except Exception:  # noqa: BLE001
+            if last is None:
+                raise
+        code, final, body = last
+        priced = '"min_price":300' in body or "$3.00" in body
+        builds = re.findall(r">([^<>]{1,80}Setup\.exe)<", body)
+        if code == 200 and priced and builds:
+            return last
+        if i < attempts - 1:
+            time.sleep(2 + i)
+    return last
 
 
 def main() -> int:
@@ -119,8 +147,9 @@ def main() -> int:
                 "the catalogue has no URL for it")
             continue
         try:
-            code, final, body = get(url)
-            say(code == 200 and final.rstrip("/") == url,
+            code, final, body = get_store_page(url)
+            landed = final.split("?")[0].rstrip("/") == url
+            say(code == 200 and landed,
                 f"{label} has its own itch.io page", f"{code} -> {final}")
             priced = '"min_price":300' in body or "$3.00" in body
             say(priced, f"{label} asks for exactly $3.00",

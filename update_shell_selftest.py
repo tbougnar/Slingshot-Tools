@@ -275,6 +275,26 @@ check("the shell carries the quiet full-edition footer",
       app_shell.shell_html("Demo", "1.0.0", {}))
 
 with tempfile.TemporaryDirectory() as td:
+    old_page = Path(td) / "old.html"
+    old_page.write_text(
+        "<!DOCTYPE html><html><head></head><body>\n"
+        "<!-- Slingshot Tools update notice. -->\n"
+        '<div id="slingshot-update"><button id="slingshot-update-download">'
+        "Download</button></div>\n"
+        "<script>var oldBanner=1;</script>\n"
+        "<main>the tool</main></body></html>", encoding="utf-8")
+    check("a pinned old banner is refreshed on rebuild",
+          app_update.inject(old_page))
+    refreshed = old_page.read_text(encoding="utf-8")
+    check("the shipped HTML has the real loading screen",
+          'id="slingshot-update-loading"' in refreshed
+          and "var oldBanner" not in refreshed)
+    check("the refreshed banner stays idempotent",
+          not app_update.inject(old_page))
+    check("the tool markup survived the banner refresh",
+          "<main>the tool</main>" in refreshed)
+
+with tempfile.TemporaryDirectory() as td:
     real_here = launcher.HERE
     real_gettempdir = launcher.tempfile.gettempdir
     real_popen = launcher.subprocess.Popen

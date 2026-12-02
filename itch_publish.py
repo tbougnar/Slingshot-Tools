@@ -42,6 +42,19 @@ PAID = ROOT / "paid"
 API = "https://api.itch.io"
 TIMEOUT = 60
 
+
+def _cache_bust(url: str, tag: str) -> str:
+    """A unique URL for a verification fetch.
+
+    itch.io and the CDN in front of it can keep serving the page from just
+    before an upload or a pricing change. A release once failed because the
+    freshly published installer was live but the page still showed the old
+    pay-what-you-want box. A fresh query does not change the product; it only
+    stops us making a money decision from a stale answer.
+    """
+    sep = "&" if "?" in url else "?"
+    return f"{url}{sep}{tag}={time.time_ns()}"
+
 # Where a project is created. The old address, /settings/mine/new/game,
 # answers 404 - the page moved - and that 404 was read for months as "the
 # session expired", which sent everyone looking in the wrong place.
@@ -186,7 +199,8 @@ def build_is_listed(url: str, filename: str, attempts: int = 3) -> bool:
     for i in range(attempts):
         try:
             req = urllib.request.Request(
-                url, headers={"User-Agent": "slingshot-tools"})
+                _cache_bust(url, "build_check"),
+                headers={"User-Agent": "slingshot-tools"})
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
                 body = r.read(400_000).decode("utf-8", "replace").lower()
                 status = r.status
@@ -260,18 +274,30 @@ def asks_for_price(body: str, price: float) -> bool:
     return abs(minimum - price) < 0.005
 
 
-def price_is_asked(url: str, price: float, attempts: int = 2) -> bool:
-    """ask_for_price, over the wire. A page that cannot be read is refused."""
+def price_is_asked(url: str, price: float, attempts: int = 8) -> bool:
+    """ask_for_price, over the wire. A page that cannot be read is refused.
+
+    A newly saved price can take a few seconds to reach the public page, and a
+    CDN can hold the old one for longer. Two quick tries once ended a release
+    while the store was already correct, so this waits for the answer instead
+    of guessing. An *unreadable* page is still refused: retrying is patience,
+    not a way to turn no answer into yes.
+    """
     for i in range(attempts):
         try:
             req = urllib.request.Request(
-                url, headers={"User-Agent": "slingshot-tools"})
+                _cache_bust(url, "price_check"),
+                headers={"User-Agent": "slingshot-tools"})
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
                 body = r.read(600_000).decode("utf-8", "replace")
-            return asks_for_price(body, price)
+            if asks_for_price(body, price):
+                return True
+            # A readable but stale page is the normal case right after a
+            # pricing save. Do not turn it into a verdict on the first answer.
         except Exception:  # noqa: BLE001
-            if i < attempts - 1:
-                time.sleep(2)
+            pass
+        if i < attempts - 1:
+            time.sleep(min(2 * (i + 1), 6))
     log(f"   could not read the price on {url}, so it is not verified")
     return False
 

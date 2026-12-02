@@ -375,18 +375,40 @@ BANNER_HTML = f"""
 
 
 def inject(html_path: Path) -> bool:
-    """Put the banner at the top of an app's body, once.
+    """Put the current banner at the top of an app's body, once.
 
-    Idempotent on purpose: this runs again on every build, and a second copy
-    would stack two banners on top of each other with two identical ids.
+    Idempotent, but not frozen: an old injected banner must be *replaced* when
+    the updater itself changes. Skipping it here shipped a release whose
+    launcher could silently install but whose UI still had the old button and
+    no loading screen. The marker comment makes the old block safe to find.
     """
     if not html_path.exists():
         log(f"{html_path.name} does not exist")
         return False
     html = html_path.read_text(encoding="utf-8")
 
+    marker = "<!-- Slingshot Tools update notice."
+    start = html.find(marker)
+    if start >= 0:
+        end = html.find("</script>", start)
+        if end >= 0:
+            end += len("</script>")
+            # Replace the whole injected line, not just from the comment: the
+            # block already carries its own indentation, and keeping the old
+            # leading spaces would add a new blank line on every rebuild.
+            line_start = html.rfind("\n", 0, start) + 1
+            block = BANNER_HTML.strip("\n")
+            updated = html[:line_start] + block + html[end:]
+            if updated == html:
+                log("the banner is already current")
+                return False
+            html_path.write_text(updated, encoding="utf-8")
+            log("refreshed the banner with the current updater")
+            return True
+        log("an old banner has no closing script; left it alone")
+        return False
     if BANNER_ID in html:
-        log("the banner is already there")
+        log("a banner with this id was not injected by us; left it alone")
         return False
 
     # right after <body ...>, which is the only place guaranteed to exist in a

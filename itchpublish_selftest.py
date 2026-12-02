@@ -847,9 +847,20 @@ check("and a page that cannot be fetched is refused",
       ip.price_is_asked("https://127.0.0.1:1/never", 3.0, attempts=1) is False)
 check("a $5.00 floor does not satisfy a $3.00 advert",
       ip.asks_for_price(_FLOOR.replace("3.00", "5.00"), 3.0) is False)
+_src_price = (ROOT / "itch_publish.py").read_text(encoding="utf-8")
 check("and publishing is gated on it", "price_is_asked(url, price)" in
-      (ROOT / "itch_publish.py").read_text(encoding="utf-8"),
+      _src_price,
       "the price check is not called, so a free download would still be sold")
+_price_body = _src_price.split("def price_is_asked", 1)[1].split(
+    "\ndef ", 1)[0]
+check("a stale price page is retried, not treated as a verdict",
+      "if asks_for_price(body, price):" in _price_body
+      and "return True" in _price_body
+      and "attempts: int = 8" in _price_body)
+check("every verification fetch asks for a fresh page",
+      '_cache_bust(url, "price_check")' in _price_body
+      and '_cache_bust(url, "build_check")' in _src_price,
+      "a CDN can keep serving the page from before the upload")
 
 # ------------------------------------------------- the console must not decide
 # butler writes UTF-8 progress lines. On the Windows runner the console is

@@ -163,6 +163,32 @@ def self_upgrade_state_shape():
             assert state["tried"] == [], f"bad history from {raw!r}: {state}"
 
 
+def self_upgrade_undoes_test_side_effects():
+    """A rejected patch must not leave a test's release facts behind."""
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        (root / "site").mkdir()
+        (root / "site" / "update.json").write_bytes(b'{"version":"1.0.5"}\n')
+        (root / "qa_loop.py").write_bytes(b"clean patch\n")
+        (root / "data").mkdir()
+        (root / "data" / "audit.jsonl").write_bytes(b"original audit line\n")
+        before = {
+            "site/update.json": (root / "site" / "update.json").read_bytes(),
+            "qa_loop.py": (root / "qa_loop.py").read_bytes(),
+            "data/audit.jsonl": (root / "data" / "audit.jsonl").read_bytes(),
+        }
+        # A test failed halfway through; it dirtied two files and removed one.
+        (root / "site" / "update.json").write_bytes(b'{"version":"2.0.0"}\n')
+        (root / "qa_loop.py").write_bytes(b"candidate patch\n")
+        (root / "data" / "audit.jsonl").unlink()
+        self_upgrade.restore_tree(before, keep=("qa_loop.py",), root=root)
+        assert (root / "site" / "update.json").read_bytes() == before[
+            "site/update.json"]
+        assert (root / "qa_loop.py").read_bytes() == b"candidate patch\n"
+        assert (root / "data" / "audit.jsonl").read_bytes() == before[
+            "data/audit.jsonl"]
+
+
 print("== integration ==")
 t("salvage->inventory->patch->guard", integration_roundtrip)
 t("size gate before QA", integration_size_then_gate)
@@ -175,6 +201,8 @@ t("5 valid selectors applied", sweep_patch_selectors)
 t("dangerous code all refused", sweep_guard_rejects)
 t("fixbook integrity", fixbook_integrity)
 t("patch history survives old state shapes", self_upgrade_state_shape)
+t("a rejected patch undoes test side effects",
+  self_upgrade_undoes_test_side_effects)
 t("existing selftest still green", selftest_still_passes)
 t("scanner inputs present", scanner_on_known_app)
 

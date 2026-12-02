@@ -43,7 +43,7 @@ ALLOWED = [p.strip() for p in
            if p.strip()]
 
 def _model() -> str:
-    """The upgrade model on the live backend (OpenRouter first)."""
+    """The upgrade model on the live backend (Cloudflare's free role first)."""
     try:
         import providers
         return providers.default_model("chat")
@@ -267,6 +267,54 @@ def tree_is_dirty() -> bool:
     return bool(r.stdout.strip())
 
 
+def _tracked_files() -> list[str]:
+    """Every tracked file, so a test's side effects can be undone exactly."""
+    try:
+        r = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT,
+                           capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if r.returncode != 0:
+        return []
+    return [p for p in r.stdout.decode("utf-8", "replace").split("\0") if p]
+
+
+def snapshot_tree() -> dict[str, bytes]:
+    """The bytes of every tracked file before a patch is applied."""
+    out: dict[str, bytes] = {}
+    for rel in _tracked_files():
+        path = ROOT / rel
+        if path.is_file():
+            try:
+                out[rel] = path.read_bytes()
+            except OSError:
+                pass
+    return out
+
+
+def restore_tree(snapshot: dict[str, bytes], keep: tuple[str, ...] = (),
+                 root: Path = ROOT) -> None:
+    """Put tracked files back, except the patch we intend to keep.
+
+    A selftest writes the public update manifest and an audit event on purpose,
+    then restores them. If that test fails before its own restore, the old
+    rollback only rewrote the file the model patched, so a rejected patch still
+    left ``site/update.json`` dirty and the weekly guard failed for a change
+    nobody approved. Restoring from the bytes we took before testing makes a
+    rejected patch truly reject everything it touched, directly or indirectly.
+    """
+    for rel, data in snapshot.items():
+        if rel in keep:
+            continue
+        path = root / rel
+        try:
+            if not path.is_file() or path.read_bytes() != data:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+        except OSError:
+            pass
+
+
 def apply_and_test(plan: list[dict]) -> dict:
     """Apply, test, and roll back on any failure."""
     targets = [p.get("file", "") for p in plan if p.get("file")]
@@ -286,8 +334,11 @@ def apply_and_test(plan: list[dict]) -> dict:
         if not (ROOT / path).exists():
             return {"ok": False, "why": f"{path} does not exist"}
 
-    # keep the originals so a failure can be undone exactly
+    # Keep the originals so a failure can be undone exactly, and a snapshot of
+    # the whole tracked tree so a test that dies halfway cannot leave a release
+    # fact behind. tree_is_dirty() guarantees this snapshot starts clean.
     originals = {p: (ROOT / p).read_text(encoding="utf-8") for p in targets}
+    before = snapshot_tree()
 
     for p in plan:
         (ROOT / p["file"]).write_text(p.get("content", ""), encoding="utf-8")
@@ -301,16 +352,18 @@ def apply_and_test(plan: list[dict]) -> dict:
 
     ok, detail = run_tests()
     if not ok:
-        for p, text in originals.items():
-            (ROOT / p).write_text(text, encoding="utf-8")
+        restore_tree(before)
         log("tests failed, patch rolled back")
         return {"ok": False, "why": detail}
+
+    # Tests are allowed to write release facts while they run, but they are not
+    # allowed to commit them. Keep only the files this patch actually edited.
+    restore_tree(before, keep=tuple(targets))
 
     # the guard runs on the real diff too, in case a test regenerated something
     blocked_after = guard.violations(guard.changed_files())
     if blocked_after:
-        for p, text in originals.items():
-            (ROOT / p).write_text(text, encoding="utf-8")
+        restore_tree(before)
         return {"ok": False, "why": f"protected files changed: {blocked_after}"}
 
     return {"ok": True, "why": "all tests passed", "files": targets}
