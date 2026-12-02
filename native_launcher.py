@@ -200,7 +200,7 @@ def _spawn_updater(downloaded: Path, download_url: str) -> None:
 
 class UpdateBridge:
     def check_update(self):
-        """Let the app's Settings window ask for a fresh check on demand."""
+        """Let the app ask for a fresh update check on demand."""
         try:
             return _update_notice() or {"update_available": False}
         except Exception as e:  # noqa: BLE001

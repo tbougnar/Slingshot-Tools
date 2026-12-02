@@ -37,8 +37,8 @@ MIN_INSTALLER_BYTES = 50_000
 # A feature that lives in the shared shell, not in the AI-written tool. When an
 # AI brief produces JavaScript errors the lane retries with no generated JS at
 # all, and this is what actually ships. It is small, visible and offline.
-SAFE_BRIEF = ("Add a one-click 'Copy app details' button to Settings which "
-              "copies the app title and version offline.")
+SAFE_BRIEF = ("Add a one-click 'Copy app details' action on the small version "
+              "in the top bar which copies the app title and version offline.")
 
 
 def log(msg: str) -> None:

@@ -40,7 +40,6 @@ import app_shell
 import buglog
 import popularity
 import qa_loop
-import settings_classifier
 
 ROOT = Path(__file__).resolve().parent
 SITE_APPS = ROOT / "site" / "apps"
@@ -1458,19 +1457,12 @@ def build_installer(app_dir: Path, concept):
         au.inject(app_dir / "app" / "index.html")
     except Exception as e:  # noqa: BLE001
         log(f"update banner inject skipped: {e}")
-    # Shared top bar, local logo, theme-aware dark-red update button and the
-    # grouped Settings window. Built after the AI file passed its gates.
+    # Shared top bar, local logo, system theme and the quiet footer. Built
+    # after the AI file passed its gates; it replaces any older shell.
     try:
         index = app_dir / "app" / "index.html"
-        controls = app_shell.controls_from_html(index.read_text(encoding="utf-8"))
-        # The offline repackage lane must never call a model, not even for the
-        # optional settings grouping. The fixed rules cover every control in
-        # the pinned source and produce exactly the same four groups.
-        groups = settings_classifier.classify(
-            controls, allow_ai=os.environ.get("SLINGSHOT_OFFLINE") != "1")
         app_shell.inject(index, brand=str(concept.get("brand") or concept["title"]),
-                         version=str(concept.get("version") or "1.0.0"),
-                         groups=groups)
+                         version=str(concept.get("version") or "1.0.0"))
     except Exception as e:  # noqa: BLE001
         log(f"shared app shell inject skipped: {e}")
     for mod in ("app_update.py", "update_state.py"):

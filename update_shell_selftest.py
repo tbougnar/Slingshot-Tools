@@ -35,7 +35,7 @@ def check(label: str, ok: bool, detail: str = "") -> None:
         fails.append(label)
 
 
-print("\nTHE SHARED SHELL AND SETTINGS WINDOW\n")
+print("\nTHE SHARED SHELL AND TOP BAR\n")
 with tempfile.TemporaryDirectory() as td:
     page = Path(td) / "index.html"
     page.write_text(
@@ -59,9 +59,9 @@ with tempfile.TemporaryDirectory() as td:
           'class="ss-brand">PassPal' in html and ">v1.2.0<" in html)
     check("the logo is local, not a web link",
           'src="data:image/png;base64,' in html and "http" not in html)
-    check("the settings dialog is present",
-          'id="slingshot-settings"' in html
-          and 'id="slingshot-settings-open"' in html)
+    check("the retired Settings window is gone",
+          'slingshot-settings' not in html and 'ss-modal' not in html
+          and 'slingshot-settings-open' not in html)
     css_at = html.find('<style id="slingshot-shell-css">')
     css_end = html.find("</style>", css_at)
     shell_at = html.find('<div id="slingshot-shell">')
@@ -74,8 +74,22 @@ with tempfile.TemporaryDirectory() as td:
           "--ss-red: #78171D" in html
           and "--ss-red-fg: #1B1514" in html
           and 'html[data-theme="light"]' in html)
-    check("check for updates is a real settings action",
-          "Check for updates" in html and "checkUpdate" in html)
+    check("the version sits on the far side of the logo",
+          html.find('class="ss-brand"') < html.find('id="ss-copy-details"'))
+    check("the theme follows the system light/dark setting",
+          "prefers-color-scheme: dark" in html
+          and "applySystem" in html
+          and html.find("prefers-color-scheme") < html.find("<body"))
+    check("an update takes the version's place in the top bar",
+          "ss-update-live" in app_shell.CSS
+          and "#slingshot-update-panel" in app_shell.CSS
+          and 'id="slingshot-update"' not in html)
+    check("the update button cannot show when there is no update",
+          "#slingshot-update[hidden]" in app_shell.CSS
+          and "display: none !important" in app_shell.CSS)
+    check("the version pill ignores the tool's full-width button rule",
+          "width: auto !important; flex: 0 0 auto;" in app_shell.CSS
+          and "#slingshot-update-btn, #slingshot-update-download" in app_shell.CSS)
     check("the tested Copy app details feature is present",
           "ss-copy-details" in html and "Copy app details" in html
           and "copyDetails" in html)
