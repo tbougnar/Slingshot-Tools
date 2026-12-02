@@ -1395,12 +1395,12 @@ where python  >nul 2>&1 && python  -c "import webview" >nul 2>&1 && (start "" py
 rem No Python/pywebview: still open the app in a native Edge window.
 set "APPDIR=%~dp0app\\index.html"
 set "FILEURL=file:///%%APPDIR:\\=\\%%"
-if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" (
-  start "" "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" --app="%FILEURL%" --window-size=1180,820
+if exist "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" (
+  start "" "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" --app="%FILEURL%" --window-size=1180,820
   exit /b 0
 )
-if exist "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe" (
-  start "" "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe" --app="%FILEURL%" --window-size=1180,820
+if exist "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" (
+  start "" "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" --app="%FILEURL%" --window-size=1180,820
   exit /b 0
 )
 start "" "%FILEURL%"
@@ -1428,6 +1428,12 @@ def build_installer(app_dir: Path, concept):
             .replace("__VERSION__", str(concept.get("version") or "1.0.0"))
             .replace("{SITE}", SITE_URL))
     nsi.write_text(text, encoding="utf-8")
+    # The window icon travels inside app/ so the launcher can pass it to
+    # webview.start() without depending on the install root.
+    try:
+        shutil.copy2(ico, app_dir / "app" / "icon.ico")
+    except Exception as e:  # noqa: BLE001
+        log(f"app icon copy skipped: {e}")
     # the installer ships these; without them makensis aborts on a missing File
     (app_dir / "Start App.cmd").write_text(LAUNCH_CMD.replace("%%", "%"), encoding="utf-8")
     # The installed version is the one the updater compares against. It starts

@@ -258,7 +258,7 @@ BANNER_HTML = f"""
     </div>
     <style>
     @keyframes {BANNER_ID}-spin{{to{{transform:rotate(360deg)}}}}
-    #{BANNER_ID}-loading[hidden]{{display:none}}
+    #{BANNER_ID}-loading[hidden]{{display:none !important}}
     #{BANNER_ID}-spinner{{
       width:38px;height:38px;border-radius:50%;
       border:3px solid rgba(255,255,255,.18);border-top-color:#C1272D;

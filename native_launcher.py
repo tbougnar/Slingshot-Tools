@@ -266,6 +266,26 @@ class UpdateBridge:
             return {"ok": False, "error": str(e)}
 
 
+def _icon_file():
+    """A .ico for the window. pywebview on Windows only honours an icon passed
+    to webview.start(), and an .ico built once from the app logo is the only
+    reliable way to stop the title bar and taskbar from showing pythonw.exe."""
+    if ICON_ICO.exists():
+        return str(ICON_ICO)
+    if not ICON_PNG.exists():
+        return None
+    try:
+        from PIL import Image
+        tmp = BASE / "app" / "_icon.ico"
+        if not tmp.exists() or tmp.stat().st_mtime < ICON_PNG.stat().st_mtime:
+            Image.open(ICON_PNG).convert("RGBA").save(
+                tmp, sizes=[(256, 256), (128, 128), (64, 64),
+                            (48, 48), (32, 32), (16, 16)])
+        return str(tmp)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _apply_icon(hwnd):
     """Windows draws the taskbar/titlebar icon from the process image, which is
     pythonw.exe. Override it with our own logo."""
@@ -336,7 +356,7 @@ def main():
         pass
 
     try:
-        webview.start()
+        webview.start(icon=_icon_file())
     except Exception as e:  # noqa: BLE001
         print(f"native window unavailable ({e}); falling back to the browser",
               file=sys.stderr)
