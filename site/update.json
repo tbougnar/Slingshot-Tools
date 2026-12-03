@@ -9,46 +9,46 @@
   "trailer": null,
   "apps": {
     "unit-converter": {
-      "version": "1.0.6",
+      "version": "1.0.7",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=unit-converter&token=esG0Tx5DXQ4QOuOsgDnecsGk6Cqv5e-03UQ4-owqYg8.dW5pdC1jb252ZXJ0ZXJ8MS4wLjZ8dW5pdC1jb252ZXJ0ZXItMS4wLjYtMTc5NjIxOTE2My5leGV8MTc5ODgxMTE2Mw",
-      "released": "2026-12-02",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=unit-converter&token=zehOVuNWJSgr3sKCJt0PQ-jkhfw1JOWG2NLnkOcjKrg.dW5pdC1jb252ZXJ0ZXJ8MS4wLjd8dW5pdC1jb252ZXJ0ZXItMS4wLjctMTc5NjI5NjM1Mi5leGV8MTc5ODg4ODM1Mg",
+      "released": "2026-12-03",
       "notes": [
-        "Keep Unit converter working. Add a one-click 'Copy app details' button to Settings which copies the app title and version offline."
+        "Keep Unit converter working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
       "restart_required": true
     },
     "dev-converter": {
-      "version": "1.0.6",
+      "version": "1.0.7",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=dev-converter&token=zCZ4ZNHZ_8eglQq9oaaJBbvzLK78JS8CJLnDk1fD2Ws.ZGV2LWNvbnZlcnRlcnwxLjAuNnxkZXYtY29udmVydGVyLTEuMC42LTE3OTYyMTkxNjMuZXhlfDE3OTg4MTExNjM",
-      "released": "2026-12-02",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=dev-converter&token=nJ9i2T5xHLVxiUKCMEqa1pptHescaQ60fAEf_ZtCP7s.ZGV2LWNvbnZlcnRlcnwxLjAuN3xkZXYtY29udmVydGVyLTEuMC43LTE3OTYyOTYzNTIuZXhlfDE3OTg4ODgzNTI",
+      "released": "2026-12-03",
       "notes": [
-        "Keep Developer unit converter working. Add a one-click 'Copy app details' button to Settings which copies the app title and version offline."
+        "Keep Developer unit converter working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
       "restart_required": true
     },
     "file-renamer": {
-      "version": "1.0.6",
+      "version": "1.0.7",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=file-renamer&token=tk4rXZd9rd0tfCNPLea-IOfRBqSQ5shbokE7yEczEkQ.ZmlsZS1yZW5hbWVyfDEuMC42fGZpbGUtcmVuYW1lci0xLjAuNi0xNzk2MjE5MTYzLmV4ZXwxNzk4ODExMTYz",
-      "released": "2026-12-02",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=file-renamer&token=I09NX5ADLmI0dDRAlRwuDlpELSPB-Knf0Iy5_OVnzGs.ZmlsZS1yZW5hbWVyfDEuMC43fGZpbGUtcmVuYW1lci0xLjAuNy0xNzk2Mjk2MzUyLmV4ZXwxNzk4ODg4MzUy",
+      "released": "2026-12-03",
       "notes": [
-        "Keep Batch file renamer working. Add a one-click 'Copy app details' button to Settings which copies the app title and version offline."
+        "Keep Batch file renamer working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
       "restart_required": true
     },
     "password-manager": {
-      "version": "1.0.6",
+      "version": "1.0.7",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=password-manager&token=3Ud3Nh6gPomb9pPmg5p8LS_zoHYX9KuqVvm6UZ2O2sU.cGFzc3dvcmQtbWFuYWdlcnwxLjAuNnxwYXNzd29yZC1tYW5hZ2VyLTEuMC42LTE3OTYyMTkxNjMuZXhlfDE3OTg4MTExNjM",
-      "released": "2026-12-02",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=password-manager&token=p3HB_pn6veWpUxTew7aPYp1yVOhGCj1RKHqk87NR5lU.cGFzc3dvcmQtbWFuYWdlcnwxLjAuN3xwYXNzd29yZC1tYW5hZ2VyLTEuMC43LTE3OTYyOTYzNTIuZXhlfDE3OTg4ODgzNTI",
+      "released": "2026-12-03",
       "notes": [
-        "Keep Offline password manager working. Add a one-click 'Copy app details' button to Settings which copies the app title and version offline."
+        "Keep Offline password manager working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
       "restart_required": true
     }
