@@ -1,37 +1,33 @@
 # Slingshot Tools
 
-Small, fast, free desktop tools for everyday problems, with a fuller edition of
-each one for anyone who wants the unlimited version.
+**Small software, made properly.**
 
-**Live catalog:** <https://tbougnar.github.io/Slingshot-Tools/>
+Lightweight, offline-first Windows utilities. Paid once, yours forever. No subscriptions, no accounts, and your data stays on your device.
+
+- **Website:** <https://tbougnar.github.io/Slingshot-Tools/>
+- **itch.io store:** <https://slingshot-tools.itch.io>
+- **Discord:** <https://discord.gg/GpYKHRp73z>
+- **YouTube:** <https://www.youtube.com/@Slingshot_Tools>
 
 ---
 
-## What you get
+## Tools
 
-Every tool ships in two editions:
+| Tool | What it does | Price |
+|---|---|---:|
+| [Unit converter](https://slingshot-tools.itch.io/unit-converter) | Convert everyday units offline on Windows. | $3 |
+| [Developer unit converter](https://slingshot-tools.itch.io/dev-converter) | Convert developer-focused units/values offline on Windows. | $3 |
+| [Batch file renamer](https://slingshot-tools.itch.io/file-renamer) | Rename files in batches locally on Windows. | $3 |
+| [Offline password manager](https://slingshot-tools.itch.io/password-manager) | Manage passwords locally on your device. No cloud, no account. | $3 |
 
-| | Basic | Full |
-|---|---|---|
-| Price | Free | Paid |
-| What it does | The whole job, with sensible limits | Nothing capped |
-| Runs on | Any browser | Windows, as a real app |
-| Setup | None — open the page | One installer |
+Every published tool is a paid native Windows app. Buy once, keep it forever. Payment and downloads happen on itch.io; the website is the catalog.
 
-Same app, same look. The Full edition removes the caps and adds the extras the
-live catalog lists for that tool — typically export and import, extra themes,
-bulk actions and a history — and it is a real Windows app, with Desktop and
-Start Menu shortcuts and a standard uninstall.
+## Why Slingshot Tools
 
-Every published tool is a paid native Windows app. There is no free edition.
-
-## Getting the tools
-
-- Each tool is bought for **$3.00** on its **own** itch.io page, linked from
-  [our itch.io profile](https://slingshot-tools.itch.io).
-- Payment and the installer happen on that page; this site only sends you there.
-
-Every tool works offline once you have it. No account, no sign-up.
+- **Offline-first:** works without an internet connection after download.
+- **Private by default:** your data stays on your device.
+- **No subscriptions:** one-time purchase.
+- **Small and focused:** one job per tool, no bloat.
 
 ## How they work
 
