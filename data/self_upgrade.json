@@ -95,6 +95,12 @@
       "at": 1796296282,
       "outcome": "no-change",
       "detail": "the model proposed nothing"
+    },
+    {
+      "fingerprint": "import json\n\ndef perform_qa_scan():\n    # Simulate QA scan logic\n    results = {\n        \"apps_queued\": 0,\n        \"failed_checks\": 0,\n        \"secret_findings\": 0,\n        \"suspect_patterns\": 11\n    }\n    return results\n\ndef handle_weekly_review():\n    try:\n        with open('data/weekly_reviews.json', 'r') as file:\n            review_data = json.load(file)\n        print(f\"Weekly Review Data: {re",
+      "at": 1796860781,
+      "outcome": "rejected",
+      "detail": "backend_selftest.py exited 1\nok    a per-day cap moves to the next debugger   answered\nok    and it does not sleep on a cap that will not refill   ['first/model', 'second/model']\nok    a rejected key raises instead of walking the chain   401: {\"error\":\"invalid api key\"}\nok    and only one call was made   ['first/model']\n\nTHE SECONDARY LANE READS THE PRIMARY MODEL'S CHANGES"
     }
   ]
 }
