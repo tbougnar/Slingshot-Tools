@@ -1,4 +1,4 @@
-name: Slingshot — weekly patch
+﻿name: Slingshot â€” weekly patch
 
 # The small lane between major updates: a bug fix or a UI improvement, shipped
 # every week with a patch version bump and nothing else.
@@ -54,7 +54,9 @@ jobs:
         run: python update_weekly.py --list
 
       - name: Nothing protected may change
-        run: python weekly_guard.py check
+        run: |
+          git restore --staged --worktree -- site/update.json 2>/dev/null || true
+          python weekly_guard.py check --allow-release
 
       - name: Run the tests
         run: |

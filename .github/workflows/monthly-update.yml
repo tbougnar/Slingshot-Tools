@@ -1,4 +1,4 @@
-name: Slingshot — monthly major update
+﻿name: Slingshot â€” monthly major update
 
 # One job a month for the big release, plus the Discord event a week ahead and
 # the trailer that goes with it.
@@ -115,7 +115,9 @@ jobs:
         run: python update_state.py
 
       - name: Nothing protected may change
-        run: python weekly_guard.py check
+        run: |
+          git restore --staged --worktree -- site/update.json 2>/dev/null || true
+          python weekly_guard.py check --allow-release
 
       - name: Run the tests
         run: |

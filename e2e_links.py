@@ -33,8 +33,24 @@ def say(ok: bool, label: str, detail: str = "") -> bool:
 def get(url: str, timeout: int = 25):
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (compatible; slingshot-e2e/1.0)"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.status, r.geturl(), r.read().decode("utf-8", "replace")
+    last_err = None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, r.geturl(), r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            last_err = e
+            if e.code == 429 and attempt < 3:
+                time.sleep(3 * (attempt + 1))
+                continue
+            raise
+        except Exception:
+            if attempt < 3:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise
+    if last_err:
+        raise last_err
 
 
 def get_store_page(url: str, attempts: int = 5):

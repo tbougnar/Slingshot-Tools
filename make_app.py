@@ -1407,6 +1407,36 @@ start "" "%FILEURL%"
 
 
 def build_installer(app_dir: Path, concept):
+    # Prefer a real native Windows app: a windowed PyInstaller exe with the
+    # Slingshot icon, wrapped by an NSIS installer whose shortcuts point at the
+    # exe. This removes the Python/terminal launcher path ("fake python app").
+    try:
+        import build_exe as be
+        import build_installer_app as bi
+        title = str(concept.get("title") or concept.get("slug") or "Slingshot Tool")
+        be.write_meta(app_dir, title)
+        # Inject the shared shell/update before native bundling so the packaged
+        # app has the current UI and no legacy launcher shell.
+        try:
+            au = __import__("app_update")
+            au.inject(app_dir / "app" / "index.html")
+        except Exception as e:  # noqa: BLE001
+            log(f"update banner inject skipped: {e}")
+        try:
+            index = app_dir / "app" / "index.html"
+            app_shell.inject(index, brand=str(concept.get("brand") or concept.get("title") or title),
+                             version=str(concept.get("version") or "1.0.0"))
+        except Exception as e:  # noqa: BLE001
+            log(f"shared app shell inject skipped: {e}")
+        built = be.build_app(app_dir, title)
+        if built:
+            exe = bi.build_installer(Path(built), title, app_dir)
+            if exe:
+                return exe
+        log("native app build unavailable; falling back to launcher installer")
+    except Exception as e:  # noqa: BLE001
+        log(f"native app build unavailable, falling back: {e}")
+
     nsi = app_dir / "installer.nsi"
     out = ROOT / "dist" / f"SlingshotTool-{concept['slug']}-Setup.exe"
     out.parent.mkdir(parents=True, exist_ok=True)
