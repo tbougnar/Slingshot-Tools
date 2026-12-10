@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10T14:29:08.057781+00:00",
+  "date": "2026-12-10T15:12:40.636229+00:00",
   "apps_count": 4,
   "findings": {
     "secrets": [],
@@ -107,14 +107,12 @@
   ],
   "summary": {
     "title": "Slingshot Apps – Version 2.3.1 – Security & Stability Update",
-    "description": "This update addresses several security and stability issues identified in the latest code review. We have removed external HTTP references that could expose users to unwanted network traffic and replaced the use of eval with safer alternatives. Additionally, we fixed bugs that caused occasional crashes and improved overall performance. All Slingshot apps now run more securely and reliably.",
+    "description": "This release brings a number of important bug fixes and performance improvements across all Slingshot applications. We have addressed several security‑related issues identified during our recent audit, including the removal of insecure HTTP URLs and the elimination of dynamic code execution via eval. The update also tightens configuration handling and enhances error handling to provide a more reliable user experience. Users should update immediately to benefit from these enhancements.",
     "notes": [
-      "Removed non‑local HTTP URLs from configuration and script files.",
-      "Replaced eval usage with safe parsing logic in patcher.py.",
-      "Fixed crash when launching e2e_app on Windows.",
-      "Improved memory handling in the patcher module.",
-      "Enhanced logging for easier troubleshooting.",
-      "Updated dependencies to the latest secure versions."
+      "Replaced all non‑local HTTP URLs with secure HTTPS endpoints and verified connectivity.",
+      "Removed eval usage from core scripts to prevent potential code injection.",
+      "Implemented stricter input validation and improved error logging for better diagnostics.",
+      "Optimized network request handling for faster startup and reduced memory footprint."
     ]
   },
   "result": {
