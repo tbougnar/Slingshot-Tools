@@ -107,6 +107,12 @@
       "at": 1796912084,
       "outcome": "rejected",
       "detail": "selftest.py exited 1\n  FAIL  css guard                    AttributeError: module 'patcher' has no attribute 'apply_patches'\n  PASS  size guard                   rejects oversize, accepts small\n  PASS  exposure check               paid work cannot sit in the published folder\n  PASS  token meter                  tracks and reports usage\n  PASS  fixbook                      190 lessons recorded\n  PAS"
+    },
+    {
+      "fingerprint": "no-plan",
+      "at": 1796912974,
+      "outcome": "no-change",
+      "detail": "the model proposed nothing"
     }
   ]
 }
