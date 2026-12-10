@@ -101,6 +101,12 @@
       "at": 1796860781,
       "outcome": "rejected",
       "detail": "backend_selftest.py exited 1\nok    a per-day cap moves to the next debugger   answered\nok    and it does not sleep on a cap that will not refill   ['first/model', 'second/model']\nok    a rejected key raises instead of walking the chain   401: {\"error\":\"invalid api key\"}\nok    and only one call was made   ['first/model']\n\nTHE SECONDARY LANE READS THE PRIMARY MODEL'S CHANGES"
+    },
+    {
+      "fingerprint": "import requests\n\ndef apply_patch(app):\n    # Ensure all HTTP calls are replaced with HTTPS\n    if 'http://' in app.config['api_url']:\n        app.config['api_url'] = app.config['api_url'].replace('http://', 'https://')\n    \n    # Remove any use of eval\n    if 'eval' in app.code:\n        raise ValueError('Use of eval is prohibited for security reasons.')\n    \n    # Apply other patches as needed\n   ",
+      "at": 1796912084,
+      "outcome": "rejected",
+      "detail": "selftest.py exited 1\n  FAIL  css guard                    AttributeError: module 'patcher' has no attribute 'apply_patches'\n  PASS  size guard                   rejects oversize, accepts small\n  PASS  exposure check               paid work cannot sit in the published folder\n  PASS  token meter                  tracks and reports usage\n  PASS  fixbook                      190 lessons recorded\n  PAS"
     }
   ]
 }
