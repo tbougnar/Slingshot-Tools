@@ -12,46 +12,46 @@
   "last_update_at": null,
   "apps": {
     "unit-converter": {
-      "version": "1.0.8",
+      "version": "1.0.9",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
       "notes": [
         "Keep Unit converter working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=unit-converter&token=GXfV2fUvgpgTcay1obzS6kO7ufl8XfW0rXWGhcP6IPw.dW5pdC1jb252ZXJ0ZXJ8MS4wLjh8dW5pdC1jb252ZXJ0ZXItMS4wLjgtMTc5Njg2MDgyNy5leGV8MTc5OTQ1MjgyNw",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=unit-converter&token=JJhjnu1IOza5-Rhc6hPB-wDbz8VyNNJ8IjMz9n-tD8U.dW5pdC1jb252ZXJ0ZXJ8MS4wLjl8dW5pdC1jb252ZXJ0ZXItMS4wLjktMTc5NjkxMjE0Mi5leGV8MTc5OTUwNDE0Mg",
       "restart_required": true,
       "released": "2026-12-10"
     },
     "dev-converter": {
-      "version": "1.0.8",
+      "version": "1.0.9",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
       "notes": [
         "Keep Developer unit converter working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=dev-converter&token=JbiAgItnOBx8no0_xVeVnb_Jv9PB1EChZbvJrAk4ZC4.ZGV2LWNvbnZlcnRlcnwxLjAuOHxkZXYtY29udmVydGVyLTEuMC44LTE3OTY4NjA4MjcuZXhlfDE3OTk0NTI4Mjc",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=dev-converter&token=1FpEHcYQCd6_jEcI71SX6BliDFH7Y9wwOVOEYPMl9OA.ZGV2LWNvbnZlcnRlcnwxLjAuOXxkZXYtY29udmVydGVyLTEuMC45LTE3OTY5MTIxNDIuZXhlfDE3OTk1MDQxNDI",
       "restart_required": true,
       "released": "2026-12-10"
     },
     "file-renamer": {
-      "version": "1.0.8",
+      "version": "1.0.9",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
       "notes": [
         "Keep Batch file renamer working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=file-renamer&token=uaL_TbMkGLZQRGFlEWkhbIb_QWCaYQ1Wy6NnGxh3LSk.ZmlsZS1yZW5hbWVyfDEuMC44fGZpbGUtcmVuYW1lci0xLjAuOC0xNzk2ODYwODI3LmV4ZXwxNzk5NDUyODI3",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=file-renamer&token=7VtgodFwoVisDbP9L9p41o9MJAQ6Ku4JLH8dN8pzS8I.ZmlsZS1yZW5hbWVyfDEuMC45fGZpbGUtcmVuYW1lci0xLjAuOS0xNzk2OTEyMTQyLmV4ZXwxNzk5NTA0MTQy",
       "restart_required": true,
       "released": "2026-12-10"
     },
     "password-manager": {
-      "version": "1.0.8",
+      "version": "1.0.9",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
       "notes": [
         "Keep Offline password manager working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=password-manager&token=E0Bg2tIjKHwW29UxAvfEj4ei0JUXP5_qpxzeYxBaIqE.cGFzc3dvcmQtbWFuYWdlcnwxLjAuOHxwYXNzd29yZC1tYW5hZ2VyLTEuMC44LTE3OTY4NjA4MjcuZXhlfDE3OTk0NTI4Mjc",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=password-manager&token=7TdPZkAmcazeSGIYcfTyMIQT9SmnDN92t9vEqhX9i3Y.cGFzc3dvcmQtbWFuYWdlcnwxLjAuOXxwYXNzd29yZC1tYW5hZ2VyLTEuMC45LTE3OTY5MTIxNDIuZXhlfDE3OTk1MDQxNDI",
       "restart_required": true,
       "released": "2026-12-10"
     }
