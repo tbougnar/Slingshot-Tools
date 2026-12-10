@@ -37,9 +37,14 @@ ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / "site" / "apps.json"
 PAID = ROOT / "paid"
 WORKER = ROOT / "update_worker" / "worker.js"
-WORKER_NAME = "slingshot-updates"
+WORKER_BASE = "slingshot-updates"
 
-CONFIG = f"""name = "{WORKER_NAME}"
+def worker_name_for(slug: str) -> str:
+    safe = re.sub(r'[^a-z0-9-]+', '-', str(slug or 'app').lower()).strip('-')
+    return f"{WORKER_BASE}-{safe}" if safe else WORKER_BASE
+
+def config_for(slug: str) -> str:
+    return f"""name = "{worker_name_for(slug)}"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
@@ -55,9 +60,10 @@ def _env(name: str) -> str:
 
 
 def configured() -> bool:
+    # SLINGSHOT_UPDATE_ENDPOINT is optional: each per-app Worker URL is resolved
+    # after deploy. The endpoint/secret are still needed for signing.
     return all((_env("CLOUDFLARE_API_TOKEN"),
                 _env("CLOUDFLARE_ACCOUNT_ID"),
-                _env("SLINGSHOT_UPDATE_ENDPOINT"),
                 _env("LICENSE_SECRET")))
 
 
@@ -148,7 +154,7 @@ def _npx(args: list[str], *, stdin: str = "") -> tuple[int, str]:
     return done.returncode, (done.stdout or "") + (done.stderr or "")
 
 
-def public_url() -> str:
+def public_url(worker_name: str = WORKER_BASE) -> str:
     """The public workers.dev URL, read from Cloudflare without any secret."""
     account = _env("CLOUDFLARE_ACCOUNT_ID")
     token = _env("CLOUDFLARE_API_TOKEN")
@@ -167,7 +173,7 @@ def public_url() -> str:
     subdomain = str((data.get("result") or {}).get("subdomain") or "").strip()
     if not subdomain:
         return ""
-    return f"https://{WORKER_NAME}.{subdomain}.workers.dev"
+    return f"https://{worker_name}.{subdomain}.workers.dev"
 
 
 # The release job talks to its own public Worker. Cloudflare answers urllib's
@@ -264,19 +270,27 @@ def _safe(text: str) -> str:
 
 def deploy(entries: dict[str, dict],
            access: dict[str, dict] | None = None) -> tuple[bool, str]:
-    """Deploy the Worker with these bytes and their capability tokens."""
+    """Deploy the Worker with these bytes and their capability tokens.
+
+    One installer per deploy: bundling multiple 13+ MB EXEs as base64 in a
+    single Worker exceeds Cloudflare's uncompressed script size limit.
+    """
     for name in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
         if not _env(name):
             return False, f"{name} is missing; the Worker was not deployed"
+    if len(entries) != 1:
+        return False, "deploy expects exactly one installer bundle"
+    slug = str(next(iter(entries.values())).get("slug") or "app")
+    name = worker_name_for(slug)
     with tempfile.TemporaryDirectory(prefix="slingshot-worker-") as raw:
         work = Path(raw)
         shutil.copy2(WORKER, work / "worker.js")
         (work / "releases.js").write_text(module_source(entries, access),
                                           encoding="utf-8")
-        (work / "wrangler.toml").write_text(CONFIG, encoding="utf-8")
+        (work / "wrangler.toml").write_text(config_for(slug), encoding="utf-8")
         config = str(work / "wrangler.toml")
         npx = shutil.which("npx") or "npx"
-        log(f"npx={npx}; {len(entries)} installer(s), "
+        log(f"npx={npx}; worker={name}; {len(entries)} installer(s), "
             f"{len(access or {})} token(s), "
             f"releases.js={(work / 'releases.js').stat().st_size} B")
         code, out = _npx(["deploy", "--config", config])
@@ -285,7 +299,7 @@ def deploy(entries: dict[str, dict],
                 log(f"wrangler| {line.strip()[:320]}")
         if code != 0:
             return False, f"deploy failed with exit {code}"
-    public = public_url()
+    public = public_url(name)
     if not public:
         return True, ("the Worker is live, but its public URL could not be "
                       "read; open the Cloudflare Workers dashboard and copy it")
@@ -296,7 +310,11 @@ def deploy(entries: dict[str, dict],
 
 def publish(apps: list | None = None, *, summaries: dict | None = None,
             summary: dict | None = None) -> int:
-    """Embed the current builds, sign their links and write the manifest."""
+    """Embed current builds, sign links and write the manifest.
+
+    Each app is deployed as its own Worker because one bundle containing
+    multiple 13+ MB base64 EXEs exceeds Cloudflare's script size limit.
+    """
     if not configured():
         log("Cloudflare secrets or update endpoint missing; no update was announced")
         return 1
@@ -318,22 +336,30 @@ def publish(apps: list | None = None, *, summaries: dict | None = None,
         log("no staged installer for " + ", ".join(missing)
             + "; no release was deployed")
         return 1
-    access = token_map(entries)
-    ok, detail = deploy(entries, access)
-    if not ok:
-        log(detail)
-        return 1
 
-    by_file = {grant["fileId"]: token for token, grant in access.items()}
     summaries = summaries or {}
     state = us.load()
-    endpoint = _env("SLINGSHOT_UPDATE_ENDPOINT").rstrip("/")
     urls: dict[str, str] = {}
+    published = 0
     for key, item in entries.items():
+        one = {key: item}
+        access = token_map(one)
+        ok, detail = deploy(one, access)
+        if not ok:
+            log(detail)
+            return 1
+        public = detail.rstrip("/") if detail.startswith("http") else public_url(worker_name_for(str(item["slug"])))
+        if not public:
+            log("could not resolve public Worker URL; manifest not written")
+            return 1
+        token = next(iter(access))
         slug = str(item["slug"])
         version = str(item["version"])
-        token = by_file[key]
-        url = release_links.signed_url(endpoint, slug, token)
+        url = release_links.signed_url(public, slug, token)
+        live, why = verify_live(public, {slug: url}, 1)
+        if not live:
+            log(why + "; the update manifest was not written")
+            return 1
         urls[slug] = url
         note = summaries.get(slug) or summary or {}
         us.set_app_update(
@@ -343,15 +369,13 @@ def publish(apps: list | None = None, *, summaries: dict | None = None,
                             "A new feature is ready to install."),
             notes=list(note.get("notes") or [])[:8],
             download_url=url, restart_required=True)
-    live, why = verify_live(endpoint, urls, len(entries))
-    if not live:
-        log(why + "; the update manifest was not written")
-        return 1
+        published += 1
+
     if not us.save(state):
         return 1
     if not us.publish_public(state):
         return 1
-    log(f"published {len(entries)} signed update link(s) in the Worker bundle")
+    log(f"published {published} signed update link(s) across per-app Workers")
     return 0
 
 

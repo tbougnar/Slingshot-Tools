@@ -268,13 +268,10 @@ def publish_updates(done: list, apps: list) -> int:
         log("no update manifest was written because " + ", ".join(failed)
             + " could not be announced")
         return 1
-    # The bundle is replaced as a whole. A partial run would remove the other
-    # apps' bytes and break their existing signed links, so require a full set.
+    # Each app is published to its own Worker bundle now, so partial runs are
+    # safe. (Previously one shared bundle meant a partial run would drop other
+    # apps' bytes.)
     every = targets(load_apps(), "")
-    if {a["slug"] for a in announce} != {a["slug"] for a in every}:
-        log("the in-Worker release store needs every app in one rebuild; "
-            "run again with --slug all")
-        return 1
     if releases.publish(announce, summaries=summaries) != 0:
         log("the signed update manifest failed")
         return 1

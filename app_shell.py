@@ -58,6 +58,9 @@ body {
   background: var(--bg) !important; color: var(--text) !important;
   font: 400 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
   transition: background .15s, color .15s;
+  background-image:
+    radial-gradient(900px 420px at 8% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    radial-gradient(700px 360px at 100% 0%, color-mix(in srgb, var(--ss-red) 12%, transparent), transparent 58%) !important;
 }
 .ss-topbar {
   position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 99990;
