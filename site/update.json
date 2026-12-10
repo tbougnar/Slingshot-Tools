@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "phase": "idle",
   "next_major": null,
   "days_left": null,
@@ -9,44 +9,44 @@
   "trailer": null,
   "apps": {
     "unit-converter": {
-      "version": "1.0.7",
+      "version": "1.0.8",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=unit-converter&token=zehOVuNWJSgr3sKCJt0PQ-jkhfw1JOWG2NLnkOcjKrg.dW5pdC1jb252ZXJ0ZXJ8MS4wLjd8dW5pdC1jb252ZXJ0ZXItMS4wLjctMTc5NjI5NjM1Mi5leGV8MTc5ODg4ODM1Mg",
-      "released": "2026-12-03",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=unit-converter&token=GXfV2fUvgpgTcay1obzS6kO7ufl8XfW0rXWGhcP6IPw.dW5pdC1jb252ZXJ0ZXJ8MS4wLjh8dW5pdC1jb252ZXJ0ZXItMS4wLjgtMTc5Njg2MDgyNy5leGV8MTc5OTQ1MjgyNw",
+      "released": "2026-12-10",
       "notes": [
         "Keep Unit converter working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
       "restart_required": true
     },
     "dev-converter": {
-      "version": "1.0.7",
+      "version": "1.0.8",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=dev-converter&token=nJ9i2T5xHLVxiUKCMEqa1pptHescaQ60fAEf_ZtCP7s.ZGV2LWNvbnZlcnRlcnwxLjAuN3xkZXYtY29udmVydGVyLTEuMC43LTE3OTYyOTYzNTIuZXhlfDE3OTg4ODgzNTI",
-      "released": "2026-12-03",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=dev-converter&token=JbiAgItnOBx8no0_xVeVnb_Jv9PB1EChZbvJrAk4ZC4.ZGV2LWNvbnZlcnRlcnwxLjAuOHxkZXYtY29udmVydGVyLTEuMC44LTE3OTY4NjA4MjcuZXhlfDE3OTk0NTI4Mjc",
+      "released": "2026-12-10",
       "notes": [
         "Keep Developer unit converter working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
       "restart_required": true
     },
     "file-renamer": {
-      "version": "1.0.7",
+      "version": "1.0.8",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=file-renamer&token=I09NX5ADLmI0dDRAlRwuDlpELSPB-Knf0Iy5_OVnzGs.ZmlsZS1yZW5hbWVyfDEuMC43fGZpbGUtcmVuYW1lci0xLjAuNy0xNzk2Mjk2MzUyLmV4ZXwxNzk4ODg4MzUy",
-      "released": "2026-12-03",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=file-renamer&token=uaL_TbMkGLZQRGFlEWkhbIb_QWCaYQ1Wy6NnGxh3LSk.ZmlsZS1yZW5hbWVyfDEuMC44fGZpbGUtcmVuYW1lci0xLjAuOC0xNzk2ODYwODI3LmV4ZXwxNzk5NDUyODI3",
+      "released": "2026-12-10",
       "notes": [
         "Keep Batch file renamer working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
       "restart_required": true
     },
     "password-manager": {
-      "version": "1.0.7",
+      "version": "1.0.8",
       "title": "Wednesday update",
       "description": "A new feature was added and verified this week.",
-      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=password-manager&token=p3HB_pn6veWpUxTew7aPYp1yVOhGCj1RKHqk87NR5lU.cGFzc3dvcmQtbWFuYWdlcnwxLjAuN3xwYXNzd29yZC1tYW5hZ2VyLTEuMC43LTE3OTYyOTYzNTIuZXhlfDE3OTg4ODgzNTI",
-      "released": "2026-12-03",
+      "download_url": "https://slingshot-updates.bougnartaha2.workers.dev?slug=password-manager&token=E0Bg2tIjKHwW29UxAvfEj4ei0JUXP5_qpxzeYxBaIqE.cGFzc3dvcmQtbWFuYWdlcnwxLjAuOHxwYXNzd29yZC1tYW5hZ2VyLTEuMC44LTE3OTY4NjA4MjcuZXhlfDE3OTk0NTI4Mjc",
+      "released": "2026-12-10",
       "notes": [
         "Keep Offline password manager working. Add a one-click 'Copy app details' action on the small version in the top bar which copies the app title and version offline."
       ],
@@ -57,6 +57,6 @@
     "title": null,
     "description": "",
     "notes": [],
-    "released": "2026-12-09"
+    "released": "2026-12-10"
   }
 }
