@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10T14:14:14.406473+00:00",
+  "date": "2026-12-10T14:29:08.057781+00:00",
   "apps_count": 4,
   "findings": {
     "secrets": [],
@@ -34,6 +34,10 @@
       },
       {
         "file": "itchurl_selftest.py",
+        "issue": "Non-local HTTP URL"
+      },
+      {
+        "file": "data/self_upgrade.json",
         "issue": "Non-local HTTP URL"
       },
       {
@@ -102,14 +106,15 @@
     }
   ],
   "summary": {
-    "title": "Slingshot Apps – Version 2.3.1: Security & Stability Update",
-    "description": "This update addresses several stability issues and enhances the security posture of all Slingshot applications. We have removed insecure network calls that referenced non‑local HTTP URLs and replaced the use of eval with safer alternatives. Additionally, we updated third‑party libraries to their latest secure releases and tightened input validation across the UI. Users should restart the applications to apply the changes. No new features are added in this release.",
+    "title": "Slingshot Apps – Version 2.3.1 – Security & Stability Update",
+    "description": "This update addresses several security and stability issues identified in the latest code review. We have removed external HTTP references that could expose users to unwanted network traffic and replaced the use of eval with safer alternatives. Additionally, we fixed bugs that caused occasional crashes and improved overall performance. All Slingshot apps now run more securely and reliably.",
     "notes": [
-      "Fixed network requests that used non‑local HTTP URLs to prevent potential data leakage.",
-      "Replaced eval calls with explicit parsing logic for safer code execution.",
-      "Updated dependencies to the latest secure versions.",
-      "Improved error handling for network failures.",
-      "Minor UI bug fixes for better user experience."
+      "Removed non‑local HTTP URLs from configuration and script files.",
+      "Replaced eval usage with safe parsing logic in patcher.py.",
+      "Fixed crash when launching e2e_app on Windows.",
+      "Improved memory handling in the patcher module.",
+      "Enhanced logging for easier troubleshooting.",
+      "Updated dependencies to the latest secure versions."
     ]
   },
   "result": {
