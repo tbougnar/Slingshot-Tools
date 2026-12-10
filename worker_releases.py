@@ -188,15 +188,22 @@ def refuses_bad_token(public: str) -> bool:
     if not public:
         return False
     probe = f"{public}?slug=unit-converter&token=invalid"
-    for _ in range(4):
+    last = ""
+    for _ in range(8):
         try:
             urllib.request.urlopen(
                 urllib.request.Request(probe, headers=HEADERS), timeout=20)
+            return False
         except urllib.error.HTTPError as e:
-            return e.code == 403
-        except Exception:  # noqa: BLE001
-            pass
+            last = f"HTTP {e.code}"
+            if e.code == 403:
+                return True
+            # 404/5xx/1010-like edges can appear briefly during propagation.
+        except Exception as e:  # noqa: BLE001
+            last = str(e)[:80]
         time.sleep(3)
+    if last:
+        log(f"forged-token probe did not get 403 ({last})")
     return False
 
 
