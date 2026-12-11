@@ -82,6 +82,7 @@ def feature_brief(app: dict, *, allow_ai: bool = True) -> str:
     fallback = fixed_brief(app)
     if not allow_ai:
         return fallback
+    title = str(app.get("title") or app.get("slug") or "")
     try:
         import providers
         if not providers.configured():

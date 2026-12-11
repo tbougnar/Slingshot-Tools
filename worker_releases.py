@@ -248,20 +248,26 @@ def verify_live(public: str, urls: dict[str, str], expected: int,
             log(f"live token prefixes {sorted(seen['prefixes'])} != {sorted(want)}")
         return False, "the deployed Worker does not carry this release"
     for slug, url in urls.items():
-        for _ in range(5):
+        last = ""
+        for _ in range(8):
             req = urllib.request.Request(url, headers=HEADERS, method="HEAD")
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     if r.status == 200:
                         break
+                    last = f"HTTP {r.status}"
             except urllib.error.HTTPError as e:
-                if e.code != 403:
+                last = f"HTTP {e.code}"
+                # 403/404/5xx/429 can appear briefly while a fresh Worker deploy
+                # propagates to all edges. Only fail fast on clearly wrong
+                # permanent responses.
+                if e.code not in (403, 404, 408, 409, 425, 429) and e.code < 500:
                     return False, f"{slug} answered HTTP {e.code}"
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as e:  # noqa: BLE001
+                last = str(e)[:80]
             time.sleep(3)
         else:
-            return False, f"{slug} did not serve its signed installer"
+            return False, f"{slug} did not serve its signed installer ({last or 'no response'})"
     return True, public
 
 

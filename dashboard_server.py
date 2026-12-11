@@ -11,10 +11,12 @@ import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+import dashboard_auth
 import make_dashboard
 
 
@@ -39,12 +41,37 @@ class Handler(BaseHTTPRequestHandler):
         client = (self.client_address[0] if self.client_address else "") or ""
         return is_loopback(client)
 
+    def _authorized(self, parsed) -> bool:
+        # The token is required so random local processes/ports scans cannot
+        # read the dashboard by guessing localhost:port.
+        qs = parse_qs(parsed.query or "")
+        token = (qs.get("token") or [""])[0]
+        if dashboard_auth.verify(token):
+            return True
+        auth = self.headers.get("Authorization", "")
+        if auth.lower().startswith("bearer "):
+            return dashboard_auth.verify(auth[7:].strip())
+        return False
+
+    def _deny(self, code: int, message: str) -> None:
+        body = message.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):  # noqa: N802
         if not self._allowed():
-            self.send_error(403, "Forbidden")
+            self._deny(403, "Forbidden")
             return
-        if self.path not in ("/", "/index.html", "/dashboard", "/dashboard.html"):
+        parsed = urlparse(self.path)
+        if parsed.path not in ("/", "/index.html", "/dashboard", "/dashboard.html"):
             self.send_error(404, "Not Found")
+            return
+        if not self._authorized(parsed):
+            self._deny(401, "Unauthorized. Open this dashboard with the private Slingshot Dashboard tool.")
             return
         try:
             body = make_dashboard.build_dashboard_html().encode("utf-8")

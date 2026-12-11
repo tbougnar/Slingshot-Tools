@@ -150,3 +150,6 @@ site/update.json
 /dashboard.html
 /site/dashboard-data.json
 errors/
+
+# Private dashboard secret (local only)
+data/dashboard_secret.json
