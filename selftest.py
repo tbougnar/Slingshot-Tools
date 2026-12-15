@@ -169,17 +169,22 @@ def t_fixbook():
 
 def t_workflows():
     import yaml
-    wf = R / ".github" / "workflows"
-    names = sorted(p.name for p in wf.glob("*.yml"))
+    import workflow_paths as wp
+    names = sorted(wp.names())
     for n in names:
-        yaml.safe_load((wf / n).read_text(encoding="utf-8"))
-    # the four stages of the weekly cycle have to all be there
+        yaml.safe_load(wp.path(n).read_text(encoding="utf-8"))
+    active = sorted(p.name for p in wp.ACTIVE.glob("*.yml"))
+    # The site and the update lanes must keep running in Actions.
+    for required in ("pages.yml", "monthly-update.yml", "weekly-patch.yml",
+                     "wednesday-review.yml", "deploy-update-worker.yml"):
+        if required not in active:
+            raise AssertionError(f"missing active workflow: {required}")
+    # The old weekly stages are parked in _disabled_workflows, not deleted.
     for required in ("monday-vote.yml", "wednesday-review.yml",
-                     "friday-build.yml", "friday-verify.yml", "pages.yml",
-                     "monthly-update.yml", "weekly-patch.yml", "daily-improve.yml"):
+                     "friday-build.yml", "friday-verify.yml", "daily-improve.yml"):
         if required not in names:
             raise AssertionError(f"missing workflow: {required}")
-    return f"all {len(names)} workflows parse"
+    return f"all {len(names)} workflows parse ({len(active)} active)"
 
 
 def t_imports():

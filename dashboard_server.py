@@ -6,6 +6,7 @@ non-loopback addresses are rejected as a defense in depth.
 from __future__ import annotations
 
 import argparse
+import json
 import socket
 import sys
 import webbrowser
@@ -18,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 import dashboard_auth
 import make_dashboard
+import manager_service
 
 
 LOOPBACK = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
@@ -62,33 +64,147 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _json(self, code: int, obj) -> None:
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_json(self) -> dict:
+        try:
+            n = int(self.headers.get("Content-Length") or "0")
+        except Exception:
+            n = 0
+        raw = self.rfile.read(n) if n > 0 else b"{}"
+        try:
+            obj = json.loads(raw.decode("utf-8", errors="replace") or "{}")
+            return obj if isinstance(obj, dict) else {}
+        except Exception:
+            return {}
+
     def do_GET(self):  # noqa: N802
         if not self._allowed():
             self._deny(403, "Forbidden")
             return
         parsed = urlparse(self.path)
-        if parsed.path not in ("/", "/index.html", "/dashboard", "/dashboard.html"):
-            self.send_error(404, "Not Found")
-            return
         if not self._authorized(parsed):
             self._deny(401, "Unauthorized. Open this dashboard with the private Slingshot Dashboard tool.")
             return
-        try:
-            body = make_dashboard.build_dashboard_html().encode("utf-8")
-        except Exception as e:
-            msg = f"Dashboard error: {e}".encode("utf-8", "replace")
-            self.send_response(500)
-            self.send_header("Content-Type", "text/plain; charset=utf-8")
-            self.send_header("Content-Length", str(len(msg)))
+
+        if parsed.path in ("/", "/index.html", "/dashboard", "/dashboard.html"):
+            try:
+                body = make_dashboard.build_dashboard_html(dashboard_auth.get_or_create_token()).encode("utf-8")
+            except Exception as e:
+                msg = f"Dashboard error: {e}".encode("utf-8", "replace")
+                self.send_response(500)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(msg)))
+                self.end_headers()
+                self.wfile.write(msg)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(msg)
+            self.wfile.write(body)
             return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+
+        # JSON APIs (local-only + token protected)
+        try:
+            if parsed.path == "/api/snapshot":
+                self._json(200, manager_service.manager_snapshot())
+                return
+            if parsed.path == "/api/comments":
+                self._json(200, manager_service.all_comments())
+                return
+            if parsed.path == "/api/impressions":
+                self._json(200, {"items": manager_service.platform_impressions()})
+                return
+            if parsed.path == "/api/brain":
+                import manager_brain
+                self._json(200, manager_brain.load_brain())
+                return
+            if parsed.path == "/api/chat":
+                import manager_brain
+                self._json(200, manager_brain.load_chat())
+                return
+            if parsed.path == "/api/queues":
+                self._json(200, {"publish": manager_service.load_publish_queue(), "security": manager_service.load_manager_state()})
+                return
+        except Exception as e:
+            self._json(500, {"ok": False, "error": str(e)})
+            return
+
+        self.send_error(404, "Not Found")
+
+    def do_POST(self):  # noqa: N802
+        if not self._allowed():
+            self._deny(403, "Forbidden")
+            return
+        parsed = urlparse(self.path)
+        if not self._authorized(parsed):
+            self._deny(401, "Unauthorized")
+            return
+        data = self._read_json()
+        try:
+            if parsed.path == "/api/chat":
+                msg = str(data.get("message") or "").strip()
+                if not msg:
+                    self._json(400, {"ok": False, "error": "message required"})
+                    return
+                self._json(200, manager_service.ai_chat_reply(msg))
+                return
+            if parsed.path == "/api/learn":
+                self._json(200, manager_service.learn_now(live=True))
+                return
+            if parsed.path == "/api/security/scan":
+                self._json(200, manager_service.scan_security())
+                return
+            if parsed.path == "/api/security/queue-github":
+                ids = data.get("ids") if isinstance(data.get("ids"), list) else None
+                self._json(200, manager_service.queue_security_for_github(ids))
+                return
+            if parsed.path == "/api/publish/queue":
+                q = manager_service.load_publish_queue()
+                item = {
+                    "id": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y%m%d%H%M%S"),
+                    "created": manager_service._now(),
+                    "type": "social_publish",
+                    "status": "queued",
+                    "platforms": data.get("platforms") or [],
+                    "title": str(data.get("title") or "")[:200],
+                    "description": str(data.get("description") or "")[:2000],
+                    "link": str(data.get("link") or "https://tbougnar.github.io/Slingshot-Tools/")[:500],
+                    "note": "Queued locally. Actual posting requires platform API credentials/connectors; no secrets stored here.",
+                }
+                q.setdefault("items", []).append(item)
+                manager_service.save_publish_queue(q)
+                self._json(200, {"ok": True, "item": item})
+                return
+            if parsed.path == "/api/build-app":
+                plan = manager_service.get_active_plan()
+                if not plan:
+                    self._json(400, {"ok": False, "error": "No active app plan. Chat: 'make an app ...' first."})
+                    return
+                result = manager_service.run_local_build(plan)
+                plan["last_build"] = {"at": manager_service._now(), "ok": result.get("ok"), "code": result.get("code")}
+                plan["status"] = "built" if result.get("ok") else "ready"
+                manager_service._save_active_plan(plan)
+                self._json(200, result)
+                return
+            if parsed.path == "/api/app-plan/new":
+                msg = str(data.get("message") or "new app")
+                plan = manager_service.start_app_plan(msg)
+                self._json(200, {"ok": True, "plan": plan})
+                return
+        except Exception as e:
+            self._json(500, {"ok": False, "error": str(e)})
+            return
+        self._json(404, {"ok": False, "error": "Not found"})
 
     def log_message(self, fmt, *args):  # quieter
         client = self.client_address[0] if self.client_address else "?"

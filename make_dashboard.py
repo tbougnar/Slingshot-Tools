@@ -1,158 +1,43 @@
-"""Generate a private local dashboard (never published).
+"""Generate the private local Slingshot Manager dashboard/app (never published).
 
-Writes ./dashboard.html with embedded data so it can be opened locally
-without any server and without exposing anything on GitHub Pages.
+Local-first, token-protected localhost app. The server injects live snapshot data;
+this file provides the HTML/JS UI and initial embedded snapshot.
 """
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
 
-def load(path: Path, default):
+def _load(path: Path, default):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return default
 
 
-def _safe_float(v, default=0.0):
-    try:
-        return float(v)
-    except Exception:
-        return default
-
-
-def _safe_int(v, default=0):
-    try:
-        return int(v)
-    except Exception:
-        return default
-
-
 def dashboard_data() -> dict:
-    earn = load(ROOT / "data/earnings.json", {})
-    prices = load(ROOT / "data/prices.json", {})
-    reputation = load(ROOT / "data/reputation.json", {})
-    goals = load(ROOT / "data/goals.json", {})
-    fixbook = load(ROOT / "data/fixbook.json", [])
-    wrev = load(ROOT / "data/weekly_reviews.json", {})
-    apps = load(ROOT / "site/apps.json", [])
-    votes = load(ROOT / "site/votes.json", {})
-    events = load(ROOT / "site/events.json", {})
-    weekly_state = load(ROOT / "data/weekly_state.json", {})
-    signals = load(ROOT / "data/signals.json", {})
-    update = load(ROOT / "site/update.json", {})
-    orders = load(ROOT / "data/orders.json", [])
-    licenses = load(ROOT / "data/licenses.json", {})
-    latest_week = sorted(wrev.keys())[-1] if wrev else None
-    latest_review = wrev.get(latest_week) if latest_week else None
-    latest_fix = fixbook[-1] if fixbook else None
-
-    # Views/impressions: real recorded signals only.
-    products = []
-    total_views = 0
-    total_sales = 0
-    total_revenue = 0.0
-    total_net = 0.0
-    price_entries = prices if isinstance(prices, dict) else {}
-    earn_products = earn.get("products", []) if isinstance(earn, dict) else []
-    earn_by_slug = {str(p.get("slug")): p for p in earn_products if isinstance(p, dict)}
-
-    for app in (apps if isinstance(apps, list) else []):
-        if not isinstance(app, dict):
-            continue
-        slug = str(app.get("slug") or "")
-        pe = price_entries.get(slug, {}) if isinstance(price_entries.get(slug), dict) else {}
-        ee = earn_by_slug.get(slug, {})
-        views = _safe_int(pe.get("views", ee.get("views", 0)))
-        sales = _safe_int(pe.get("sales", ee.get("sales", 0)))
-        price = _safe_float(app.get("price", pe.get("price", ee.get("price", 0))))
-        revenue = _safe_float(ee.get("revenue", sales * price))
-        net = _safe_float(ee.get("net", 0.0))
-        conv = (sales / views * 100.0) if views > 0 else None
-        total_views += views
-        total_sales += sales
-        total_revenue += revenue
-        total_net += net
-        products.append({
-            "slug": slug,
-            "title": app.get("title") or slug,
-            "version": app.get("version"),
-            "price": price,
-            "views": views,
-            "impressions": views,  # best available recorded impression proxy
-            "sales": sales,
-            "conversion_pct": round(conv, 2) if conv is not None else None,
-            "revenue": round(revenue, 2),
-            "net": round(net, 2),
-            "itch_url": app.get("itch_url") or pe.get("itch_url") or "",
-            "published": app.get("published", True),
-            "source": "data/prices.json + site/apps.json + data/earnings.json",
-        })
-
-    # Orders/customers from local records (no PII exposed beyond counts).
-    order_list = orders if isinstance(orders, list) else []
-    paid_orders = []
-    for o in order_list:
-        if not isinstance(o, dict):
-            continue
-        paid_orders.append({
-            "id": str(o.get("id") or o.get("order_id") or ""),
-            "product": o.get("product") or o.get("slug") or o.get("title") or "",
-            "amount": _safe_float(o.get("amount", o.get("price", 0))),
-            "currency": o.get("currency") or "USD",
-            "status": o.get("status") or "recorded",
-            "date": o.get("date") or o.get("created") or o.get("paid_at") or "",
-        })
-
-    recorded_revenue = _safe_float(earn.get("revenue", total_revenue)) if isinstance(earn, dict) else total_revenue
-    recorded_net = _safe_float(earn.get("net_profit", total_net)) if isinstance(earn, dict) else total_net
-    company_worth = recorded_net  # conservative: recorded net only
-
-    return {
-        "generated": datetime.now(timezone.utc).isoformat(),
-        "revenue": earn,
-        "prices": prices,
-        "reputation": reputation,
-        "goals": goals,
-        "products": apps,
-        "votes": votes,
-        "events": events,
-        "weekly_state": weekly_state,
-        "latest_week": latest_week,
-        "latest_review": latest_review,
-        "latest_fixbook_entry": latest_fix,
-        "known_problems_count": len(fixbook),
-        "recent_fixbook": fixbook[-10:] if fixbook else [],
-        "metrics": {
-            "total_views": total_views,
-            "total_impressions": total_views,
-            "total_sales": total_sales,
-            "total_revenue": round(recorded_revenue, 2),
-            "total_net": round(recorded_net, 2),
-            "company_worth": round(company_worth, 2),
-            "company_worth_basis": "Recorded net profit from local earnings/orders data. External store payouts not connected unless recorded locally.",
-            "products": products,
-            "orders_count": len(paid_orders),
-            "orders": paid_orders[-50:],
-            "signals_available": {
-                "prices_json": bool(price_entries),
-                "earnings_json": bool(earn),
-                "orders_json": bool(paid_orders),
-                "reputation_json": bool(reputation),
-                "signals_json": bool(signals),
-                "itch_api": bool((reputation or {}).get("itch", {}).get("available")) if isinstance(reputation, dict) else False,
-                "github": bool((reputation or {}).get("github", {}).get("available")) if isinstance(reputation, dict) else False,
-            },
-            "signals": signals,
-            "update": update,
-            "licenses_present": bool(licenses),
-        },
-    }
+    # Local-first snapshot; no live network calls during static generation.
+    try:
+        import manager_service
+        return manager_service.manager_snapshot(live=False)
+    except Exception:
+        # minimal fallback
+        return {
+            "generated": None,
+            "analytics": {"totals": {}, "products": [], "orders": []},
+            "impressions": [],
+            "comments": {"items": [], "unavailable": [], "counts": {}},
+            "brain": _load(ROOT / "data/manager_brain.json", {}),
+            "chat": _load(ROOT / "data/manager_chat.json", {}),
+            "plan": None,
+            "publish_queue": _load(ROOT / "data/publish_queue.json", {}),
+            "security": _load(ROOT / "data/manager_queue.json", {}),
+            "update": _load(ROOT / "site/update.json", {}),
+            "signals": _load(ROOT / "data/signals.json", {}),
+        }
 
 
 TEMPLATE = r"""<!doctype html>
@@ -160,191 +45,191 @@ TEMPLATE = r"""<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Private Dashboard — Slingshot Tools</title>
+  <title>Slingshot Manager</title>
   <style>
-    :root{
-      --bg:#0a0a0c; --bg2:#111114; --card:#16161a; --card2:#1b1b20;
-      --ink:#f6f6f8; --sub:#a8a8b3; --muted:#7e7e89; --line:#2a2a31; --line2:#3a3a44;
-      --accent:#ff5a4e; --accent2:#ff8a65; --green:#4ade80; --amber:#fbbf24; --blue:#7dd3fc;
-      --shadow:0 10px 30px rgba(0,0,0,.28);
-    }
-    *{box-sizing:border-box}
-    html,body{margin:0;padding:0}
-    body{
-      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
-      background:
-        radial-gradient(900px 500px at 10% -10%, rgba(255,90,78,.18), transparent 60%),
-        radial-gradient(700px 400px at 90% 0%, rgba(125,211,252,.10), transparent 60%),
-        linear-gradient(180deg,#0b0b0e 0%, #0a0a0c 100%);
-      color:var(--ink); min-height:100vh;
-    }
-    .wrap{max-width:1280px;margin:0 auto;padding:28px 20px 40px}
-    .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap}
-    .brand{display:flex;align-items:center;gap:14px}
-    .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#ff9966);display:grid;place-items:center;font-weight:900;color:#140a09;box-shadow:0 8px 24px rgba(255,90,78,.28);font-size:20px}
-    h1{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.02em}
-    h2{margin:0 0 14px;font-size:16px;letter-spacing:-.01em}
-    .sub{color:var(--sub);margin:6px 0 0;font-size:14px}
-    .topmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .chip{font-size:12px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:var(--sub);background:rgba(255,255,255,.03)}
-    .chip.good{color:#bff3cf;border-color:rgba(74,222,128,.25);background:rgba(74,222,128,.07)}
-    .note{border:1px solid rgba(255,186,90,.25);background:linear-gradient(180deg,rgba(255,186,90,.10),rgba(255,186,90,.04));color:#ffe3b0;padding:12px 14px;border-radius:14px;margin-bottom:18px;font-size:14px}
-    .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:16px}
-    @media (max-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
-    @media (max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-    @media (max-width:480px){.grid{grid-template-columns:1fr;}}
-    .card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
-    .stat{font-size:30px;font-weight:800;margin:6px 0 4px;letter-spacing:-.02em}
-    .label{color:var(--sub);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
-    .muted{color:var(--sub)}
-    .kpi-good{color:var(--green)} .kpi-accent{color:#ffb0a8}
-    .section-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
-    .section-grid > .card{min-width:0}
-    @media (max-width:980px){.section-grid{grid-template-columns:1fr;}}
-    pre{white-space:pre-wrap;word-break:break-word;background:#101013;border:1px solid var(--line);border-radius:12px;padding:14px;color:#e8e8ea;font-size:12px;line-height:1.55;margin:0;max-height:320px;overflow:auto}
-    .list{display:grid;gap:10px}
-    .item{border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(255,255,255,.02)}
-    .row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-    .pill{font-size:11px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;color:var(--sub);background:#121216;white-space:nowrap}
-    .pill.good{color:#bff3cf;border-color:rgba(74,222,128,.25);background:rgba(74,222,128,.08)}
-    .pill.warn{color:#ffe3b0;border-color:rgba(251,191,36,.25);background:rgba(251,191,36,.08)}
-    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
-    table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
-    th{text-align:left;color:var(--sub);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:12px 12px;border-bottom:1px solid var(--line);background:#131317;position:sticky;top:0}
-    td{padding:12px;border-bottom:1px solid #232328;vertical-align:middle}
-    tr:hover td{background:rgba(255,255,255,.015)}
-    .app-name{font-weight:600;color:var(--ink)}
-    .app-slug{font-size:12px;color:var(--muted);margin-top:2px}
-    .num{font-variant-numeric:tabular-nums}
-    .empty{padding:18px;color:var(--sub);text-align:center;border:1px dashed var(--line);border-radius:14px;background:rgba(255,255,255,.01)}
-    .footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
-    a{color:#ffb0a8}
+    :root{--bg:#12090a;--bg2:#1a0d0f;--card:#1b1113;--line:#3a1f22;--line2:#5a2a2f;--ink:#f8f3f2;--sub:#d7c6c5;--muted:#a68f8f;--red:#d63b3b;--red2:#ff6a5a;--good:#7ee28b;--warn:#ffcf6a;--shadow:0 14px 40px rgba(0,0,0,.35)}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:radial-gradient(900px 500px at 10% -10%, rgba(214,59,59,.28), transparent 60%),radial-gradient(700px 420px at 90% 0%, rgba(255,106,90,.12), transparent 60%),linear-gradient(180deg,#14090b 0%, #100809 100%);min-height:100vh}
+    .app{max-width:1520px;margin:0 auto;padding:20px}
+    .top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+    .brand{display:flex;gap:14px;align-items:center}.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--red),#ff8a65);display:grid;place-items:center;font-weight:900;color:#1a0808;box-shadow:0 10px 28px rgba(214,59,59,.35)}
+    h1{margin:0;font-size:30px;letter-spacing:-.02em}.sub{color:var(--sub);margin:5px 0 0;font-size:13px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:7px 10px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--sub);font-size:12px}.chip.good{color:#c8f3cd;border-color:rgba(126,226,139,.25);background:rgba(126,226,139,.08)}
+    .layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px}@media (max-width:980px){.layout{grid-template-columns:1fr}}
+    .side,.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+    .side{padding:14px;position:sticky;top:12px;align-self:start}.navbtn{width:100%;text-align:left;padding:12px;margin-bottom:8px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--sub);cursor:pointer;font-size:14px}
+    .navbtn:hover{background:rgba(214,59,59,.10);color:var(--ink)} .navbtn.active{background:linear-gradient(180deg,rgba(214,59,59,.28),rgba(214,59,59,.12));border-color:rgba(255,106,90,.35);color:#fff}
+    .main{min-width:0}.page{display:none}.page.active{display:block}
+    .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}@media (max-width:1300px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:480px){.grid{grid-template-columns:1fr}}
+    .card{padding:16px}.label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700}.stat{font-size:28px;font-weight:800;margin:6px 0 4px;letter-spacing:-.02em}.muted{color:var(--sub);font-size:13px;line-height:1.45}
+    .two{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-bottom:14px}.two>*{min-width:0}@media (max-width:1100px){.two{grid-template-columns:1fr}} h2{margin:0 0 12px;font-size:16px}
+    .barrow{display:grid;grid-template-columns:150px 1fr 78px;gap:10px;align-items:center;margin:8px 0;font-size:13px}.bar{height:10px;background:#2a1719;border-radius:999px;overflow:hidden;border:1px solid #3a2023}.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--red2))}
+    table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:10px 8px;border-bottom:1px solid #331d20;text-align:left;vertical-align:top} th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;border:1px solid var(--line2);font-size:11px;color:var(--sub);background:#1a1112}.pill.good{color:#c8f3cd;border-color:rgba(126,226,139,.25);background:rgba(126,226,139,.08)}.pill.warn{color:#ffe6a8;border-color:rgba(255,207,106,.25);background:rgba(255,207,106,.08)}.pill.bad{color:#ffb7b0;border-color:rgba(255,106,90,.25);background:rgba(255,106,90,.08)}
+    .list{display:grid;gap:10px}.item{padding:12px;border:1px solid #341d20;border-radius:14px;background:rgba(0,0,0,.12)}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+    .chatbox{height:430px;overflow:auto;border:1px solid #341d20;border-radius:14px;padding:12px;background:#120b0c}.msg{margin:0 0 10px;max-width:92%}.msg .bubble{padding:10px 12px;border-radius:14px;line-height:1.45;font-size:14px;white-space:pre-wrap}
+    .msg.user{margin-left:auto}.msg.user .bubble{background:linear-gradient(180deg,#8f2424,#6f1c1c);border:1px solid #b84545}.msg.assistant .bubble{background:#1d1315;border:1px solid #3a2023}
+    .composer{display:flex;gap:10px;margin-top:10px}.composer textarea{flex:1;min-height:76px;resize:vertical;background:#140d0e;color:var(--ink);border:1px solid #3a2023;border-radius:12px;padding:10px;font:inherit}
+    button.action{background:linear-gradient(180deg,#d84a45,#ad2f2f);color:white;border:1px solid #e06a63;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+    button.action.secondary{background:#221315;border-color:#4a262a;color:#f2dedd} button.action:disabled{opacity:.6;cursor:wait}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px} input,select{background:#140d0e;color:var(--ink);border:1px solid #3a2023;border-radius:10px;padding:9px 10px;font:inherit}
+    .small{font-size:12px;color:var(--muted)} pre{white-space:pre-wrap;word-break:break-word;background:#120b0c;border:1px solid #341d20;border-radius:12px;padding:12px;color:#eadfdf;font-size:12px;line-height:1.5;max-height:260px;overflow:auto}
+    .footer{margin-top:14px;color:var(--muted);font-size:12px;text-align:center}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <div class="brand">
-        <div class="logo">S</div>
-        <div>
-          <h1>Slingshot Owner Dashboard</h1>
-          <p class="sub" id="updated"></p>
-        </div>
-      </div>
-      <div class="topmeta">
-        <span class="chip good">Private</span>
-        <span class="chip">Localhost only</span>
-        <span class="chip">Token required</span>
-        <span class="chip">Owner view</span>
-      </div>
+  <div class="app">
+    <div class="top">
+      <div class="brand"><div class="logo">S</div><div><h1>Slingshot Manager</h1><div class="sub" id="subtitle">Private local manager</div></div></div>
+      <div class="chips"><span class="chip good">Local-only</span><span class="chip">Token protected</span><span class="chip" id="chipUpdated">Loading...</span></div>
     </div>
-    <div class="note"><strong>Private owner dashboard.</strong> Served only on this PC and protected by a local token. Real recorded metrics are shown; missing external sources are clearly marked as not connected (no fake numbers).</div>
-
-    <div class="grid" id="stats"></div>
-
-    <div class="section-grid">
-      <div class="card"><h2>Company Worth & Payments</h2><div id="worth" class="muted"></div></div>
-      <div class="card"><h2>Signal Status</h2><div id="signalStatus" class="muted"></div></div>
+    <div class="layout">
+      <aside class="side">
+        <button class="navbtn active" data-page="overview">Overview</button>
+        <button class="navbtn" data-page="analytics">Analytics</button>
+        <button class="navbtn" data-page="comments">Comments / Chats</button>
+        <button class="navbtn" data-page="chat">AI Chatbot</button>
+        <button class="navbtn" data-page="ideas">Idea Maker / Learn</button>
+        <button class="navbtn" data-page="updates">Update / Security</button>
+        <div class="item" style="margin-top:12px"><div class="label">Manager</div><div class="muted" style="margin-top:8px">Dark red local control app for Slingshot Tools. Real actions run on this PC. No fake metrics.</div></div>
+      </aside>
+      <main class="main">
+        <section class="page active" id="page-overview">
+          <div class="grid" id="kpis"></div>
+          <div class="two">
+            <div class="card"><h2>Platform Impressions / Reach</h2><div id="impressionsChart"></div></div>
+            <div class="card"><h2>Sales by App</h2><div id="salesChart"></div></div>
+          </div>
+          <div class="two">
+            <div class="card"><h2>App Performance</h2><div id="appsTable"></div></div>
+            <div class="card"><h2>System Status</h2><div id="statusBox" class="list"></div></div>
+          </div>
+        </section>
+        <section class="page" id="page-analytics">
+          <div class="grid" id="kpis2"></div>
+          <div class="two">
+            <div class="card"><h2>Views / Impressions by App</h2><div id="viewsChart"></div></div>
+            <div class="card"><h2>Revenue / Net by App</h2><div id="revenueChart"></div></div>
+          </div>
+          <div class="card"><h2>All Platform Metrics</h2><div id="impressionsTable"></div></div>
+        </section>
+        <section class="page" id="page-comments">
+          <div class="two">
+            <div class="card"><h2>Comments / Chats (Connected Platforms)</h2>
+              <div class="toolbar"><select id="commentFilter"><option value="all">All platforms</option></select><button class="action secondary" id="refreshComments">Refresh</button></div>
+              <div id="commentsList" class="list"></div>
+            </div>
+            <div class="card"><h2>Connection Status</h2><div id="commentStatus" class="list"></div>
+              <div class="item" style="margin-top:10px"><div class="label">Note</div><div class="muted" style="margin-top:6px">Voting removed. Comments/chats are used for learning. Missing platforms are shown as not connected (no fake data).</div></div>
+            </div>
+          </div>
+        </section>
+        <section class="page" id="page-chat">
+          <div class="two">
+            <div class="card"><h2>AI Chatbot (Build / Price / Publish)</h2>
+              <div class="muted" style="margin-bottom:10px">Strict Slingshot context. Token-minimized prompts. Plans app, asks price ($1-$5), asks publish platforms, queues actions.</div>
+              <div id="chatBox" class="chatbox"></div>
+              <div class="composer"><textarea id="chatInput" placeholder="Example: make an app that renames photos by date taken..."></textarea>
+                <div style="display:flex;flex-direction:column;gap:8px;min-width:140px"><button class="action" id="sendChat">Send</button><button class="action secondary" id="newPlan">New App Plan</button></div>
+              </div>
+              <div class="small" style="margin-top:8px">Tip: Ctrl+Enter to send.</div>
+            </div>
+            <div class="card"><h2>Active App Plan</h2><div id="planBox" class="list"></div>
+              <div class="toolbar" style="margin-top:10px"><button class="action secondary" id="buildApp">Build App (local)</button><button class="action secondary" id="queuePublish">Queue Publish</button></div>
+              <div class="small">Build uses existing local make_app pipeline (can take minutes). Publish is queued locally; actual posting needs platform credentials/connectors.</div>
+              <h2 style="margin-top:14px">Publish Queue</h2><div id="publishQueue" class="list"></div>
+            </div>
+          </div>
+        </section>
+        <section class="page" id="page-ideas">
+          <div class="two">
+            <div class="card"><h2>Idea Maker / Learning</h2>
+              <div class="muted" style="margin-bottom:10px">Pulls available local/platform data, finds weak points, and stores lessons for next chatbot answers.</div>
+              <div class="toolbar"><button class="action" id="learnNow">Learn Now</button><button class="action secondary" id="refreshAll">Refresh Data</button></div>
+              <div id="learnResult" class="list"></div>
+            </div>
+            <div class="card"><h2>AI Learning Brain</h2><div id="brainBox" class="list"></div></div>
+          </div>
+        </section>
+        <section class="page" id="page-updates">
+          <div class="two">
+            <div class="card"><h2>Update / Security Queue</h2>
+              <div class="muted" style="margin-bottom:10px">Scans local tracked files for obvious security issues and queues them for GitHub Actions pickup. Website/update workflows remain in GitHub Actions.</div>
+              <div class="toolbar"><button class="action" id="scanSecurity">Scan Security</button><button class="action secondary" id="queueSecurity">Queue Selected for GitHub</button></div>
+              <div id="securityList" class="list"></div>
+            </div>
+            <div class="card"><h2>Update System Status</h2><div id="updateBox" class="list"></div>
+              <h2 style="margin-top:14px">Google Drive Handoff (Manual Setup)</h2>
+              <div class="item"><div class="muted">Auto-send to Google Drive is not enabled because no Google Drive credentials are configured in this repo. Security findings are queued locally to <code>data/security_github_queue.json</code> (GitHub Actions pickup) and <code>data/google_drive_queue.json</code> (Drive handoff). Add credentials in local config/secrets when ready.</div></div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
-
-    <div class="card" style="margin-bottom:16px"><h2>Views, Impressions & Sales by App</h2><div id="metricsTable" class="muted"></div></div>
-
-    <div class="section-grid">
-      <div class="card"><h2>Latest Learning</h2><div id="latestLearn" class="muted"></div></div>
-      <div class="card"><h2>Votes & Events</h2><div id="votesEvents" class="muted"></div></div>
-    </div>
-
-    <div class="section-grid">
-      <div class="card"><h2>Products</h2><div id="products" class="muted"></div></div>
-      <div class="card"><h2>Recent Fixbook / Status</h2><div id="fixbook" class="muted"></div></div>
-    </div>
-
-    <div class="card"><h2>Goals, Revenue & State</h2><div id="goalsState" class="muted"></div></div>
-    <div class="footer">Slingshot Tools private dashboard · local data only</div>
-  </div>  </div>
-
+    <div class="footer">Slingshot Tools Manager • local private app • dark red</div>
+  </div>
 <script>
-const d = __DASHBOARD_DATA__;
+const INITIAL = __DASHBOARD_DATA__;
+let SNAP = INITIAL;
+const $ = (id)=>document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));}
-function money(n, cur){ cur = cur || 'USD'; const v = Number(n||0); try { return new Intl.NumberFormat(undefined,{style:'currency',currency:cur,maximumFractionDigits:2}).format(v); } catch(e){ return '$' + v.toFixed(2); } }
+function money(n){n=Number(n||0); try{return new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);}catch(e){return '$'+n.toFixed(2);} }
+function num(n){return Number(n||0).toLocaleString();}
+const TOKEN = '__DASHBOARD_TOKEN__';
+async function apiGet(path){ const sep = path.includes('?') ? '&' : '?'; return api(path + sep + 'token=' + encodeURIComponent(TOKEN), {method:'GET'}); }
+async function apiPost(path, obj){ const sep = path.includes('?') ? '&' : '?'; return api(path + sep + 'token=' + encodeURIComponent(TOKEN), {method:'POST', body: JSON.stringify(obj||{})}); }
+async function api(url, opts={}){ const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts}); const t=await r.text(); let d={}; try{d=JSON.parse(t);}catch(e){d={raw:t};} if(!r.ok) throw new Error(d.error||d.raw||('HTTP '+r.status)); return d; }
+function setPage(name){ document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.page===name)); document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active', p.id==='page-'+name)); }
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+function bars(rows, valueKey, labelKey, fmt){ const max=Math.max(1,...rows.map(r=>Number(r[valueKey]||0))); return rows.length?rows.map(r=>{const v=Number(r[valueKey]||0); const w=Math.max(2,Math.round(v/max*100)); return `<div class="barrow"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r[labelKey]||'')}</div><div class="bar"><i style="width:${w}%"></i></div><div style="text-align:right;color:#f0d7d6">${esc(fmt?fmt(v,r):String(v))}</div></div>`;}).join(''):'<div class="muted">No data.</div>'; }
 function render(){
-  const m = d.metrics || {};
-  document.getElementById('updated').textContent = 'Generated: ' + (d.generated || 'unknown') + ' | Latest week: ' + (d.latest_week || 'n/a');
-  const rev = d.revenue || {};
-  const orders = (m.orders_count ?? rev.orders ?? rev.total_orders ?? 0);
-  const total = (m.total_revenue ?? rev.total ?? rev.revenue ?? 0);
-  const productsCount = Array.isArray(d.products) ? d.products.length : 0;
-  const known = d.known_problems_count ?? 0;
-  const stats = [
-    ['Company Worth', money(m.company_worth ?? 0), 'recorded net basis'],
-    ['Revenue', money(total), orders + ' recorded order(s)'],
-    ['Views / Impressions', String(m.total_views ?? 0), 'recorded across apps'],
-    ['Sales', String(m.total_sales ?? 0), 'recorded across apps'],
-    ['Products', String(productsCount), 'catalog entries on site'],
-    ['Known Problems', String(known), 'fixbook entries'],
-  ];
-  document.getElementById('stats').innerHTML = stats.map(s=>`<div class="card"><div class="label">${esc(s[0])}</div><div class="stat">${esc(s[1])}</div><div class="muted">${esc(s[2])}</div></div>`).join('');
-
-  const worth = m;
-  const sa = worth.signals_available || {};
-  const srcRows = [
-    ['Views/impressions source', 'data/prices.json / product records', sa.prices_json ? 'connected' : 'not connected'],
-    ['Payments/orders source', 'data/orders.json / earnings records', (sa.orders_json || sa.earnings_json) ? 'connected (local records)' : 'not connected'],
-    ['itch.io API', 'ITCH_API_KEY reputation sync', sa.itch_api ? 'connected' : 'not connected'],
-    ['GitHub signals', 'public repo signals', sa.github ? 'connected' : 'not connected'],
-    ['Live update manifest', 'site/update.json', worth.update ? 'present' : 'not present'],
-  ];
-  const ordersList = Array.isArray(worth.orders) ? worth.orders.slice().reverse() : [];
-  document.getElementById('worth').innerHTML = `
-    <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 12px">
-      <div class="item"><div class="label">Current worth</div><div class="stat kpi-good">${money(worth.company_worth||0)}</div><div class="muted">${esc(worth.company_worth_basis||'')}</div></div>
-      <div class="item"><div class="label">Recorded revenue</div><div class="stat">${money(worth.total_revenue||0)}</div><div class="muted">Net: ${money(worth.total_net||0)}</div></div>
-      <div class="item"><div class="label">Payments</div><div class="stat">${esc(String(worth.orders_count||0))}</div><div class="muted">recorded local orders</div></div>
-    </div>
-    <div class="item"><strong>Recent payments / orders</strong>${ordersList.length ? '<div class="list" style="margin-top:10px">' + ordersList.slice(0,20).map(o=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><span>${esc(o.date||'—')} <span class="muted">${esc(o.product||'order')}</span></span><span class="pill ${esc((o.status||'').toLowerCase()==='paid'?'good':'')}">${esc(o.status||'recorded')} ${money(o.amount||0,o.currency||'USD')}</span></div>`).join('') + '</div>' : '<div class="empty" style="margin-top:10px">No local order records yet. Connect your payment source (Payhip/itch.io/order sync) to populate this automatically.</div>'}</div>`;
-  document.getElementById('signalStatus').innerHTML = `<div class="list">${srcRows.map(r=>`<div class="item"><div class="row"><strong>${esc(r[0])}</strong><span class="pill ${r[2].includes('not connected')?'warn':'good'}">${esc(r[2])}</span></div><div class="muted" style="margin-top:6px">${esc(r[1])}</div></div>`).join('')}</div>`;
-
-  const rows = Array.isArray(worth.products) ? worth.products : [];
-  document.getElementById('metricsTable').innerHTML = rows.length ? `<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">
-    <thead><tr style="text-align:left;color:var(--sub)"><th style="padding:8px;border-bottom:1px solid var(--line)">App</th><th style="padding:8px;border-bottom:1px solid var(--line)">Views</th><th style="padding:8px;border-bottom:1px solid var(--line)">Impressions</th><th style="padding:8px;border-bottom:1px solid var(--line)">Sales</th><th style="padding:8px;border-bottom:1px solid var(--line)">Conversion</th><th style="padding:8px;border-bottom:1px solid var(--line)">Price</th><th style="padding:8px;border-bottom:1px solid var(--line)">Revenue</th></tr></thead>
-    <tbody>${rows.map(p=>`<tr><td style="padding:8px;border-bottom:1px solid var(--line)"><strong>${esc(p.title||p.slug)}</strong><div class="muted">${esc(p.slug||'')}</div></td><td style="padding:8px;border-bottom:1px solid var(--line)">${esc(String(p.views||0))}</td><td style="padding:8px;border-bottom:1px solid var(--line)">${esc(String(p.impressions||0))}</td><td style="padding:8px;border-bottom:1px solid var(--line)">${esc(String(p.sales||0))}</td><td style="padding:8px;border-bottom:1px solid var(--line)">${p.conversion_pct==null?'n/a':esc(String(p.conversion_pct))+'%'}</td><td style="padding:8px;border-bottom:1px solid var(--line)">${money(p.price||0)}</td><td style="padding:8px;border-bottom:1px solid var(--line)">${money(p.revenue||0)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="muted" style="margin-top:8px">Impressions are shown from the best available recorded view metric. If a platform gives separate impressions, connect that source and it will appear here.</div>` : '<div class="muted">No app metrics found yet.</div>';
-
-  const lr = d.latest_review;
-  if(lr && lr.text){
-    document.getElementById('latestLearn').innerHTML = `<div class="row" style="margin-bottom:10px"><span class="pill">${esc(lr.week||d.latest_week||'')}</span><span class="muted">Revenue: $${Number((lr.revenue||{}).total||0).toFixed(2)} | Votes: ${esc(lr.ballot_votes||0)} | Products: ${esc((lr.products||[]).length)}</span></div><pre>${esc(lr.text)}</pre>`;
-  } else if(d.latest_fixbook_entry){
-    const f = d.latest_fixbook_entry;
-    document.getElementById('latestLearn').innerHTML = `<div class="row" style="margin-bottom:10px"><span class="pill">${esc(f.id||'')}</span><span class="muted">${esc(f.date||'')}</span></div><div><strong>${esc(f.symptom||'')}</strong></div><div class="muted" style="margin-top:8px">${esc(f.cause||'')}</div>`;
-  } else { document.getElementById('latestLearn').textContent = 'No learning data found.'; }
-
-  const prods = Array.isArray(d.products) ? d.products : [];
-  document.getElementById('products').innerHTML = prods.length ? '<div class="list">' + prods.map(p=>`<div class="item"><div class="row"><strong>${esc(p.title||p.slug||'Product')}</strong><span class="pill">${esc(p.tier||'')}</span></div><div class="muted">${esc(p.tag||'')} | $${Number(p.price||0).toFixed(2)} ${p.published===false?'| hidden':''}</div></div>`).join('') + '</div>' : '<div class="muted">No products in site/apps.json yet.</div>';
-
-  let ve = '';
-  const poll = d.votes && d.votes.poll ? d.votes.poll : null;
-  if(poll){
-    const totalVotes = (poll.options||[]).reduce((s,o)=>s+(o.votes||0),0);
-    ve += `<div class="item"><div class="row"><strong>Current Vote</strong><span class="pill">${esc(poll.id||'')}</span></div><div class="muted" style="margin:6px 0">${esc(poll.question||'')}</div>` + (poll.options||[]).map(o=>{const pct=totalVotes?Math.round((o.votes||0)/totalVotes*100):0; return `<div style="margin:6px 0"><div class="row"><span>${esc(o.label)}</span><span class="muted">${pct}% (${o.votes||0})</span></div><div style="height:6px;background:#222;border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#ff6b6b"></div></div></div>`;}).join('') + `</div>`;
-  } else { ve += '<div class="item muted">No active vote data.</div>'; }
-  const evs = (d.events && d.events.events) ? d.events.events : [];
-  if(evs.length){ ve += '<div class="item"><strong>Events</strong>' + evs.map(e=>`<div style="margin-top:8px"><div>${esc(e.title||'')}</div><div class="muted">${esc(e.date||'')} - ${esc(e.description||'')}</div></div>`).join('') + '</div>'; }
-  document.getElementById('votesEvents').innerHTML = ve;
-
-  const recent = Array.isArray(d.recent_fixbook) ? d.recent_fixbook.slice().reverse() : [];
-  document.getElementById('fixbook').innerHTML = recent.length ? '<div class="list">' + recent.map(f=>`<div class="item"><div class="row"><strong>${esc(f.id||'')}</strong><span class="pill">${esc(f.date||'')}</span></div><div style="margin-top:6px"><strong>${esc(f.symptom||'')}</strong></div><div class="muted" style="margin-top:6px">${esc((f.cause||'').slice(0,400))}</div><div class="muted" style="margin-top:6px">Fix: ${esc(f.fix||'')}</div><div class="muted">Status: ${esc(f.verified ? 'verified' : 'untested')}</div></div>`).join('') + '</div>' : 'No fixbook entries.';
-
-  document.getElementById('goalsState').innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:0"><div class="item"><strong>Goals</strong><pre>${esc(JSON.stringify(d.goals||{}, null, 2))}</pre></div><div class="item"><strong>Weekly State</strong><pre>${esc(JSON.stringify(d.weekly_state||{}, null, 2))}</pre></div><div class="item"><strong>Revenue Detail</strong><pre>${esc(JSON.stringify(d.revenue||{}, null, 2))}</pre></div><div class="item"><strong>Reputation</strong><pre>${esc(JSON.stringify(d.reputation||{}, null, 2))}</pre></div><div class="item" style="grid-column:1/-1"><strong>Prices</strong><pre>${esc(JSON.stringify(d.prices||{}, null, 2))}</pre></div></div>`;
+  const a = SNAP.analytics || {totals:{},products:[],orders:[]};
+  const t = a.totals || {};
+  $('chipUpdated').textContent = 'Updated: ' + (SNAP.generated || 'n/a');
+  $('subtitle').textContent = 'Private local manager • ' + (SNAP.update && SNAP.update.version ? ('update v'+SNAP.update.version) : 'no update manifest');
+  const kpis = [['Company Worth', money(t.company_worth||0), t.worth_basis || 'Recorded net only'],['Revenue', money(t.revenue||0), (t.orders||0)+' recorded order(s)'],['Net Profit', money(t.net||0), 'Recorded'],['Views', num(t.views||0), 'Recorded app views'],['Impressions', num(t.impressions||0), 'Proxy/connected metrics'],['Sales', num(t.sales||0), 'Recorded']];
+  const kpiHtml = kpis.map(k=>`<div class="card"><div class="label">${esc(k[0])}</div><div class="stat">${esc(k[1])}</div><div class="muted">${esc(k[2])}</div></div>`).join('');
+  $('kpis').innerHTML = kpiHtml; $('kpis2').innerHTML = kpiHtml;
+  const impRows = (SNAP.impressions||[]).map(x=>({label: x.platform + ' • ' + x.metric, value: x.value==null?0:Number(x.value||0), status:x.status, note:x.note, raw:x.value}));
+  $('impressionsChart').innerHTML = bars(impRows.filter(r=>r.raw!=null), 'value', 'label', (v)=>num(v));
+  $('impressionsTable').innerHTML = `<div style="overflow:auto"><table><thead><tr><th>Platform</th><th>Metric</th><th>Status</th><th>Value</th><th>Note</th></tr></thead><tbody>${(SNAP.impressions||[]).map(r=>`<tr><td>${esc(r.platform)}</td><td>${esc(r.metric)}</td><td><span class="pill ${r.status==='connected'||r.status==='recorded'?'good':(r.status==='partial'?'warn':'bad')}">${esc(r.status)}</span></td><td>${r.value==null?'<span class="muted">n/a</span>':esc(num(r.value))}</td><td class="muted">${esc(r.note||'')}</td></tr>`).join('')}</tbody></table></div>`;
+  const prods = a.products || [];
+  $('salesChart').innerHTML = bars(prods,'sales','title',v=>num(v));
+  $('viewsChart').innerHTML = bars(prods,'views','title',v=>num(v));
+  $('revenueChart').innerHTML = bars(prods,'revenue','title',v=>money(v));
+  $('appsTable').innerHTML = prods.length ? `<div style="overflow:auto"><table><thead><tr><th>App</th><th>Version</th><th>Views</th><th>Sales</th><th>Price</th><th>Revenue</th><th>Net</th></tr></thead><tbody>${prods.map(p=>`<tr><td><strong>${esc(p.title)}</strong><div class="small">${esc(p.slug)}</div></td><td>${esc(p.version||'')}</td><td>${esc(num(p.views||0))}</td><td>${esc(num(p.sales||0))}</td><td>${esc(money(p.price||0))}</td><td>${esc(money(p.revenue||0))}</td><td>${esc(money(p.net||0))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">No app data.</div>';
+  const sig = SNAP.signals || {}; const site=sig.site||{}; const gh=sig.github||{}; const dc=sig.discord||{}; const yt=sig.youtube||{};
+  $('statusBox').innerHTML = [['Website', site.available?`Online • ${num(site.bytes||0)} bytes • catalog live ${site.catalog_live||0}`:(site.reason||'Not available'), site.available?'good':'bad'],['GitHub', gh.available?`Connected • stars ${num(gh.stars||0)}`:(gh.reason||'Not connected'), gh.available?'good':'warn'],['Discord', dc.available?`Connected • members ${num(dc.unique_members||0)}`:(dc.reason||'Not connected'), dc.available?'good':'warn'],['YouTube', yt.available?`Connected • views ${num(yt.views||0)} • subs ${num(yt.subscribers||0)}`:(yt.reason||'Not connected'), yt.available?'good':'warn'],['Update/Actions','GitHub Actions update workflows kept active (pages + 4 update workflows).','good']].map(r=>`<div class="item"><div class="row"><strong>${esc(r[0])}</strong><span class="pill ${r[2]}">${esc(r[2])}</span></div><div class="muted" style="margin-top:6px">${esc(r[1])}</div></div>`).join('');
+  renderComments(); renderChat(); renderPlan(); renderBrain(); renderSecurity();
 }
+function renderComments(){ const c=SNAP.comments||{items:[],unavailable:[],counts:{}}; const filter=$('commentFilter'); const keep=filter.value||'all'; const platforms=['all',...Array.from(new Set((c.items||[]).map(x=>x.platform).filter(Boolean)))]; filter.innerHTML=platforms.map(p=>`<option value="${esc(p)}"${p===keep?' selected':''}>${esc(p==='all'?'All platforms':p)}</option>`).join(''); const items=(c.items||[]).filter(x=>keep==='all'||x.platform===keep); $('commentsList').innerHTML = items.length?items.slice(0,80).map(x=>`<div class="item"><div class="row"><strong>${esc(x.platform||'')}</strong><span class="pill">${esc(x.channel||x.status||'')}</span></div><div class="muted" style="margin-top:4px">${esc(x.author||'user')}${x.date?' • '+esc(x.date):''}</div><div style="margin-top:8px;white-space:pre-wrap">${esc(x.text||'')}</div></div>`).join(''):'<div class="muted">No comments/chats imported yet.</div>'; const un=c.unavailable||[]; $('commentStatus').innerHTML = `<div class="item"><div class="row"><strong>Imported comments</strong><span class="pill good">${esc(String(c.counts?.total||0))}</span></div><div class="muted" style="margin-top:6px">Site: ${esc(String(c.counts?.site||0))} • Discord: ${esc(String(c.counts?.discord||0))} • YouTube: ${esc(String(c.counts?.youtube||0))}</div></div>` + un.map(u=>`<div class="item"><div class="row"><strong>${esc(u.platform)}</strong><span class="pill warn">not connected</span></div><div class="muted" style="margin-top:6px">${esc(u.reason||'No connector')}</div>${u.needs?`<div class="small" style="margin-top:6px">Needs: ${esc(u.needs)}</div>`:''}</div>`).join(''); }
+function renderChat(){ const msgs=(SNAP.chat&&SNAP.chat.messages)||[]; const box=$('chatBox'); box.innerHTML = msgs.length?msgs.slice(-60).map(m=>`<div class="msg ${esc(m.role||'assistant')}"><div class="bubble">${esc(m.content||'')}</div></div>`).join(''):'<div class="muted">No messages yet. Try: "make an app that converts images to webp" or "what should I improve this week?"</div>'; box.scrollTop = box.scrollHeight; }
+function renderPlan(){ const p=SNAP.plan; if(!p){ $('planBox').innerHTML='<div class="muted">No active app plan. Use chat or "New App Plan".</div>'; } else { const pub=p.publish||{}; $('planBox').innerHTML = `<div class="item"><div class="row"><strong>${esc(p.title||'App plan')}</strong><span class="pill">${esc(p.status||'')}</span></div><div class="muted" style="margin-top:6px">Slug: ${esc(p.slug||'')} • Price: ${p.price?('$'+p.price):'not set'}</div></div><div class="item"><div class="label">Core feature</div><div class="muted" style="margin-top:6px">${esc(p.core_feature||p.idea||'')}</div></div><div class="item"><div class="label">Publish</div><div class="muted" style="margin-top:6px">Decision: ${esc(pub.decision||'pending')} • Platforms: ${esc((pub.platforms||[]).join(', ')||'none')}</div>${pub.title?`<div class="small" style="margin-top:6px">Title: ${esc(pub.title)}</div>`:''}</div>${p.last_build?`<div class="item"><div class="label">Last build</div><div class="muted" style="margin-top:6px">${esc(p.last_build.at||'')} • ok=${esc(String(p.last_build.ok))} • code=${esc(String(p.last_build.code))}</div></div>`:''}`; } const q=(SNAP.publish_queue&&SNAP.publish_queue.items)||[]; $('publishQueue').innerHTML = q.length? q.slice().reverse().slice(0,8).map(it=>`<div class="item"><div class="row"><strong>${esc(it.title||it.type||'publish')}</strong><span class="pill ${it.status==='queued'?'warn':'good'}">${esc(it.status||'')}</span></div><div class="muted" style="margin-top:6px">${esc((it.platforms||[]).join(', '))}</div><div class="small" style="margin-top:6px">${esc(it.note||'')}</div></div>`).join(''):'<div class="muted">No publish items queued.</div>'; }
+function renderBrain(){ const b=SNAP.brain||{}; const weak=(b.weak_points||[]).slice(-8).reverse(); const ideas=(b.ideas||[]).slice(-8).reverse(); const lessons=(b.lessons||[]).slice(-6).reverse(); $('brainBox').innerHTML = `<div class="item"><div class="label">Weak points</div>${weak.length?`<ul style="margin:8px 0 0 18px;color:#f0d9d8">${weak.map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join('')}</ul>`:'<div class="muted" style="margin-top:6px">No weak points learned yet. Click Learn Now.</div>'}</div><div class="item"><div class="label">Ideas / next actions</div>${ideas.length?`<ul style="margin:8px 0 0 18px;color:#f0d9d8">${ideas.map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join('')}</ul>`:'<div class="muted" style="margin-top:6px">No ideas yet.</div>'}</div><div class="item"><div class="label">Recent lessons</div>${lessons.length?`<div class="list" style="margin-top:8px">${lessons.map(x=>`<div class="small">${esc(x)}</div>`).join('')}</div>`:'<div class="muted" style="margin-top:6px">No lessons yet.</div>'}</div>`; }
+function renderSecurity(){ const sec=(SNAP.security&&SNAP.security.security)||[]; $('securityList').innerHTML = sec.length?sec.slice().reverse().slice(0,30).map(it=>`<label class="item" style="display:block;cursor:pointer"><div class="row"><div><input type="checkbox" class="secbox" value="${esc(it.id||'')}" ${it.status==='queued_for_github'?'checked':''}> <strong>${esc(it.title||'Issue')}</strong></div><span class="pill ${it.severity==='high'?'bad':(it.severity==='med'?'warn':'good')}">${esc(it.severity||'info')}</span></div><div class="muted" style="margin-top:6px">${esc(it.file||'')} ${it.snippet?('• '+esc(it.snippet)):''}</div><div class="small" style="margin-top:6px">Status: ${esc(it.status||'open')}</div></label>`).join(''):'<div class="muted">No security findings queued. Run Scan Security.</div>'; const up=SNAP.update||{}; const gq=SNAP.google_drive_queue||{}; const gcount=(gq.items||[]).length; const apps=up.apps && typeof up.apps==='object'?Object.keys(up.apps).length:0; $('updateBox').innerHTML = `<div class="item"><div class="row"><strong>Update manifest</strong><span class="pill good">local + GH Actions</span></div><div class="muted" style="margin-top:6px">Version ${esc(up.version||'n/a')} • updated ${esc(up.updated||'n/a')} • phase ${esc(up.phase||'n/a')} • app entries ${apps}</div></div><div class="item"><div class="row"><strong>Workflows kept active</strong><span class="pill good">4 + pages</span></div><div class="muted" style="margin-top:6px">pages.yml, weekly-patch.yml, monthly-update.yml, wednesday-review.yml, deploy-update-worker.yml</div></div><div class="item"><div class="row"><strong>Auto-update</strong><span class="pill warn">partial</span></div><div class="muted" style="margin-top:6px">In-app update checks exist. Full auto-apply depends on signed manifests/release pipeline; security/fix items can be queued locally for Actions.</div></div><div class="item"><div class="row"><strong>Google Drive handoff queue</strong><span class="pill ${gcount?'warn':'good'}">${gcount?gcount+' pending':'empty'}</span></div><div class="muted" style="margin-top:6px">Status: ${esc(gq.status||'not configured')}. Saved locally to data/google_drive_queue.json; no credentials are stored here.</div></div>`; }
+async function refreshSnapshot(){ SNAP = await apiGet('/api/snapshot'); render(); }
+$('refreshComments').onclick = refreshSnapshot; $('refreshAll').onclick = refreshSnapshot;
+$('learnNow').onclick = async ()=>{ $('learnNow').disabled=true; try{ const r=await apiPost('/api/learn',{}); $('learnResult').innerHTML = `<div class="item"><div class="label">Learn result</div><div class="muted" style="margin-top:6px">${esc(r.lesson||'Learned.')}</div></div>` + (r.weak_points||[]).map(x=>`<div class="item"><strong>Weak point</strong><div class="muted" style="margin-top:6px">${esc(x)}</div></div>`).join(''); await refreshSnapshot(); } catch(e){ alert(e.message); } finally { $('learnNow').disabled=false; } };
+$('scanSecurity').onclick = async ()=>{ $('scanSecurity').disabled=true; try{ await apiPost('/api/security/scan',{}); await refreshSnapshot(); } catch(e){ alert(e.message);} finally { $('scanSecurity').disabled=false; } };
+$('queueSecurity').onclick = async ()=>{ const ids=[...document.querySelectorAll('.secbox:checked')].map(x=>x.value).filter(Boolean); try{ await apiPost('/api/security/queue-github',{ids}); await refreshSnapshot(); alert('Security items queued locally for GitHub Actions pickup.'); } catch(e){ alert(e.message);} };
+$('sendChat').onclick = async ()=>{ const t=$('chatInput'); const msg=t.value.trim(); if(!msg) return; $('sendChat').disabled=true; t.value=''; try{ await apiPost('/api/chat',{message:msg}); await refreshSnapshot(); } catch(e){ alert(e.message);} finally { $('sendChat').disabled=false; } };
+$('chatInput').addEventListener('keydown',(e)=>{ if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ $('sendChat').click(); }});
+$('newPlan').onclick = async ()=>{ const msg=prompt('Describe the app to plan:','Make an app that '); if(!msg) return; await apiPost('/api/app-plan/new',{message:msg}); await refreshSnapshot(); setPage('chat'); };
+$('buildApp').onclick = async ()=>{ if(!confirm('Run local app build now? This can take several minutes.')) return; $('buildApp').disabled=true; try{ const r=await apiPost('/api/build-app',{}); alert((r.ok?'Build completed.':'Build failed.') + '\n\n' + String(r.output||'').slice(-1200)); await refreshSnapshot(); } catch(e){ alert(e.message);} finally { $('buildApp').disabled=false; } };
+$('queuePublish').onclick = async ()=>{ const p=SNAP.plan; const platforms=prompt('Platforms (comma separated):','youtube,instagram,tiktok,facebook'); if(!platforms) return; const title=prompt('Title:', p?.publish?.title || p?.title || 'Slingshot Tools app'); if(title===null) return; const description=prompt('Description:', p?.publish?.description || ''); if(description===null) return; await apiPost('/api/publish/queue',{platforms:platforms.split(',').map(s=>s.trim()).filter(Boolean), title, description, link:'https://tbougnar.github.io/Slingshot-Tools/'}); await refreshSnapshot(); alert('Publish queued locally.'); };
 render();
+setInterval(()=>{ refreshSnapshot().catch(()=>{}); }, 30000);
 </script>
 </body>
 </html>"""
 
 
-def build_dashboard_html() -> str:
-    data_json = json.dumps(dashboard_data(), ensure_ascii=False)
-    return TEMPLATE.replace("__DASHBOARD_DATA__", data_json)
+def build_dashboard_html(token: str = "") -> str:
+    data_json = json.dumps(dashboard_data(), ensure_ascii=False).replace("</", "<\\/")
+    # Replace the token placeholder first: snapshot data can itself contain the
+    # literal "__DASHBOARD_TOKEN__" string (e.g. a security-scan snippet), and
+    # replacing it afterwards would inject the live token into embedded data.
+    return TEMPLATE.replace("__DASHBOARD_TOKEN__", token or "").replace("__DASHBOARD_DATA__", data_json)
 
 
 def main() -> int:

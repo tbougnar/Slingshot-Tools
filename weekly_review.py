@@ -32,6 +32,7 @@ EARNINGS = DATA / "earnings.json"
 POLLS = DATA / "polls.json"
 CATALOG = ROOT / "site" / "apps.json"
 WEEKLY = DATA / "weekly_review.md"
+GROWTH_BACKLOG = DATA / "growth_backlog.json"
 
 # The model backend (OpenRouter first, Groq fallback) lives in providers.py.
 # This file used to carry its own Groq URL, key and model.
@@ -144,6 +145,28 @@ def live_products() -> list:
     return out
 
 
+def growth_backlog_summary(limit: int = 6) -> dict:
+    """Compact growth backlog so the AI can prioritize and propose next ideas."""
+    data = load(GROWTH_BACKLOG, {})
+    ideas = data.get("ideas") if isinstance(data, dict) else []
+    if not isinstance(ideas, list):
+        ideas = []
+    todo = [i for i in ideas if isinstance(i, dict) and i.get("status") == "todo"]
+    todo.sort(key=lambda i: (int(i.get("priority") or 9), str(i.get("id") or "")))
+    return {
+        "goal": data.get("goal", "") if isinstance(data, dict) else "",
+        "todo_count": len(todo),
+        "top_todo": [
+            {
+                "id": i.get("id"), "channel": i.get("channel"),
+                "title": i.get("title"), "metric": i.get("metric"),
+                "priority": i.get("priority"),
+            }
+            for i in todo[:limit]
+        ],
+    }
+
+
 def facts() -> dict:
     """Everything the review is allowed to reason about."""
     rep = load(REPORT, {})
@@ -168,6 +191,7 @@ def facts() -> dict:
         "revenue": revenue(),
         "products": live_products(),
         "known_problems": len(load(FIXBOOK, [])),
+        "growth_backlog": growth_backlog_summary(),
     }
 
 
@@ -238,6 +262,8 @@ REVIEW_SYSTEM = (
     "Do not be encouraging for its own sake.\n"
     "When you see problems (zero votes, zero revenue, no engagement, bugs), research proven strategies "
     "and give actionable steps the system can take automatically next week.\n"
+    "You are also given a growth backlog. Pick the top 1-2 backlog items to execute next and propose "
+    "ONE new growth experiment the AI can apply itself (copy/site/video/workflow/data) with a metric.\n"
     "Answer with markdown only: a '## What happened' section, a '## What to "
     "change' section with at most five concrete changes (each should be implementable), and a '## Risk' "
     "section naming the biggest thing that could go wrong. Under 400 words."

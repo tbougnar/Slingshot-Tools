@@ -89,15 +89,16 @@ for name in ("signals", "goals", "check_exposure", "update_state",
 
 # ---- 3. nothing scratch may be committed
 print("\nNO SCRATCH FILES IN THE REPOSITORY\n")
-scratch = sorted(ROOT.glob("_*.py"))
-check("no _*.py scratch file is committed", not scratch,
-      ", ".join(p.name for p in scratch))
 r = subprocess.run(["git", "ls-files"], cwd=str(ROOT),
                    capture_output=True, text=True, timeout=120,
                    env=clean_env())
+scratch = [ln.strip() for ln in (r.stdout or "").splitlines()
+           if ln.strip().startswith("_") and ln.strip().endswith(".py")]
+check("no _*.py scratch file is committed", not scratch,
+      ", ".join(scratch))
 tracked = [ln for ln in (r.stdout or "").splitlines()
-           if ln.strip().startswith("_")]
-check("git tracks no underscore-named file", not tracked,
+           if ln.strip().startswith("_") and ln.strip().endswith(".py")]
+check("git tracks no _*.py scratch file", not tracked,
       ", ".join(tracked[:3]))
 
 # ---- 4. every module the pipeline needs is in the repository

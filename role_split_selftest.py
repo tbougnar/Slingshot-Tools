@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 import providers
+import workflow_paths as wp
 
 fails: list[str] = []
 
@@ -110,8 +111,7 @@ check("the compact prompt names the exact storage API the gate requires",
       "identifier localStorage" in maker and "localStorage.setItem" in maker)
 check("a rejected remake feeds its exact fault to the next attempt",
       "feedback=feedback" in maker and "feedback = \"; \".join(issues)" in maker)
-flow = (ROOT / ".github" / "workflows" / "remake-paid.yml").read_text(
-    encoding="utf-8")
+flow = wp.source("remake-paid.yml")
 check("the workflow sets a 3000-token builder budget",
       "BUILDER_MAX_TOKENS: '3000'" in flow)
 check("the remake waits out a transient credit hold",

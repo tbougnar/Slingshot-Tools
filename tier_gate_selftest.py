@@ -40,6 +40,7 @@ sys.path.insert(0, str(ROOT))
 APPS = ROOT / "site" / "apps"
 
 import make_app
+import workflow_paths as wp
 
 fails: list[str] = []
 
@@ -168,8 +169,7 @@ check("the repair lane reuses the exact paid source, not a rebuilt free one",
       "a paid-only catalog has no free edition to flip into a paid one")
 check("and it refuses a missing paid source instead of inventing one",
       "no paid source for" in _rb_code and "artifact" in _rb_code.lower())
-_rw = (ROOT / ".github" / "workflows" / "rebuild-paid.yml").read_text(
-    encoding="utf-8")
+_rw = wp.source("rebuild-paid.yml")
 check("the repair lane restores the private paid-build artifact",
       "name: paid-build" in _rw and "path: paid/" in _rw
       and "run-id: ${{ inputs.source_run_id }}" in _rw

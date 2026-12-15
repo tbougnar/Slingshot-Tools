@@ -13,7 +13,9 @@ import shutil
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import shorts_script as ss
+import workflow_paths as wp
 
 fails = []
 
@@ -119,8 +121,7 @@ finally:
 
 # GitHub's `false || 'true'` is true. That silent coercion made every real
 # Short run look dry to the announcement gate; keep the explicit form.
-_wf = ss.ROOT / ".github" / "workflows" / "shorts-publish.yml"
-_wf_text = _wf.read_text(encoding="utf-8") if _wf.exists() else ""
+_wf_text = wp.source("shorts-publish.yml")
 _ok = "DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}" in _wf_text
 print(("ok    " if _ok else "FAIL  "),
       "a real Short run is not treated as a dry run")

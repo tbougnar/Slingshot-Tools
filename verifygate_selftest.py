@@ -25,6 +25,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 import make_app
+import workflow_paths as wp
 
 fails: list[str] = []
 
@@ -176,7 +177,7 @@ try:
 finally:
     import shutil
     shutil.rmtree(_rt, ignore_errors=True)
-_verify_yml = source(".github/workflows/friday-verify.yml")
+_verify_yml = wp.source("friday-verify.yml")
 _verify_step = re.search(
     r"- name: Verify in a real browser.*?\n(.*?)\n      - name:", _verify_yml,
     re.S)

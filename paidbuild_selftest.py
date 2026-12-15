@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 import build_paid_only
 import make_app
+import workflow_paths as wp
 
 # These scenarios deliberately drive the builder into every failure path, so
 # they would otherwise fill the real audit log with BLOCKED and FAILED events
@@ -223,8 +224,7 @@ check("it reuses the paid source instead of rebuilding from a free edition",
       and "set_edition(html" not in _rp_code,
       "a paid-only catalog has no free edition to flip into a paid one")
 
-_rw = (ROOT / ".github" / "workflows" / "rebuild-paid.yml").read_text(
-    encoding="utf-8")
+_rw = wp.source("rebuild-paid.yml")
 check("the repair lane restores the verifier's private paid artifact",
       "name: paid-build" in _rw and "path: paid/" in _rw
       and "run-id: ${{ inputs.source_run_id }}" in _rw,

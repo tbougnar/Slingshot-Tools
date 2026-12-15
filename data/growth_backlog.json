@@ -1,0 +1,22 @@
+﻿{
+  "updated": "2026-12-14",
+  "goal": "Grow Slingshot Tools from zero/low visibility to consistent traffic and first sales. Focus on reach first, then conversion.",
+  "rules": [
+    "Prefer actions that can be executed with existing repo/site/Discord/YouTube/itch.io channels.",
+    "Do not spam, fake reviews, or buy traffic.",
+    "Every idea must have a measurable signal (clicks, stars, downloads, votes, sales).",
+    "Keep the core promise: offline Windows tools, one-time $3, no account."
+  ],
+  "ideas": [
+    {"id":"G001","status":"todo","channel":"seo","title":"Create problem-first landing pages","action":"Add site pages for 'batch rename files Windows', 'rename multiple files offline', and 'PowerToys PowerRename alternative'. Include screenshots/GIF, FAQ, download CTA, and internal links from homepage/apps pages.","metric":"Search Console impressions/clicks to those pages","priority":1},
+    {"id":"G002","status":"todo","channel":"video","title":"Real before/after demo Shorts","action":"Use the existing shorts pipeline to publish 15-20s real demos: messy folder -> renamed folder using Batch File Renamer. Add clear CTA URL in description/pinned comment.","metric":"YouTube views, CTR to site, downloads","priority":1},
+    {"id":"G003","status":"todo","channel":"distribution","title":"List on software directories","action":"Submit each app to AlternativeTo, Softpedia, MajorGeeks, and relevant GitHub awesome-lists (Windows tools/utilities). Use real screenshots and the GitHub Pages URL.","metric":"Referral visits and backlinks","priority":1},
+    {"id":"G004","status":"todo","channel":"product-led","title":"Make the free/basic edition shareable","action":"Add a non-annoying 'Export renaming preview' or before/after summary users can copy/share; include app name and site URL in exported report only when user chooses export.","metric":"Shares, referral visits","priority":2},
+    {"id":"G005","status":"todo","channel":"store","title":"Fix buy path and trust","action":"Ensure every paid app has a working itch/Payhip buy URL, real screenshots, clear offline/privacy copy, and install/update instructions. Remove placeholder builds before promotion.","metric":"Conversion rate (visits to sales)","priority":1},
+    {"id":"G006","status":"todo","channel":"community","title":"Turn Discord ballot into public proof","action":"Post ballot/results summaries publicly (Discord announcements + site/news snippet). Ask for real use-cases to pick next tool; close loop by shipping requested feature.","metric":"Ballot votes, Discord joins, repeat voters","priority":2},
+    {"id":"G007","status":"todo","channel":"content","title":"Publish practical how-to posts","action":"Write short guides: 'How to batch rename photos', 'How to clean invoice filenames', 'How to rename MP3s'. Each ends with the tool as the fastest offline option.","metric":"Organic visits, time on page","priority":2},
+    {"id":"G008","status":"todo","channel":"partnerships","title":"Niche community outreach","action":"Answer real questions in Windows/sysadmin/photo communities where batch renaming is asked; only mention the tool when it directly solves the question.","metric":"Referral traffic, mentions","priority":3},
+    {"id":"G009","status":"todo","channel":"release","title":"Weekly changelog as marketing","action":"For every weekly patch, publish a changelog with a 10-second GIF and one user-visible benefit. Post to GitHub Releases, site, Discord, and itch devlog.","metric":"Returning visitors, update clicks","priority":2},
+    {"id":"G010","status":"todo","channel":"offer","title":"Bundle and launch offer","action":"Create a 'Slingshot Utilities Pack' bundle page (all 4 tools) with a clear one-time price and comparison to subscriptions. Use limited launch announcement, not fake scarcity.","metric":"Bundle sales, average order value","priority":3}
+  ]
+}

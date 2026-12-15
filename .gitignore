@@ -153,3 +153,13 @@ errors/
 
 # Private dashboard secret (local only)
 data/dashboard_secret.json
+
+# Local manager runtime data: owner chat, plans, queues, and learned notes.
+# These are private to this PC and must never be published or committed.
+data/manager_brain.json
+data/manager_chat.json
+data/manager_queue.json
+data/manager_app_plans.json
+data/publish_queue.json
+data/security_github_queue.json
+data/google_drive_queue.json

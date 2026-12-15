@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 from testenv import clean_env as testenv_clean_env
 
 import itch_publish as ip
+import workflow_paths as wp
 
 fails = []
 
@@ -158,8 +159,7 @@ check("it does not print the SystemExit message as a failure",
       "nothing to advertise" not in combined2 or r.returncode == 0)
 
 print("\nTHE WORKFLOW GATE READS THE REAL EXIT CODE\n")
-wf = (ROOT / ".github" / "workflows" / "friday-verify.yml").read_text(
-    encoding="utf-8")
+wf = wp.source("friday-verify.yml")
 check("the gate still fails when the publish step did not succeed",
       "steps.publish.outcome" in wf)
 check("and succeeds only when it did",
@@ -222,8 +222,7 @@ print("\nA WEEK WITH NO NEW APP MUST NOT REPUBLISH THE LAST ONE\n")
 # where the model had a bad run produces no candidate. The installer job would
 # then upload whatever paid build happened to be in paid/ and publish last
 # week's product as though it were new.
-_wf = yaml.safe_load((ROOT / ".github" / "workflows" / "friday-verify.yml")
-                    .read_text(encoding="utf-8"))
+_wf = yaml.safe_load(wp.source("friday-verify.yml"))
 check("the verify job reports whether there is anything new",
       any(s.get("id") == "fresh" for s in _wf["jobs"]["verify"]["steps"]))
 check("and exposes it as an output",
@@ -313,8 +312,7 @@ print("\nA RELEASE MUST ACTUALLY REACH THE PUBLIC SITE\n")
 # changed when a person pushed. Run 38594364070 verified pomodoro-timer and
 # https://tbougnar.github.io/Slingshot-Tools/apps/pomodoro-timer-basic/ was
 # 404 afterwards.
-_vwf = (ROOT / ".github" / "workflows" / "friday-verify.yml").read_text(
-    encoding="utf-8")
+_vwf = wp.source("friday-verify.yml")
 check("no commit the release makes suppresses the deploy",
       "[skip ci]" not in _vwf,
       "[skip ci] stops the only workflow that publishes the site")
@@ -324,8 +322,7 @@ check("and pages deploys on a push that touches site/",
       any("site/**" in str(p) for p in
           (_pg.get(True, {}).get("push", {}).get("paths") or [])))
 for _w in ("friday-build.yml", "friday-verify.yml"):
-    _d = yaml.safe_load((ROOT / ".github" / "workflows" / _w)
-                        .read_text(encoding="utf-8"))
+    _d = yaml.safe_load(wp.source(_w))
     _on = _d.get(True, {})
     check(f"{_w} does not run on a push, so removing [skip ci] cannot loop",
           "push" not in _on, f"it triggers on push: {_on}")
@@ -503,8 +500,7 @@ try:
 finally:
     ip.CHANNEL = _realc
 
-_wftext = (ROOT / ".github" / "workflows" / "friday-verify.yml").read_text(
-    encoding="utf-8")
+_wftext = wp.source("friday-verify.yml")
 check("and no job pins one channel for everything",
       "ITCH_CHANNEL" not in _wftext,
       "a pinned channel overrides the per-product one and puts every product "

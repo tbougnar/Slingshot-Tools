@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 from testenv import clean_env
+import workflow_paths as _wp
 from pathlib import Path as _P
 
 HERE = _P(__file__).resolve().parent
@@ -28,15 +29,20 @@ py_files = sorted(p for p in R.rglob("*.py")
 # reference after the local copy was deleted: cleanroom_selftest.py copies
 # exactly what git tracks, so it would have carried a file that does not exist
 # and the audit would have read it as a syntax error on a clean machine.
-for _p in sorted(R.glob("_*.py")):
-    problems.append((_p.name, "a scratch file must not be committed"))
+_ls = subprocess.run(["git", "ls-files"], cwd=str(R),
+                     capture_output=True, text=True, env=clean_env())
+for _name in (_ls.stdout or "").splitlines():
+    if _name.startswith("_") and _name.endswith(".py"):
+        problems.append((_name, "a scratch file must not be committed"))
 
 print(f"scanning {len(py_files)} python files\n")
 
 BUILTINS = set(dir(builtins))
 
 for f in py_files:
-    src = f.read_text(encoding="utf-8", errors="replace")
+    # utf-8-sig keeps Windows-authored files with a BOM parseable. A BOM is
+    # valid at the start of a Python file; it is not a syntax error.
+    src = f.read_text(encoding="utf-8-sig", errors="replace")
     try:
         tree = ast.parse(src, filename=str(f))
     except SyntaxError as e:
@@ -182,7 +188,7 @@ WEEKLY_STAGES = {
                           "budget.py", "selftest.py"],
 }
 for name, scripts in WEEKLY_STAGES.items():
-    path = wf_dir / name
+    path = _wp.path(name)
     if not path.exists():
         problems.append(("-", f"weekly stage missing: {name}"))
         continue
@@ -226,7 +232,7 @@ except Exception as _e:  # noqa: BLE001
 for name in ("monday-vote.yml", "wednesday-review.yml", "friday-build.yml",
              "friday-verify.yml", "monthly-update.yml", "weekly-patch.yml",
              "daily-improve.yml"):
-    path = wf_dir / name
+    path = _wp.path(name)
     if path.exists() and "budget.py check" not in path.read_text(encoding="utf-8"):
         problems.append(("-", f"{name} runs without checking the budget"))
 
