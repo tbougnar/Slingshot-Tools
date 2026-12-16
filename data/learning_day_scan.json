@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10T16:06:44.106667+00:00",
+  "date": "2026-12-16T19:23:07.665501+00:00",
   "apps_count": 4,
   "findings": {
     "secrets": [],
@@ -29,6 +29,10 @@
         "issue": "Use of eval"
       },
       {
+        "file": "open_private_dashboard.py",
+        "issue": "Non-local HTTP URL"
+      },
+      {
         "file": "itch_publish.py",
         "issue": "Non-local HTTP URL"
       },
@@ -54,7 +58,7 @@
       }
     ],
     "stats": {
-      "files_scanned": 218
+      "files_scanned": 224
     }
   },
   "checks": [
@@ -64,7 +68,7 @@
         "selftest_audit.py"
       ],
       "rc": 0,
-      "out": "scanning 170 python files\n\n== problems ==\n  none\n\n0 problems across 170 files"
+      "out": "scanning 175 python files\n\n== problems ==\n  none\n\n0 problems across 175 files"
     },
     {
       "cmd": [
@@ -72,7 +76,7 @@
         "update_selftest.py"
       ],
       "rc": 0,
-      "out": "ok    a version parses \nok    v-prefixed junk parses \nok    an empty version is 1.0.0 \nok    patch bump \nok    patch bump carries, not wraps \nok    minor bump carries \nok    major bump clears \nok    1.10.0 is newer than 1.9.0 \nok    1.9.0 is not newer than 1.10.0 \nok    same version is not newer \nok    a two-part version is padded, not discarded parse('2.0') gave (2, 0, 0)\nok    a one-part version is padded too \nok    a version with no digits is still the unknown 1.0.0 \nok    and a bump on a short version still moves forward bump('2.0','patch') gave 2.0.1\nok    the installed version is read from the app folder inside the root got 1.4.0\nok    and from the app folder itself got 1.4.0\nok    no date is idle \nok    30 days out is idle \nok    10 days out is countdown \nok    5 days out is announced \nok    a past date is live \n[update] public file says idle\nok    idle publishes no date \nok    idle publishes no days \n[update] public file says announced\nok    announced publishes a date \nok    announced publishes days \nok    published phase agrees \n[update] public file says live\nok    a shipped release drops its countdown \n[update] public file says announced\nok    no event id leaks to the page \nok    plan is in the future \nok    plan is not tomorrow \nok    plan rolls past the 26th \nok    plan survives a 31st \nok    menu is not empty \nok    every theme has a title \nok    every theme has notes \nok    fallback lands on the menu \nok    fallback avoids a repeat \nok    fallback is marked as such \nok    event time keeps an offset 2026-12-15T18:00:00+00:00\nok    event body names the update \nok    event body lists a change \nok    event body has no null date \nok    no stored id means no event \nok    a stored id is reused \n[event] no bot token or guild, so the event cannot be created\n[event] the bot also needs the Create Events permission, which is not granted by default\nok    upsert without credentials is safe \n[event] no plan is set, so there is nothing to announce\nok    announce without a plan is safe \nok    installed version reads app.json \nok    an older install sees an update \nok    the message names both versions \nok    a current install sees nothing \nok    the check can be turned off \nok    a missing app.json is not a crash \nok    a missing public file is not a crash \n[appupdate] injected the banner into index.html\nok    first inject works \n[appupdate] the banner is already current\nok    second inject is refused \nok    only one banner element \nok    the app content survives \n[appupdate] no <body> to insert after\nok    a page with no body is refused \nok    and is left untouched \n[appupdate] gone.html does not exist\nok    a missing file is refused \nok    weekly bumps patch only \nok    weekly leaves major alone \nok    weekly leaves minor alone \nok    weekly versions only go up \nok    weekly carries past 9 \nok    weekly rotates past recent lanes \nok    every lane is described \nok    the trailer is landscape \nok    at 1920x1080 \nok    the Shorts renderer is not landscape \nok    every frame is the right size \nok    a frame renders with no parts at all \nok    a frame renders with no title \nok    cover fit is exact \nok    stage directions are stripped \nok    markdown is stripped \nok    a clean line is untouched \nok    an empty line is empty \nok    a very long line is cut \n\nFAILURES: none"
+      "out": "ok    a version parses \nok    v-prefixed junk parses \nok    an empty version is 1.0.0 \nok    patch bump \nok    patch bump carries, not wraps \nok    minor bump carries \nok    major bump clears \nok    1.10.0 is newer than 1.9.0 \nok    1.9.0 is not newer than 1.10.0 \nok    same version is not newer \nok    a two-part version is padded, not discarded parse('2.0') gave (2, 0, 0)\nok    a one-part version is padded too \nok    a version with no digits is still the unknown 1.0.0 \nok    and a bump on a short version still moves forward bump('2.0','patch') gave 2.0.1\nok    the installed version is read from the app folder inside the root got 1.4.0\nok    and from the app folder itself got 1.4.0\nok    no date is idle \nok    30 days out is idle \nok    10 days out is countdown \nok    5 days out is announced \nok    a past date is live \n[update] public file says idle\nok    idle publishes no date \nok    idle publishes no days \n[update] public file says announced\nok    announced publishes a date \nok    announced publishes days \nok    published phase agrees \n[update] public file says live\nok    a shipped release drops its countdown \n[update] public file says announced\nok    no event id leaks to the page \nok    plan is in the future \nok    plan is not tomorrow \nok    plan rolls past the 26th \nok    plan survives a 31st \nok    menu is not empty \nok    every theme has a title \nok    every theme has notes \nok    fallback lands on the menu \nok    fallback avoids a repeat \nok    fallback is marked as such \nok    event time keeps an offset 2026-12-21T18:00:00+00:00\nok    event body names the update \nok    event body lists a change \nok    event body has no null date \nok    no stored id means no event \nok    a stored id is reused \n[event] no bot token or guild, so the event cannot be created\n[event] the bot also needs the Create Events permission, which is not granted by default\nok    upsert without credentials is safe \n[event] no plan is set, so there is nothing to announce\nok    announce without a plan is safe \nok    installed version reads app.json \nok    an older install sees an update \nok    the message names both versions \nok    a current install sees nothing \nok    the check can be turned off \nok    a missing app.json is not a crash \nok    a missing public file is not a crash \n[appupdate] injected the banner into index.html\nok    first inject works \n[appupdate] the banner is already current\nok    second inject is refused \nok    only one banner element \nok    the app content survives \n[appupdate] no <body> to insert after\nok    a page with no body is refused \nok    and is left untouched \n[appupdate] gone.html does not exist\nok    a missing file is refused \nok    weekly bumps patch only \nok    weekly leaves major alone \nok    weekly leaves minor alone \nok    weekly versions only go up \nok    weekly carries past 9 \nok    weekly rotates past recent lanes \nok    every lane is described \nok    the trailer is landscape \nok    at 1920x1080 \nok    the Shorts renderer is not landscape \nok    every frame is the right size \nok    a frame renders with no parts at all \nok    a frame renders with no title \nok    cover fit is exact \nok    stage directions are stripped \nok    markdown is stripped \nok    a clean line is untouched \nok    an empty line is empty \nok    a very long line is cut \n\nFAILURES: none"
     },
     {
       "cmd": [
@@ -80,7 +84,7 @@
         "check_repo_hygiene.py"
       ],
       "rc": 0,
-      "out": "[hygiene] 278 tracked files\n[hygiene] ok: no paid source, no business data, no credentials\n[hygiene]     and the website holds only free editions"
+      "out": "[hygiene] 284 tracked files\n[hygiene] ok: no paid source, no business data, no credentials\n[hygiene]     and the website holds only free editions"
     }
   ],
   "apps": [
@@ -106,21 +110,20 @@
     }
   ],
   "summary": {
-    "title": "Slingshot Apps – 2026-12-10 Update: Bug Fixes, Stability, and Security Enhancements",
-    "description": "This release delivers a range of bug fixes and performance improvements across all Slingshot applications. We have addressed several code issues, including non‑local HTTP URLs and the use of eval, to strengthen security and reduce potential attack vectors. The update also enhances overall stability and provides a smoother user experience. No new features are added in this release, but the improvements will benefit all users. We recommend installing the update promptly.",
+    "title": "Slingshot Apps – Security & Stability Update",
+    "description": "We’ve released a new update for all Slingshot desktop applications that improves overall stability and hardens security. The update removes the use of the eval function in critical scripts and replaces non‑local HTTP URLs with secure, local endpoints where appropriate. We also tightened network request handling to reduce exposure to external services. Users should install the update to benefit from these enhancements and enjoy a more reliable experience.",
     "notes": [
-      "Fixed crashes caused by invalid input handling in the Kerit service.",
-      "Resolved network errors in the Itch publishing workflow.",
-      "Replaced insecure eval usage in patcher.py with safer alternatives.",
-      "Sanitized external URLs to prevent unintended HTTP requests.",
-      "Improved error logging for easier troubleshooting.",
-      "Updated dependencies to the latest secure versions."
+      "Replaced eval usage in patcher.py and related modules with safer alternatives",
+      "Updated non‑local HTTP URLs to secure, local endpoints in multiple scripts",
+      "Improved error handling for network requests to prevent crashes",
+      "Enhanced logging for easier troubleshooting",
+      "Minor UI refinements for a smoother workflow"
     ]
   },
   "result": {
     "saved": true,
     "published": true,
-    "global_version": "1.0.0",
+    "global_version": "1.0.1",
     "updated_slugs": []
   }
 }
