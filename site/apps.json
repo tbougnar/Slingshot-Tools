@@ -3,7 +3,7 @@
     "slug": "lifeos",
     "base_slug": "lifeos",
     "title": "LifeOS",
-    "tier": "basic",
+    "tier": "full",
     "tag": "lifeos",
     "blurb": "LifeOS",
     "tags": [
@@ -11,14 +11,14 @@
     ],
     "url": "https://tbougnar.github.io/Slingshot-Tools/apps/lifeos/",
     "download": "",
-    "price": 0.0,
-    "free": true,
+    "price": 5.0,
+    "free": false,
     "differences": [],
     "published": true,
     "badge": "New",
     "date": "2026-12-17",
-    "price_source": "free web app",
-    "price_reason": "built and published from Owners Monitor",
+    "price_source": "manual",
+    "price_reason": "price changed in Owners Monitor",
     "version": "1.0.0"
   },
   {
