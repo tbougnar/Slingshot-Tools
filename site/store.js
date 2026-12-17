@@ -191,6 +191,10 @@
     return !!a && a.tier !== "basic" && a.published !== false && !!a.itch_url;
   }
 
+  function onSaleFree(a) {
+    return !!a && a.tier === "basic" && a.published !== false && !!a.url;
+  }
+
   function family(list) {
     var by = {};
     (Array.isArray(list) ? list : []).forEach(function (a) {
@@ -199,10 +203,18 @@
     });
     return Object.keys(by).map(function (k) {
       var paid = by[k].filter(onSale);
-      if (!paid.length) return null;
-      var full = paid[0];
-      return { key: k, lead: full, full: full,
-               diffs: full.differences || [], onSale: true };
+      if (paid.length) {
+        var full = paid[0];
+        return { key: k, lead: full, full: full,
+                 diffs: full.differences || [], onSale: true };
+      }
+      var free = by[k].filter(onSaleFree);
+      if (free.length) {
+        var basic = free[0];
+        return { key: k, lead: basic, basic: basic, full: null,
+                 diffs: [], onSale: true, free: true };
+      }
+      return null;
     }).filter(Boolean);
   }
 
@@ -347,6 +359,7 @@
         '" loading="lazy">';
     }
 
+    var isFree = !!(a.free || a.tier === "basic");
     var nav = ["Overview", "Library", "Settings", "Help"];
     var sidebar = nav.map(function (n, i) {
       var active = i === 0;
@@ -377,11 +390,11 @@
       : '<rect x="330" y="294" width="344" height="160" rx="14" fill="' + lane + '" stroke="' + line + '"/>' +
         '<text x="360" y="334" fill="' + dim + '" font-size="14">BUILT FOR</text>' +
         '<text x="360" y="382" fill="' + ink + '" font-size="28" font-weight="600">' + tag + '</text>' +
-        '<text x="360" y="418" fill="' + dim + '" font-size="15">Offline · Windows</text>' +
+        '<text x="360" y="418" fill="' + dim + '" font-size="15">' + (isFree ? 'Browser · Offline' : 'Offline · Windows') + '</text>' +
         '<rect x="694" y="294" width="346" height="160" rx="14" fill="' + lane + '" stroke="' + line + '"/>' +
         '<text x="724" y="334" fill="' + dim + '" font-size="14">LICENSE</text>' +
-        '<text x="724" y="382" fill="' + ink + '" font-size="28" font-weight="600">One-time</text>' +
-        '<text x="724" y="418" fill="' + dim + '" font-size="15">Yours forever</text>';
+        '<text x="724" y="382" fill="' + ink + '" font-size="28" font-weight="600">' + (isFree ? 'Free' : 'One-time') + '</text>' +
+        '<text x="724" y="418" fill="' + dim + '" font-size="15">' + (isFree ? 'Open in browser' : 'Yours forever') + '</text>';
 
     return '<svg viewBox="0 0 1200 820" xmlns="http://www.w3.org/2000/svg" role="img" ' +
       'aria-label="Preview of ' + title + '" preserveAspectRatio="xMidYMid meet">' +

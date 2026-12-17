@@ -72,28 +72,30 @@
       const pay=S.checkoutUrl([item]);
       const esc=S.esc;
       const thumb=(mode,label)=>'<button class="thumb'+(mode==="dark"?" on":"")+'" type="button" data-shot="'+mode+'" aria-label="'+esc(label)+'">'+S.shot(item,mode)+'</button>';
+      const free=!!(a.free||a.tier==="basic");
       page.innerHTML=
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Store</a><span>/</span><span>'+esc(title)+'</span></nav>'+
         '<div class="product-layout">'+
           '<div><div class="gallery-main" id="galleryMain">'+S.shot(item,"dark")+'</div>'+
           '<div class="thumbs">'+thumb("dark","Main view")+thumb("light","Light view")+thumb("detail","Detail view")+'</div></div>'+
           '<div class="buy-panel">'+
-            '<span class="label">'+esc(a.tag||"tool")+' · Windows · paid app</span>'+
+            '<span class="label">'+esc(a.tag||"tool")+' · '+(free?'Free web app':'Windows · paid app')+'</span>'+
             '<h1>'+esc(title)+'</h1>'+
-            '<div class="buy-price tabular">'+price+'</div>'+
+            '<div class="buy-price tabular">'+(free?'Free':price)+'</div>'+
             '<div class="buy-buttons">'+
-              (pay?'<a class="btn primary" href="'+esc(pay)+'">Buy on Payhip</a>':'')+
-              '<button class="btn primary" type="button" data-add="'+esc(S.slugOf(item))+'">Add to cart</button>'+
-              (buy?'<a class="btn" href="'+esc(buy)+'">Buy on itch.io</a>':'')+
+              (free?'<a class="btn primary" href="'+esc(a.url||"")+'" target="_blank" rel="noopener">Open app</a>':
+                ((pay?'<a class="btn primary" href="'+esc(pay)+'">Buy on Payhip</a>':'')+
+                 '<button class="btn primary" type="button" data-add="'+esc(S.slugOf(item))+'">Add to cart</button>'+
+                 (buy?'<a class="btn" href="'+esc(buy)+'">Buy on itch.io</a>':'')))+
             '</div>'+
-            '<p class="buy-note">One payment, no subscription. Payhip calculates tax and the final total; the itch.io link stays here as a fallback.</p>'+
+            '<p class="buy-note">'+(free?'Free web app. Runs in your browser and saves data on your device.':'One payment, no subscription. Payhip calculates tax and the final total; the itch.io link stays here as a fallback.')+'</p>'+
             '<p class="product-desc">'+esc(a.blurb||"")+'</p>'+
             '<div class="details">'+
-              '<div><span>Platform</span><span>Windows</span></div>'+
+              '<div><span>Platform</span><span>'+(free?'Web browser':'Windows')+'</span></div>'+
               '<div><span>Connection</span><span>Works offline</span></div>'+
               '<div><span>Account</span><span>Not required</span></div>'+
-              '<div><span>License</span><span>One-time purchase</span></div>'+
-              '<div><span>Delivery</span><span>Instant download</span></div>'+
+              '<div><span>License</span><span>'+(free?'Free to use':'One-time purchase')+'</span></div>'+
+              '<div><span>Delivery</span><span>'+(free?'Opens now':'Instant download')+'</span></div>'+
             '</div>'+
           '</div>'+
         '</div>';
