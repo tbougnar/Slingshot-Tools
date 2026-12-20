@@ -1,11 +1,21 @@
 {
-  "version": "1.0.1",
-  "updated": "2026-12-16",
-  "next_major": null,
-  "next_major_title": null,
-  "next_major_notes": [],
-  "discord_event_id": null,
-  "last_trailer": null,
+  "version": "2.0.0",
+  "updated": "2026-12-20",
+  "next_major": "2027-01-26T18:00:00+00:00",
+  "next_major_title": "Loads Lightening: 2x Faster App",
+  "next_major_notes": [
+    "2x faster app launch and navigation.",
+    "Improved memory management for smoother performance.",
+    "Reduced load times for a snappier experience."
+  ],
+  "discord_event_id": "1584210294043971584",
+  "last_trailer": {
+    "file": "dist/trailer/release-trailer.mp4",
+    "version": "2.0.0",
+    "slug": "release",
+    "seconds": 23.2,
+    "title": "Loads Lightening: 2x Faster App"
+  },
   "last_update_title": null,
   "last_update_description": "",
   "last_update_notes": [],
@@ -64,5 +74,6 @@
       "Ready for new paid-only builds"
     ],
     "released": "2026-11-21"
-  }
+  },
+  "next_major_theme": "speed"
 }
