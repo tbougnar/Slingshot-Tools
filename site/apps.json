@@ -1,151 +1,24 @@
 [
   {
-    "slug": "lifeos",
-    "base_slug": "lifeos",
-    "title": "LifeOS",
-    "tier": "full",
-    "tag": "lifeos",
-    "blurb": "LifeOS",
-    "tags": [
-      "lifeos"
-    ],
-    "url": "https://tbougnar.github.io/Slingshot-Tools/apps/lifeos/",
-    "download": "",
-    "price": 5.0,
-    "free": false,
-    "differences": [],
-    "published": true,
-    "badge": "New",
-    "date": "2026-12-17",
-    "price_source": "manual",
-    "price_reason": "price changed in Owners Monitor",
-    "version": "1.0.0"
-  },
-  {
-    "slug": "unit-converter",
-    "base_slug": "unit-converter",
-    "title": "Unit converter",
-    "tier": "full",
-    "tag": "unit",
-    "blurb": "Unit converter is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
-    "tags": [
-      "unit",
-      "converter"
-    ],
-    "url": "",
-    "download": "",
-    "price": 1.0,
-    "free": false,
-    "differences": [],
-    "published": true,
-    "badge": "New",
-    "date": "2026-11-25",
-    "price_source": "manual",
-    "price_reason": "price changed in Owners Monitor",
-    "itch_url": "https://slingshot-tools.itch.io/unit-converter",
-    "built": true,
-    "shots": {
-      "dark": "shots/unit-converter-dark.png",
-      "light": "shots/unit-converter-light.png",
-      "detail": "shots/unit-converter-detail.png"
-    },
-    "shot_source": "simulated",
-    "version": "1.0.9"
-  },
-  {
-    "slug": "dev-converter",
-    "base_slug": "dev-converter",
-    "title": "Developer unit converter",
-    "tier": "full",
-    "tag": "dev",
-    "blurb": "Developer unit converter is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
-    "tags": [
-      "dev",
-      "developer",
-      "unit",
-      "converter"
-    ],
-    "url": "",
-    "download": "",
-    "price": 1.0,
-    "free": false,
-    "differences": [],
-    "published": true,
-    "badge": "New",
-    "date": "2026-11-25",
-    "price_source": "manual",
-    "price_reason": "price changed in Owners Monitor",
-    "itch_url": "https://slingshot-tools.itch.io/dev-converter",
-    "shots": {
-      "dark": "shots/dev-converter-dark.png",
-      "light": "shots/dev-converter-light.png",
-      "detail": "shots/dev-converter-detail.png"
-    },
-    "shot_source": "simulated",
-    "version": "1.0.9",
-    "built": true
-  },
-  {
-    "slug": "file-renamer",
-    "base_slug": "file-renamer",
-    "title": "Batch file renamer",
-    "tier": "full",
-    "tag": "file",
-    "blurb": "Batch file renamer is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
-    "tags": [
-      "file",
-      "batch",
-      "renamer"
-    ],
-    "url": "",
-    "download": "",
-    "price": 1.0,
-    "free": false,
-    "differences": [],
-    "published": true,
-    "badge": "New",
-    "date": "2026-11-24",
-    "price_source": "manual",
-    "price_reason": "price changed in Owners Monitor",
-    "itch_url": "https://slingshot-tools.itch.io/file-renamer",
-    "built": true,
-    "shots": {
-      "dark": "shots/file-renamer-dark.png",
-      "light": "shots/file-renamer-light.png",
-      "detail": "shots/file-renamer-detail.png"
-    },
-    "shot_source": "simulated",
-    "version": "1.0.9"
-  },
-  {
-    "slug": "password-manager",
-    "base_slug": "password-manager",
-    "title": "Offline password manager",
-    "tier": "full",
+    "slug": "password-manager-offline-html-with",
+    "base_slug": "password-manager-offline-html-with",
+    "title": "Password Manager Offline Html With",
+    "tier": "basic",
     "tag": "password",
-    "blurb": "Offline password manager is a premium offline Windows tool. Buy once and keep it: no account, no subscription, and your data never leaves your device.",
+    "blurb": "make a password manager offline html app with localStorage saving and dark theme",
     "tags": [
-      "password",
-      "manager"
+      "password"
     ],
-    "url": "",
+    "url": "https://tbougnar.github.io/Slingshot-Tools/apps/password-manager-offline-html-with/",
     "download": "",
-    "price": 1.0,
-    "free": false,
+    "price": 0.0,
+    "free": true,
     "differences": [],
     "published": true,
     "badge": "New",
-    "date": "2026-11-24",
-    "price_source": "manual",
-    "price_reason": "price changed in Owners Monitor",
-    "itch_url": "https://slingshot-tools.itch.io/password-manager",
-    "shots": {
-      "dark": "shots/password-manager-dark.png",
-      "light": "shots/password-manager-light.png",
-      "detail": "shots/password-manager-detail.png"
-    },
-    "shot_source": "app",
-    "version": "1.0.9",
-    "built": true
+    "date": "2026-12-22",
+    "price_source": "free web app",
+    "price_reason": "built and published from Owners Monitor",
+    "version": "1.0.0"
   }
 ]
