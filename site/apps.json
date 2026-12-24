@@ -1,5 +1,27 @@
 [
   {
+    "slug": "small-html-to-do-in-this",
+    "base_slug": "small-html-to-do-in-this",
+    "title": "Small Html To-do In This",
+    "tier": "basic",
+    "tag": "small",
+    "blurb": "Make a small HTML to-do app in this folder.",
+    "tags": [
+      "small"
+    ],
+    "url": "https://tbougnar.github.io/Slingshot-Tools/apps/small-html-to-do-in-this/",
+    "download": "",
+    "price": 0.0,
+    "free": true,
+    "differences": [],
+    "published": true,
+    "badge": "New",
+    "date": "2026-12-24",
+    "price_source": "free web app",
+    "price_reason": "built and published from Owners Monitor",
+    "version": "1.0.0"
+  },
+  {
     "slug": "password-manager-offline-html-with",
     "base_slug": "password-manager-offline-html-with",
     "title": "Password Manager Offline Html With",

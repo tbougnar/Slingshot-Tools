@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+body {font: 12px Arial; margin: 0; padding: 0;}
+.container {display: flex;flex-wrap: wrap;}
+.input-group {margin: 10px;}
+.input-group label {display: inline;}
+.input-group input {width: 100%;padding: 5px;}
+.input-group button {background: #4CAF50;color:white;padding: 10px;border:none;border-radius:5px;cursor:pointer;}
+.input-group button:hover {background: #45a049}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Small Html To-do In This</h1>
+  <p>Enter tasks here. Save with localStorage.</p>
+  <div class="input-group">
+    <label>Task:</label>
+    <input type="text" id="taskInput">
+  </div>
+  <div class="input-group">
+    <button onclick="addTask()">Add</button>
+  </div>
+  <div class="input-group">
+    <button onclick="viewTasks()">View</button>
+  </div>
+  <div id="taskList"></div>
+</div>
+
+<script>
+localStorageValue = localStorage.getItem('tasks');
+if (localStorageValue) tasks = JSON.parse(localStorageValue);
+document.getElementById('taskInput').value = tasks || '';
+
+function saveTask(task) {
+  localStorage.setItem('tasks', JSON.stringify(tasks));
+}
+
+function addTask() {
+  const input = document.getElementById('taskInput');
+  if (input.value.trim()) {
+    tasks.push(input.value);
+    input.value = '';
+    saveTask(input.value);
+  }
+}
+
+function viewTasks() {
+  const list = document.getElementById('taskList');
+  list.innerHTML = '';
+  if (tasks.length === 0) {
+    list.innerHTML = 'No tasks saved';
+  } else {
+    tasks.forEach((task, index) => {
+      const div = document.createElement('div');
+      div.textContent = task;
+      list.appendChild(div);
+    });
+  }
+}
+</script>
+</body>
+</html>
