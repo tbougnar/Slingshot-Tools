@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import socket
 import sys
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -85,6 +87,41 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return {}
 
+    def _live(self, parsed) -> None:
+        """Server-Sent Events stream that fires when dashboard data changes."""
+        qs = parse_qs(parsed.query or "")
+        if (qs.get("once") or [""])[0] in ("1", "true", "yes"):
+            self._json(200, {"ok": True, "version": manager_service.live_signature(), "at": manager_service._now()})
+            return
+        self.protocol_version = "HTTP/1.1"
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "keep-alive")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+        try:
+            last = manager_service.live_signature()
+            self.wfile.write(b"event: hello\ndata: {\"ok\": true}\n\n")
+            self.wfile.flush()
+            last_ping = time.time()
+            while True:
+                time.sleep(0.35)
+                now = manager_service.live_signature()
+                if now != last:
+                    last = now
+                    payload = json.dumps({"type": "changed", "version": now, "at": manager_service._now()})
+                    self.wfile.write(("event: change\ndata: " + payload + "\n\n").encode("utf-8"))
+                    self.wfile.flush()
+                    last_ping = time.time()
+                elif time.time() - last_ping >= 10:
+                    self.wfile.write(b": keepalive\n\n")
+                    self.wfile.flush()
+                    last_ping = time.time()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            return
+
     def do_GET(self):  # noqa: N802
         if not self._allowed():
             self._deny(403, "Forbidden")
@@ -92,6 +129,10 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if not self._authorized(parsed):
             self._deny(401, "Unauthorized. Open this dashboard with the private Slingshot Dashboard tool.")
+            return
+
+        if parsed.path == "/api/live":
+            self._live(parsed)
             return
 
         if parsed.path in ("/", "/index.html", "/dashboard", "/dashboard.html"):
@@ -117,6 +158,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if parsed.path == "/api/snapshot":
                 self._json(200, manager_service.manager_snapshot())
+                return
+            if parsed.path == "/api/ai-status":
+                import providers
+                self._json(200, providers.ai_status())
                 return
             if parsed.path == "/api/comments":
                 self._json(200, manager_service.all_comments())
@@ -151,12 +196,42 @@ class Handler(BaseHTTPRequestHandler):
             return
         data = self._read_json()
         try:
+            if parsed.path == "/api/purchases":
+                result = manager_service.record_purchase(data)
+                self._json(200 if result.get("ok") else 400, result)
+                return
+            if parsed.path == "/api/apps/price":
+                result = manager_service.update_app_price(str(data.get("slug") or ""), data.get("price"))
+                self._json(200 if result.get("ok") else 400, result)
+                return
+            if parsed.path == "/api/work-ai/learn":
+                result = manager_service.record_work_ai_lesson(data)
+                self._json(200 if result.get("ok") else 400, result)
+                return
             if parsed.path == "/api/chat":
                 msg = str(data.get("message") or "").strip()
                 if not msg:
                     self._json(400, {"ok": False, "error": "message required"})
                     return
                 self._json(200, manager_service.ai_chat_reply(msg))
+                return
+            if parsed.path == "/api/terminal/run":
+                cmd = str(data.get("command") or "").strip()
+                if not cmd:
+                    self._json(400, {"ok": False, "error": "command required"})
+                    return
+                try:
+                    import subprocess
+                    r = subprocess.run(cmd, shell=True, cwd=str(ROOT),
+                                       capture_output=True, text=True,
+                                       timeout=60)
+                    self._json(200, {"ok": True, "stdout": r.stdout,
+                                      "stderr": r.stderr, "code": r.returncode})
+                except subprocess.TimeoutExpired:
+                    self._json(200, {"ok": False, "error": "command timed out after 60s",
+                                      "stdout": "", "stderr": ""})
+                except Exception as e:
+                    self._json(500, {"ok": False, "error": str(e)})
                 return
             if parsed.path == "/api/learn":
                 self._json(200, manager_service.learn_now(live=True))
@@ -167,6 +242,9 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == "/api/security/queue-github":
                 ids = data.get("ids") if isinstance(data.get("ids"), list) else None
                 self._json(200, manager_service.queue_security_for_github(ids))
+                return
+            if parsed.path == "/api/security/auto-run":
+                self._json(200, manager_service.auto_security_and_push())
                 return
             if parsed.path == "/api/publish/queue":
                 q = manager_service.load_publish_queue()
@@ -185,21 +263,11 @@ class Handler(BaseHTTPRequestHandler):
                 manager_service.save_publish_queue(q)
                 self._json(200, {"ok": True, "item": item})
                 return
-            if parsed.path == "/api/build-app":
-                plan = manager_service.get_active_plan()
-                if not plan:
-                    self._json(400, {"ok": False, "error": "No active app plan. Chat: 'make an app ...' first."})
-                    return
-                result = manager_service.run_local_build(plan)
-                plan["last_build"] = {"at": manager_service._now(), "ok": result.get("ok"), "code": result.get("code")}
-                plan["status"] = "built" if result.get("ok") else "ready"
-                manager_service._save_active_plan(plan)
-                self._json(200, result)
+            if parsed.path == "/api/chat/progress":
+                self._json(200, manager_service.chat_progress_update(data))
                 return
-            if parsed.path == "/api/app-plan/new":
-                msg = str(data.get("message") or "new app")
-                plan = manager_service.start_app_plan(msg)
-                self._json(200, {"ok": True, "plan": plan})
+            if parsed.path == "/api/chat/clear":
+                self._json(200, manager_service.clear_chat())
                 return
         except Exception as e:
             self._json(500, {"ok": False, "error": str(e)})
@@ -208,7 +276,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, fmt, *args):  # quieter
         client = self.client_address[0] if self.client_address else "?"
-        sys.stdout.write(f"[dashboard] {client} - {fmt % args}\n")
+        line = re.sub(r"(token=)[^&\s\"]+", r"\1[redacted]", fmt % args)
+        sys.stdout.write(f"[dashboard] {client} - {line}\n")
 
 
 class LocalOnlyServer(ThreadingHTTPServer):
@@ -244,6 +313,17 @@ def main() -> int:
             webbrowser.open(url)
         except Exception:
             pass
+    # Auto-run updates/security at boot and push findings to GitHub.
+    def _boot_task():
+        try:
+            time.sleep(5)
+            import manager_service
+            manager_service.auto_security_and_push()
+        except Exception:
+            pass
+    import threading
+    threading.Thread(target=_boot_task, daemon=True, name="boot-security").start()
+
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

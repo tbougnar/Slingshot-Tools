@@ -18,6 +18,7 @@
 # Where each value comes from:
 #   CLOUDFLARE_*          Workers & Pages, API token and account id (primary)
 #   OPENROUTER_API_KEY    https://openrouter.ai/keys  (secondary handoff)
+#   FREEBUFF_API_KEY      Freebuff API key (free primary when set)
 #   GROQ_API_KEY          https://console.groq.com/keys  (rollback only)
 #   DISCORD_BOT_TOKEN     Developer Portal, your app, Bot, Reset Token
 #   DISCORD_GUILD_ID      right-click the server name, Copy Server ID
@@ -54,7 +55,8 @@ foreach ($name in $required) {
 # it is only read when the OpenRouter key is missing. ITCH_SESSION_COOKIE is
 # only needed to create a new project; uploads use the API key.
 # ALLOW_FREE_ONLY=1 accepts a launch without YouTube upload credentials.
-$optional = "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_AUTH_TOKEN", "CF_API_TOKEN",
+$optional = "FREEBUFF_API_KEY", "CLOUDFLARE_API_TOKEN",
+            "CLOUDFLARE_AUTH_TOKEN", "CF_API_TOKEN",
             "CLOUDFLARE_ACCOUNT_ID", "CF_ACCOUNT_ID", "GROQ_API_KEY",
             "ITCH_SESSION_COOKIE", "YOUTUBE_CLIENT_ID",
             "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN",

@@ -2210,8 +2210,974 @@ def remake_apps(slugs: list[str] | None = None, *, feature: str = "",
     return 0
 
 
+LIFEOS_ORGANIZER_TEMPLATE = r'''<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root { --bg:#0f1117; --panel:#181c26; --card:#1f2433; --line:#2c3348; --text:#eef1f8; --muted:#9aa4bf; --accent:#7c5cff; --good:#2ecc8f; --warn:#f0a33a; --bad:#e4586b; }
+  html[data-theme="light"] { --bg:#f5f6fb; --panel:#ffffff; --card:#f0f2f8; --line:#dde1ee; --text:#181c26; --muted:#5d6782; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--text); }
+  button, input, select, textarea { font:inherit; }
+  button { cursor:pointer; border:0; border-radius:9px; padding:9px 12px; background:var(--accent); color:#fff; font-weight:600; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button.danger { background:var(--bad); }
+  button.small { padding:5px 9px; font-size:.8rem; }
+  input, select, textarea { width:100%; padding:9px 10px; border-radius:9px; border:1px solid var(--line); background:var(--bg); color:var(--text); }
+  textarea { min-height:84px; resize:vertical; }
+  label { display:block; font-size:.78rem; color:var(--muted); margin:0 0 4px; }
+  .top { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  .top h1 { font-size:1.15rem; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .top input { max-width:280px; }
+  .layout { display:flex; min-height:calc(100vh - 58px); }
+  aside { width:196px; flex:0 0 auto; background:var(--panel); border-right:1px solid var(--line); padding:12px 8px; }
+  aside.hidden { display:none; }
+  .nav { display:block; width:100%; text-align:left; background:transparent; color:var(--muted); border:0; padding:10px 12px; border-radius:9px; margin-bottom:4px; font-weight:600; }
+  .nav.active, .nav:hover { background:var(--card); color:var(--text); }
+  main { flex:1; min-width:0; padding:18px; }
+  .view { display:none; }
+  .view.active { display:block; }
+  h2 { font-size:1.05rem; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .stat strong { display:block; font-size:1.35rem; margin-top:4px; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .row > div { flex:1; min-width:130px; }
+  .list { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .item { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:11px; padding:10px 12px; }
+  .item .grow { flex:1; min-width:0; }
+  .item .title { font-weight:600; word-break:break-word; }
+  .item .meta { color:var(--muted); font-size:.78rem; margin-top:2px; }
+  .item.done .title { text-decoration:line-through; color:var(--muted); }
+  .pill { padding:2px 8px; border-radius:999px; font-size:.72rem; background:var(--card); border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+  .pill.high { color:var(--bad); border-color:var(--bad); }
+  .pill.med { color:var(--warn); border-color:var(--warn); }
+  .pill.good { color:var(--good); border-color:var(--good); }
+  .empty { color:var(--muted); font-size:.88rem; padding:10px 0; }
+  .cal { display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; margin-top:12px; }
+  .cal .d { aspect-ratio:1/1; border-radius:9px; border:1px solid var(--line); background:var(--card); padding:5px; font-size:.78rem; display:flex; flex-direction:column; justify-content:space-between; }
+  .cal .d.today { border-color:var(--accent); }
+  .cal .d.has { background:linear-gradient(160deg, var(--card), rgba(124,92,255,.22)); }
+  .cal .d .dot { width:6px; height:6px; border-radius:50%; background:var(--accent); }
+  .head { display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; font-size:.72rem; color:var(--muted); text-align:center; margin-top:12px; }
+  .chat { display:flex; gap:8px; }
+  .chat input { flex:1; }
+  .note { background:var(--card); border:1px solid var(--line); border-radius:11px; padding:12px; }
+  .note p { margin:6px 0 0; white-space:pre-wrap; color:var(--muted); }
+  footer { color:var(--muted); font-size:.78rem; padding:16px 18px; }
+  @media (max-width:760px) { aside { position:fixed; top:58px; bottom:0; left:0; z-index:4; box-shadow:0 0 30px rgba(0,0,0,.35); } .top input { display:none; } main { padding:14px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <button id="menuBtn" class="ghost" type="button" aria-label="Toggle menu">☰</button>
+  <h1>__TITLE__</h1>
+  <input id="globalSearch" type="search" placeholder="Search tasks, notes, money..." aria-label="Search everything">
+  <button id="themeBtn" class="ghost" type="button">Light</button>
+</header>
+<div class="layout">
+  <aside id="sidebar">
+    <nav aria-label="Sections">
+      <button class="nav active" type="button" data-view="overview">Overview</button>
+      <button class="nav" type="button" data-view="tasks">Tasks</button>
+      <button class="nav" type="button" data-view="calendar">Calendar</button>
+      <button class="nav" type="button" data-view="finance">Finance</button>
+      <button class="nav" type="button" data-view="reminders">Reminders</button>
+      <button class="nav" type="button" data-view="notes">Documents</button>
+      <button class="nav" type="button" data-view="assistant">Assistant</button>
+      <button class="nav" type="button" data-view="settings">Settings</button>
+    </nav>
+  </aside>
+  <main>
+    <section class="view active" id="view-overview">
+      <h2 id="greeting">Welcome</h2>
+      <div class="grid" id="stats"></div>
+      <div class="card">
+        <h2>Today</h2>
+        <div id="todayList" class="list"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-tasks">
+      <h2>Tasks</h2>
+      <div class="card">
+        <div class="row">
+          <div><label for="taskTitle">Task</label><input id="taskTitle" type="text" placeholder="What needs to be done?"></div>
+          <div style="max-width:130px"><label for="taskPriority">Priority</label><select id="taskPriority"><option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option></select></div>
+          <div style="max-width:160px"><label for="taskDue">Due date</label><input id="taskDue" type="date"></div>
+          <div style="max-width:80px"><button id="addTask" type="button">Add</button></div>
+        </div>
+      </div>
+      <div class="list" id="taskList"></div>
+    </section>
+
+    <section class="view" id="view-calendar">
+      <h2>Calendar</h2>
+      <div class="card">
+        <div class="head"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
+        <div class="cal" id="calGrid"></div>
+        <div class="row" style="margin-top:14px">
+          <div><label for="calTitle">New event or due date</label><input id="calTitle" type="text" placeholder="Event title"></div>
+          <div style="max-width:170px"><label for="calDate">Date</label><input id="calDate" type="date"></div>
+          <div style="max-width:80px"><button id="addEvent" type="button">Add</button></div>
+        </div>
+      </div>
+      <div class="list" id="eventList"></div>
+    </section>
+
+    <section class="view" id="view-finance">
+      <h2>Finance</h2>
+      <div class="grid">
+        <div class="card stat"><span class="muted">Income</span><strong id="finIncome">0</strong></div>
+        <div class="card stat"><span class="muted">Expenses</span><strong id="finExpense">0</strong></div>
+        <div class="card stat"><span class="muted">Balance</span><strong id="finBalance">0</strong></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div style="max-width:110px"><label for="finType">Type</label><select id="finType"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+          <div style="max-width:130px"><label for="finAmount">Amount</label><input id="finAmount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+          <div style="max-width:150px"><label for="finCategory">Category</label><input id="finCategory" type="text" placeholder="Food, rent, salary..."></div>
+          <div><label for="finNote">Note</label><input id="finNote" type="text" placeholder="Optional note"></div>
+          <div style="max-width:80px"><button id="addMoney" type="button">Add</button></div>
+        </div>
+      </div>
+      <div class="list" id="finList"></div>
+    </section>
+
+    <section class="view" id="view-reminders">
+      <h2>Reminders</h2>
+      <div class="card">
+        <div class="row">
+          <div><label for="remText">Reminder</label><input id="remText" type="text" placeholder="Call the dentist, pay the bill..."></div>
+          <div style="max-width:190px"><label for="remWhen">When</label><input id="remWhen" type="datetime-local"></div>
+          <div style="max-width:130px"><label for="remPriority">Priority</label><select id="remPriority"><option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option></select></div>
+          <div style="max-width:80px"><button id="addReminder" type="button">Add</button></div>
+        </div>
+      </div>
+      <div class="list" id="remList"></div>
+    </section>
+
+    <section class="view" id="view-notes">
+      <h2>Documents</h2>
+      <div class="card">
+        <div class="row">
+          <div><label for="noteTitle">Title</label><input id="noteTitle" type="text" placeholder="Receipt, idea, warranty..."></div>
+          <div style="max-width:80px"><button id="addNote" type="button">Add</button></div>
+        </div>
+        <div style="margin-top:10px"><label for="noteBody">Note</label><textarea id="noteBody" placeholder="Write the details here..."></textarea></div>
+      </div>
+      <div class="list" id="noteList"></div>
+    </section>
+
+    <section class="view" id="view-assistant">
+      <h2>Assistant</h2>
+      <div class="card">
+        <p class="muted" id="assistantMode">Local demo mode. No AI key is connected, so the assistant uses simple commands and your saved data. It never sends your data anywhere.</p>
+        <div class="chat" style="margin-top:10px">
+          <input id="assistInput" type="text" placeholder='Try: "what do I have today", "how much did I spend", "add task pay rent"' aria-label="Ask the assistant">
+          <button id="assistBtn" type="button">Ask</button>
+        </div>
+        <div id="assistReply" class="list"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings">
+      <h2>Settings</h2>
+      <div class="card">
+        <div class="row">
+          <div><label for="profileName">Your name</label><input id="profileName" type="text" placeholder="Your name"></div>
+          <div style="max-width:160px"><label for="currency">Currency</label><select id="currency"><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="JPY">JPY ¥</option><option value="CAD">CAD $</option></select></div>
+          <div style="max-width:160px"><label for="themeSelect">Theme</label><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div style="max-width:180px"><button id="exportBtn" class="ghost" type="button">Export data</button></div>
+          <div style="max-width:180px"><button id="clearBtn" class="danger" type="button">Clear all data</button></div>
+        </div>
+        <p class="muted" style="margin-top:10px">All data is saved in this browser with localStorage. Nothing leaves this device.</p>
+      </div>
+    </section>
+    <footer>__TITLE__ — works offline. Your data stays on this device.</footer>
+  </main>
+</div>
+<script>
+(function () {
+  'use strict';
+  var KEY = '__KEY__';
+  var DEFAULT = { tasks: [], events: [], transactions: [], notes: [], reminders: [], settings: { name: '', currency: 'USD', theme: 'dark' } };
+  var state = load();
+  var currentView = 'overview';
+
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return DEFAULT;
+      return {
+        tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
+        events: Array.isArray(raw.events) ? raw.events : [],
+        transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
+        notes: Array.isArray(raw.notes) ? raw.notes : [],
+        reminders: Array.isArray(raw.reminders) ? raw.reminders : [],
+        settings: Object.assign({ name: '', currency: 'USD', theme: 'dark' }, raw.settings || {})
+      };
+    } catch (e) { return DEFAULT; }
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function money(n) {
+    var v = Number(n) || 0;
+    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: state.settings.currency || 'USD' }).format(v); }
+    catch (e) { return '$' + v.toFixed(2); }
+  }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function matches(text) {
+    var q = (document.getElementById('globalSearch').value || '').trim().toLowerCase();
+    return !q || String(text || '').toLowerCase().indexOf(q) >= 0;
+  }
+  function canAdd(text) {
+    var q = (document.getElementById('globalSearch').value || '').trim().toLowerCase();
+    return !q || String(text || '').toLowerCase().indexOf(q) >= 0;
+  }
+
+  function applyTheme() {
+    var theme = state.settings.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+    var btn = document.getElementById('themeBtn');
+    if (btn) btn.textContent = theme === 'light' ? 'Dark' : 'Light';
+    var sel = document.getElementById('themeSelect');
+    if (sel) sel.value = theme;
+  }
+
+  function setView(view) {
+    currentView = view;
+    Array.prototype.forEach.call(document.querySelectorAll('.nav'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-view') === view);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.view'), function (s) {
+      s.classList.toggle('active', s.id === 'view-' + view);
+    });
+    if (window.matchMedia('(max-width:760px)').matches) document.getElementById('sidebar').classList.add('hidden');
+    render();
+  }
+
+  function addTask(title, priority, due) {
+    title = String(title || '').trim();
+    if (!title) return false;
+    state.tasks.unshift({ id: uid(), title: title, priority: priority || 'med', due: due || '', done: false });
+    save(); render(); return true;
+  }
+  function addEvent(title, date) {
+    title = String(title || '').trim();
+    if (!title || !date) return false;
+    state.events.unshift({ id: uid(), title: title, date: date });
+    save(); render(); return true;
+  }
+  function addTransaction(type, amount, category, note) {
+    var v = Number(amount);
+    if (!isFinite(v) || v <= 0) return false;
+    state.transactions.unshift({ id: uid(), type: type === 'income' ? 'income' : 'expense', amount: v, category: String(category || '').trim() || 'General', note: String(note || '').trim(), date: today() });
+    save(); render(); return true;
+  }
+  function addReminder(text, when, priority) {
+    text = String(text || '').trim();
+    if (!text) return false;
+    state.reminders.unshift({ id: uid(), text: text, when: when || '', priority: priority || 'med', done: false });
+    save(); render(); return true;
+  }
+  function addNote(title, body) {
+    title = String(title || '').trim();
+    body = String(body || '').trim();
+    if (!title && !body) return false;
+    state.notes.unshift({ id: uid(), title: title || 'Untitled note', body: body, date: today() });
+    save(); render(); return true;
+  }
+  function removeById(key, id) {
+    state[key] = state[key].filter(function (x) { return x.id !== id; });
+    save(); render();
+  }
+  function toggleById(key, id) {
+    state[key].forEach(function (x) { if (x.id === id) x.done = !x.done; });
+    save(); render();
+  }
+
+  function totals() {
+    var income = 0, expense = 0;
+    state.transactions.forEach(function (t) { if (t.type === 'income') income += Number(t.amount) || 0; else expense += Number(t.amount) || 0; });
+    return { income: income, expense: expense, balance: income - expense };
+  }
+
+  function renderOverview() {
+    var name = (state.settings.name || '').trim();
+    var now = new Date();
+    var dateText = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    document.getElementById('greeting').textContent = (name ? 'Hello, ' + name + ' — ' : 'Hello — ') + dateText;
+    var t = totals();
+    var openTasks = state.tasks.filter(function (x) { return !x.done; }).length;
+    var dueReminders = state.reminders.filter(function (x) { return !x.done; }).length;
+    document.getElementById('stats').innerHTML =
+      '<div class="card stat"><span class="muted">Open tasks</span><strong>' + openTasks + '</strong></div>' +
+      '<div class="card stat"><span class="muted">Reminders</span><strong>' + dueReminders + '</strong></div>' +
+      '<div class="card stat"><span class="muted">Balance</span><strong>' + esc(money(t.balance)) + '</strong></div>' +
+      '<div class="card stat"><span class="muted">Documents</span><strong>' + state.notes.length + '</strong></div>';
+    var td = today();
+    var items = [];
+    state.tasks.forEach(function (x) { if (!x.done && (x.due === td || !x.due)) items.push({ label: x.title, meta: 'Task' + (x.due ? ' • due ' + x.due : ''), pill: x.priority }); });
+    state.reminders.forEach(function (x) { if (!x.done && (String(x.when).slice(0, 10) === td || !x.when)) items.push({ label: x.text, meta: 'Reminder' + (x.when ? ' • ' + x.when.replace('T', ' ') : ''), pill: x.priority }); });
+    state.events.forEach(function (x) { if (x.date === td) items.push({ label: x.title, meta: 'Event • ' + x.date, pill: 'med' }); });
+    document.getElementById('todayList').innerHTML = items.length ? items.map(function (i) {
+      return '<div class="item"><div class="grow"><div class="title">' + esc(i.label) + '</div><div class="meta">' + esc(i.meta) + '</div></div><span class="pill ' + esc(i.pill) + '">' + esc(i.pill) + '</span></div>';
+    }).join('') : '<div class="empty">Nothing planned for today. Add a task or reminder to get started.</div>';
+  }
+
+  function renderTasks() {
+    var box = document.getElementById('taskList');
+    var items = state.tasks.filter(function (x) { return matches(x.title) || matches(x.priority); });
+    box.innerHTML = items.length ? items.map(function (x) {
+      return '<div class="item' + (x.done ? ' done' : '') + '"><input type="checkbox" data-done="tasks" data-id="' + x.id + '" ' + (x.done ? 'checked' : '') + ' aria-label="Mark task done" style="width:auto"><div class="grow"><div class="title">' + esc(x.title) + '</div><div class="meta">' + (x.due ? 'Due ' + esc(x.due) + ' • ' : '') + 'Priority ' + esc(x.priority) + '</div></div><span class="pill ' + esc(x.priority) + '">' + esc(x.priority) + '</span><button class="small ghost" data-del="tasks" data-id="' + x.id + '" type="button">Delete</button></div>';
+    }).join('') : '<div class="empty">No tasks yet. Add one above.</div>';
+  }
+
+  function renderCalendar() {
+    var grid = document.getElementById('calGrid');
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth();
+    var first = new Date(y, m, 1);
+    var offset = (first.getDay() + 6) % 7;
+    var days = new Date(y, m + 1, 0).getDate();
+    var marks = {};
+    state.tasks.forEach(function (x) { if (x.due) marks[x.due] = (marks[x.due] || 0) + 1; });
+    state.events.forEach(function (x) { if (x.date) marks[x.date] = (marks[x.date] || 0) + 1; });
+    state.reminders.forEach(function (x) { if (x.when) { var d = String(x.when).slice(0, 10); marks[d] = (marks[d] || 0) + 1; } });
+    var html = '';
+    for (var i = 0; i < offset; i++) html += '<div class="d" style="opacity:.25"></div>';
+    for (var d = 1; d <= days; d++) {
+      var key = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      var cls = 'd' + (key === today() ? ' today' : '') + (marks[key] ? ' has' : '');
+      html += '<div class="' + cls + '"><span>' + d + '</span>' + (marks[key] ? '<span class="dot"></span>' : '') + '</div>';
+    }
+    grid.innerHTML = html;
+    var list = state.events.slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).filter(function (x) { return matches(x.title); });
+    document.getElementById('eventList').innerHTML = list.length ? list.map(function (x) {
+      return '<div class="item"><span class="pill">' + esc(x.date) + '</span><div class="grow"><div class="title">' + esc(x.title) + '</div></div><button class="small ghost" data-del="events" data-id="' + x.id + '" type="button">Delete</button></div>';
+    }).join('') : '<div class="empty">No events yet. Add a date to see it on the calendar.</div>';
+  }
+
+  function renderFinance() {
+    var t = totals();
+    document.getElementById('finIncome').textContent = money(t.income);
+    document.getElementById('finExpense').textContent = money(t.expense);
+    document.getElementById('finBalance').textContent = money(t.balance);
+    var items = state.transactions.filter(function (x) { return matches(x.category) || matches(x.note); });
+    document.getElementById('finList').innerHTML = items.length ? items.map(function (x) {
+      var sign = x.type === 'income' ? '+' : '-';
+      return '<div class="item"><span class="pill ' + (x.type === 'income' ? 'good' : 'high') + '">' + esc(x.type) + '</span><div class="grow"><div class="title">' + sign + esc(money(x.amount)) + ' — ' + esc(x.category) + '</div><div class="meta">' + esc(x.date) + (x.note ? ' • ' + esc(x.note) : '') + '</div></div><button class="small ghost" data-del="transactions" data-id="' + x.id + '" type="button">Delete</button></div>';
+    }).join('') : '<div class="empty">No transactions yet. Add income or an expense above.</div>';
+  }
+
+  function renderReminders() {
+    var items = state.reminders.filter(function (x) { return matches(x.text); });
+    document.getElementById('remList').innerHTML = items.length ? items.map(function (x) {
+      return '<div class="item' + (x.done ? ' done' : '') + '"><input type="checkbox" data-done="reminders" data-id="' + x.id + '" ' + (x.done ? 'checked' : '') + ' aria-label="Mark reminder done" style="width:auto"><div class="grow"><div class="title">' + esc(x.text) + '</div><div class="meta">' + (x.when ? esc(x.when.replace('T', ' ')) + ' • ' : '') + 'Priority ' + esc(x.priority) + '</div></div><button class="small ghost" data-del="reminders" data-id="' + x.id + '" type="button">Delete</button></div>';
+    }).join('') : '<div class="empty">No reminders yet.</div>';
+  }
+
+  function renderNotes() {
+    var items = state.notes.filter(function (x) { return matches(x.title) || matches(x.body); });
+    document.getElementById('noteList').innerHTML = items.length ? items.map(function (x) {
+      return '<div class="note"><div class="item" style="background:transparent;border:0;padding:0"><div class="grow"><div class="title">' + esc(x.title) + '</div><div class="meta">' + esc(x.date) + '</div></div><button class="small ghost" data-del="notes" data-id="' + x.id + '" type="button">Delete</button></div><p>' + esc(x.body) + '</p></div>';
+    }).join('') : '<div class="empty">No documents yet. Add a note, receipt or idea above.</div>';
+  }
+
+  function renderSettings() {
+    document.getElementById('profileName').value = state.settings.name || '';
+    document.getElementById('currency').value = state.settings.currency || 'USD';
+    document.getElementById('themeSelect').value = state.settings.theme === 'light' ? 'light' : 'dark';
+    applyTheme();
+  }
+
+  function render() {
+    renderOverview(); renderTasks(); renderCalendar(); renderFinance(); renderReminders(); renderNotes(); renderSettings();
+  }
+
+  function assistantReply(q) {
+    var low = q.toLowerCase();
+    var td = today();
+    var tomorrowDate = new Date(); tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    var tm = tomorrowDate.getFullYear() + '-' + String(tomorrowDate.getMonth() + 1).padStart(2, '0') + '-' + String(tomorrowDate.getDate()).padStart(2, '0');
+    if (low.indexOf('add task') === 0) {
+      var title = q.slice(8).trim();
+      if (!title) return 'Type a task after "add task".';
+      if (window.confirm('Add task: "' + title + '"?')) { addTask(title, 'med', ''); return 'Task added: ' + title; }
+      return 'Task not added.';
+    }
+    if (low.indexOf('spend') >= 0 || low.indexOf('expense') >= 0 || low.indexOf('how much') >= 0) {
+      var t = totals();
+      return 'Spent ' + money(t.expense) + ', income ' + money(t.income) + ', balance ' + money(t.balance) + '.';
+    }
+    if (low.indexOf('tomorrow') >= 0) {
+      var list = [];
+      state.tasks.forEach(function (x) { if (!x.done && x.due === tm) list.push('Task: ' + x.title); });
+      state.reminders.forEach(function (x) { if (!x.done && String(x.when).slice(0, 10) === tm) list.push('Reminder: ' + x.text); });
+      state.events.forEach(function (x) { if (x.date === tm) list.push('Event: ' + x.title); });
+      return list.length ? 'Tomorrow: ' + list.join('; ') : 'Nothing is planned for tomorrow.';
+    }
+    if (low.indexOf('today') >= 0 || low.indexOf('plan my day') >= 0 || low.indexOf('organize') >= 0) {
+      var open = state.tasks.filter(function (x) { return !x.done; });
+      var rem = state.reminders.filter(function (x) { return !x.done; });
+      return 'Today: ' + open.length + ' open task(s) and ' + rem.length + ' reminder(s). Balance: ' + money(totals().balance) + '.';
+    }
+    return 'Local demo assistant. Try: "what do I have today", "what do I have tomorrow", "how much did I spend", or "add task pay rent".';
+  }
+
+  function bind() {
+    document.getElementById('menuBtn').addEventListener('click', function () { document.getElementById('sidebar').classList.toggle('hidden'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.nav'), function (b) {
+      b.addEventListener('click', function () { setView(b.getAttribute('data-view')); });
+    });
+    document.getElementById('themeBtn').addEventListener('click', function () {
+      state.settings.theme = state.settings.theme === 'light' ? 'dark' : 'light'; save(); applyTheme();
+    });
+    document.getElementById('themeSelect').addEventListener('change', function (e) { state.settings.theme = e.target.value; save(); applyTheme(); });
+    document.getElementById('currency').addEventListener('change', function (e) { state.settings.currency = e.target.value; save(); render(); });
+    document.getElementById('profileName').addEventListener('input', function (e) { state.settings.name = e.target.value; save(); renderOverview(); });
+    document.getElementById('globalSearch').addEventListener('input', render);
+    document.getElementById('addTask').addEventListener('click', function () {
+      var title = document.getElementById('taskTitle');
+      if (addTask(title.value, document.getElementById('taskPriority').value, document.getElementById('taskDue').value)) { title.value = ''; document.getElementById('taskDue').value = ''; }
+    });
+    document.getElementById('taskTitle').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('addTask').click(); });
+    document.getElementById('addEvent').addEventListener('click', function () {
+      var title = document.getElementById('calTitle');
+      if (addEvent(title.value, document.getElementById('calDate').value)) { title.value = ''; }
+    });
+    document.getElementById('addMoney').addEventListener('click', function () {
+      var amount = document.getElementById('finAmount'), cat = document.getElementById('finCategory'), note = document.getElementById('finNote');
+      if (addTransaction(document.getElementById('finType').value, amount.value, cat.value, note.value)) { amount.value = ''; cat.value = ''; note.value = ''; }
+    });
+    document.getElementById('addReminder').addEventListener('click', function () {
+      var text = document.getElementById('remText');
+      if (addReminder(text.value, document.getElementById('remWhen').value, document.getElementById('remPriority').value)) { text.value = ''; document.getElementById('remWhen').value = ''; }
+    });
+    document.getElementById('addNote').addEventListener('click', function () {
+      var title = document.getElementById('noteTitle'), body = document.getElementById('noteBody');
+      if (addNote(title.value, body.value)) { title.value = ''; body.value = ''; }
+    });
+    document.getElementById('assistBtn').addEventListener('click', function () {
+      var input = document.getElementById('assistInput');
+      var q = input.value.trim();
+      if (!q) return;
+      var reply = assistantReply(q);
+      input.value = '';
+      var box = document.getElementById('assistReply');
+      var div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = '<div class="grow"><div class="title">' + esc(q) + '</div><div class="meta">' + esc(reply) + '</div></div>';
+      box.insertBefore(div, box.firstChild);
+    });
+    document.getElementById('assistInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('assistBtn').click(); });
+    document.getElementById('exportBtn').addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = KEY + '-export.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    });
+    document.getElementById('clearBtn').addEventListener('click', function () {
+      if (!window.confirm('Delete all tasks, reminders, money records and notes?')) return;
+      localStorage.removeItem(KEY);
+      state = load(); save(); render();
+    });
+    document.body.addEventListener('click', function (e) {
+      var del = e.target.getAttribute && e.target.getAttribute('data-del');
+      if (del) { removeById(del, e.target.getAttribute('data-id')); return; }
+      var done = e.target.getAttribute && e.target.getAttribute('data-done');
+      if (done) { toggleById(done, e.target.getAttribute('data-id')); }
+    });
+  }
+
+  applyTheme();
+  bind();
+  render();
+  setView('overview');
+})();
+</script>
+</body>
+</html>
+'''
+
+
+LOCAL_BUILD_FALLBACK = '''<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root { color-scheme: dark; --bg:#141014; --card:#211820; --line:#3a2a36; --text:#f4eef2; --muted:#c7b6c3; --accent:#e0556b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:system-ui, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:760px; margin:0 auto; padding:32px 18px 60px; }
+  h1 { margin:0 0 8px; font-size:1.8rem; }
+  p { color:var(--muted); line-height:1.5; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:16px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  input[type=text] { flex:1; min-width:200px; padding:11px 12px; border-radius:9px; border:1px solid var(--line); background:#160f15; color:var(--text); }
+  button { padding:11px 14px; border:0; border-radius:9px; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; }
+  button.secondary { background:#3a2a36; }
+  ul { list-style:none; padding:0; margin:14px 0 0; }
+  li { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  li span { flex:1; word-break:break-word; }
+  li.done span { text-decoration:line-through; color:var(--muted); }
+  .small { font-size:.85rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>__TITLE__</h1>
+  <p>__DESC__</p>
+  <div class="card">
+    <div class="row">
+      <input id="itemInput" type="text" placeholder="Add an item..." maxlength="200">
+      <button id="addBtn" type="button">Add</button>
+      <button id="clearBtn" class="secondary" type="button">Clear done</button>
+    </div>
+    <div class="small" id="summary">0 items</div>
+    <ul id="list"></ul>
+  </div>
+  <div class="card small">Everything is saved in this browser with localStorage. No account and no internet needed.</div>
+</main>
+<script>
+const KEY = '__KEY__';
+const list = document.getElementById('list');
+const input = document.getElementById('itemInput');
+const summary = document.getElementById('summary');
+let items = [];
+try { items = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { items = []; }
+if (!Array.isArray(items)) items = [];
+function save() { localStorage.setItem(KEY, JSON.stringify(items)); }
+function render() {
+  list.textContent = '';
+  items.forEach(function (item, index) {
+    const li = document.createElement('li');
+    if (item.done) li.className = 'done';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !!item.done;
+    box.addEventListener('change', function () { items[index].done = box.checked; save(); render(); });
+    const text = document.createElement('span');
+    text.textContent = item.text;
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'secondary';
+    del.textContent = 'Delete';
+    del.addEventListener('click', function () { items.splice(index, 1); save(); render(); });
+    li.appendChild(box);
+    li.appendChild(text);
+    li.appendChild(del);
+    list.appendChild(li);
+  });
+  const left = items.filter(function (x) { return !x.done; }).length;
+  summary.textContent = items.length + ' item' + (items.length === 1 ? '' : 's') + ' - ' + left + ' open';
+}
+function addItem() {
+  const text = input.value.trim();
+  if (!text) return;
+  items.push({ text: text, done: false });
+  input.value = '';
+  save();
+  render();
+}
+document.getElementById('addBtn').addEventListener('click', addItem);
+input.addEventListener('keydown', function (e) { if (e.key === 'Enter') addItem(); });
+document.getElementById('clearBtn').addEventListener('click', function () {
+  items = items.filter(function (x) { return !x.done; });
+  save();
+  render();
+});
+render();
+</script>
+</body>
+</html>
+'''
+
+
+def _local_idea_parts(idea: str) -> tuple[str, str, str]:
+    """Title, slug and description for one local plan build."""
+    text = " ".join(str(idea or "").split()).strip() or "Slingshot Local Tool"
+    title = text.split(". ", 1)[0].strip()
+    title = re.sub(r"^(make|build|create)\s+(me\s+)?(an?\s+)?(app|tool)\s+"
+                   r"(that\s+|to\s+|for\s+)?", "", title, flags=re.I).strip()
+    title = " ".join((w.capitalize() if w.islower() else w) for w in title.split()[:6]) or "Slingshot Local Tool"
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "local-tool"
+    desc = text if text != title else f"A simple offline tool: {title}."
+    return title, slug, desc[:400]
+
+
+def _local_is_organizer(title: str, desc: str, slug: str) -> bool:
+    low = f"{title} {slug}".lower()
+    if "lifeos" in low or "life-os" in low or "life os" in low:
+        return True
+    text = f"{title} {desc}".lower()
+    hits = 0
+    for words in (("task", "todo", "to-do"), ("calendar", "event", "schedule"),
+                  ("finance", "money", "budget", "expense", "income"),
+                  ("reminder",), ("note", "document"), ("assistant",),
+                  ("setting", "theme", "dark")):
+        if any(w in text for w in words):
+            hits += 1
+    return hits >= 5
+
+
+def _local_fallback_html(title: str, desc: str, slug: str) -> str:
+    import html as _html
+    template = LIFEOS_ORGANIZER_TEMPLATE if _local_is_organizer(title, desc, slug) else LOCAL_BUILD_FALLBACK
+    return (template
+            .replace("__TITLE__", _html.escape(title))
+            .replace("__DESC__", _html.escape(desc))
+            .replace("__KEY__", "slingshot.local." + slug.replace("'", "")))
+
+
+def _inject_local_storage(html: str, slug: str) -> str:
+    """Add a small field-persistence helper when the model forgets storage."""
+    key = "slingshot.local." + re.sub(r"[^a-z0-9-]+", "-", slug.lower()) + ".fields"
+    script = '''<script>
+(function () {
+  var KEY = "__KEY__";
+  function fields() { return document.querySelectorAll("input, textarea, select"); }
+  function save() {
+    var data = [];
+    fields().forEach(function (el, i) {
+      if (el.type === "file" || el.type === "password") return;
+      data.push([i, (el.type === "checkbox" || el.type === "radio") ? el.checked : el.value]);
+    });
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function restore() {
+    try {
+      var data = JSON.parse(localStorage.getItem(KEY) || "[]") || [];
+      var all = fields();
+      data.forEach(function (pair) {
+        var el = all[pair[0]];
+        if (!el) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!pair[1];
+        else el.value = pair[1];
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    } catch (e) {}
+  }
+  document.addEventListener("input", save, true);
+  document.addEventListener("change", save, true);
+  document.addEventListener("click", function () { setTimeout(save, 50); }, true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", restore);
+  else restore();
+})();
+</script>'''.replace("__KEY__", key)
+    low = html.lower()
+    pos = low.rfind("</body>")
+    if pos == -1:
+        pos = low.rfind("</html>")
+    if pos == -1:
+        return html + script
+    return html[:pos] + script + "\n" + html[pos:]
+
+
+def _local_plan_fallback(idea: str, title: str, slug: str, desc: str) -> dict:
+    return {"title": title, "slug": slug, "description": desc,
+            "pitch": " ".join(desc.split())[:120],
+            "features": [], "data": ["everything the app stores in localStorage"],
+            "steps": [f"Think about the design of {title}",
+                      "Write one complete offline HTML app",
+                      "Check the controls, the JavaScript and the saved data",
+                      "Publish the app on the Slingshot Tools website"],
+            "plan_text": desc[:800]}
+
+
+def plan_app_with_ai(idea: str, status=None) -> dict:
+    """Think first: Free Claude Code writes the plan before any code is made."""
+    title, slug, desc = _local_idea_parts(idea)
+    plan = _local_plan_fallback(idea, title, slug, desc)
+    if status:
+        status(f"Reading the request for {title} and making a plan")
+    system = (
+        "You are Slingshot Work AI, a careful app designer. Think first, then plan. "
+        "You build offline tools for Slingshot Tools. One app is one HTML file that "
+        "works offline and saves data in localStorage. It has no AI features, no "
+        "external URLs, no login, no network calls and no paid services. "
+        "Reply with one JSON object only, no markdown fences, with these keys: "
+        "title (short name), slug (lower-case-with-dashes), pitch (one line, under "
+        "20 words), features (list of 5-10 real features the app must have), "
+        "data (list of what the app saves in localStorage), steps (4 short "
+        "first-person lines: what you will design, build, check and publish)."
+    )
+    user = (f"App request from the user:\n{str(idea or '')[:4000]}\n\n"
+            "Plan this as ONE complete offline HTML app. Keep every feature the user "
+            "asked for that one HTML file can do. Reply with JSON only.")
+    try:
+        import providers
+        raw = providers.assistant_chat_system(system, user, temperature=0.4,
+                                              max_tokens=2000, timeout=120)
+        data = _salvage_json(raw)
+        if not isinstance(data, dict):
+            data = {}
+        for key in ("title", "slug", "pitch"):
+            val = data.get(key)
+            if isinstance(val, str) and val.strip():
+                plan[key] = val.strip()[:120]
+        for key in ("features", "data", "steps"):
+            val = data.get(key)
+            if isinstance(val, list):
+                plan[key] = [str(x).strip() for x in val if str(x).strip()][:12]
+        plan["slug"] = (re.sub(r"[^a-z0-9]+", "-", plan["slug"].lower()).strip("-")
+                        or slug)
+        if plan.get("features") or data.get("pitch"):
+            plan["plan_text"] = (
+                f"Title: {plan['title']}\nPitch: {plan['pitch']}\n"
+                f"Features: {'; '.join(plan['features'])}\n"
+                f"Saved data: {'; '.join(plan['data'])}\n"
+                f"Steps: {' | '.join(plan['steps'])}")
+        elif raw:
+            plan["plan_text"] = str(raw).strip()[:2000]
+        if status:
+            status(f"Plan for {plan['title']}: {plan['pitch'] or plan['description']}")
+        log(f"plan: {plan['title']} — {len(plan['features'])} feature(s)")
+    except Exception as e:  # noqa: BLE001
+        log(f"plan step skipped: {str(e)[:200]}")
+    return plan
+
+
+def write_app_with_ai(idea: str, plan: dict | None = None,
+                      status=None) -> tuple[str, str]:
+    """Make the full app HTML from the plan with Free Claude Code."""
+    plan = plan if isinstance(plan, dict) else {}
+    title, slug, desc = _local_idea_parts(idea)
+    title = str(plan.get("title") or title)
+    slug = str(plan.get("slug") or slug)
+    plan_text = str(plan.get("plan_text") or plan.get("pitch") or desc)
+    learned = ""
+    try:
+        learned = buglog.context_for_coding(
+            f"{title} {desc} html offline app", max_chars=420)
+    except Exception:
+        learned = ""
+    system = (
+        "You are a senior product engineer writing one complete offline HTML app. "
+        "Reply with the HTML file only, starting with <!DOCTYPE html> and ending "
+        "with </html>. No markdown fences, no code comments, no explanation. "
+        "Inline CSS and JavaScript only. Never use external URLs, CDN links, web "
+        "fonts, scripts, images, fetch or libraries. Save user data with "
+        "localStorage. Every button, input and menu must work. Use a clean modern "
+        "dark and light theme with CSS variables and a layout that works on small "
+        "screens. Build the full app in this reply: every planned feature, a clear "
+        "empty state, no skeleton, no TODO and no placeholders."
+    )
+    if learned:
+        system += "\n\n" + learned
+    user = (
+        f"Build a complete offline web app for this request:\n{str(idea or '')[:4000]}\n\n"
+        f"Your plan (follow it):\n{plan_text}\n\n"
+        "Requirements:\n"
+        "- One HTML file that works when opened offline. Include all planned features.\n"
+        "- Every button, input, select and menu must have a working JavaScript handler.\n"
+        "- Save data with localStorage.setItem and load it on open with localStorage.getItem.\n"
+        "- Inline HTML, CSS and JavaScript only. No external URLs, fonts, images or fetch.\n"
+        "- Include a reset or export/import option for saved data.\n"
+        "- Reply with the complete HTML only."
+    )
+    html = ""
+    source = "local-model"
+    try:
+        import providers
+        if status:
+            status(f"Writing {title} with Free Claude Code")
+        log(f"builder: asking {providers.assistant_model()} for {title}")
+        raw = providers.assistant_chat_system(system, user, temperature=0.3,
+                                              max_tokens=16000, timeout=420)
+        candidate = _salvage_html(raw) or ""
+        problems = [] if candidate else ["the reply had no complete HTML document"]
+        if candidate:
+            problems = html_looks_fine(candidate)
+            storage = "missing localStorage (the app would not save anything)"
+            if problems == [storage]:
+                patched = _inject_local_storage(candidate, slug)
+                if patched and not html_looks_fine(patched):
+                    candidate, problems = patched, []
+                    log("local builder added the localStorage helper")
+        if not problems and candidate:
+            low_html = candidate.lower()
+            if "</body>" not in low_html or not re.search(r"<(button|input|textarea|select)\b", low_html):
+                problems = ["the HTML stopped before the app body was complete"]
+        if not problems:
+            html = candidate
+        else:
+            log("builder rejected: " + "; ".join(problems[:4]))
+    except Exception as e:  # noqa: BLE001
+        log(f"builder model unavailable: {str(e)[:200]}")
+    return html, source
+
+
+def check_and_fix_app(html: str, idea: str, plan: dict | None = None,
+                      status=None, max_rounds: int = 3) -> tuple[str, dict]:
+    """Check the app, let the AI find real bugs, then ask it to fix them."""
+    plan = plan if isinstance(plan, dict) else {}
+    title, slug, desc = _local_idea_parts(idea)
+    title = str(plan.get("title") or title)
+    report: dict = {"rounds": [], "fixed": [], "clean": False}
+    try:
+        import providers
+    except Exception:
+        providers = None
+
+    def static_problems(text: str) -> list[str]:
+        if not text:
+            return ["the app file is empty"]
+        issues = list(html_looks_fine(text))
+        low = text.lower()
+        if "<html" not in low or "</html>" not in low:
+            issues.append("the file is not a complete HTML page")
+        if "localstorage" not in low and "indexeddb" not in low:
+            issues.append("the app does not save data with localStorage")
+        if re.search(r"https?://(?!www\.w3\.org)", text or ""):
+            issues.append("the app uses an external URL")
+        return list(dict.fromkeys(issues))
+
+    for rnd in range(1, max_rounds + 1):
+        issues = static_problems(html)
+        if not issues and providers is not None and providers.fcc_available():
+            if status:
+                status(f"Reviewing {title} for bugs (round {rnd})")
+            system = (
+                "You are a careful QA engineer. Read the single-file offline HTML "
+                "app and look for real bugs only: JavaScript syntax errors, buttons "
+                "or controls with no working handler, forms that do not save or "
+                "load data, features from the plan that are missing, broken "
+                "navigation, external URLs. Reply with one JSON object only: "
+                "{\"bugs\": [\"short bug\", ...]}. Reply {\"bugs\": []} when no "
+                "real bug exists."
+            )
+            user = (
+                f"App request:\n{str(idea or '')[:1500]}\n\n"
+                f"Plan:\n{str(plan.get('plan_text') or '')[:1500]}\n\n"
+                f"HTML file:\n{html[:60000]}\n\nList the real bugs as JSON."
+            )
+            try:
+                raw = providers.assistant_chat_system(system, user, temperature=0.2,
+                                                      max_tokens=1500, timeout=240)
+                data = _salvage_json(raw)
+                bugs = data.get("bugs") if isinstance(data, dict) else None
+                if isinstance(bugs, list):
+                    issues += [str(b).strip() for b in bugs if str(b).strip()][:8]
+                elif isinstance(bugs, str) and bugs.strip().lower() not in ("", "none", "no bugs"):
+                    issues.append(bugs.strip()[:200])
+            except Exception as e:  # noqa: BLE001
+                log(f"review skipped: {str(e)[:160]}")
+        issues = list(dict.fromkeys(issues))
+        report["rounds"].append({"round": rnd, "issues": issues})
+        if not issues:
+            report["clean"] = True
+            if status:
+                status(f"Check passed: {title} has no bugs")
+            break
+        log(f"check round {rnd}: " + "; ".join(issues[:4]))
+        if providers is None or not providers.fcc_available():
+            break
+        if status:
+            status(f"Fixing {len(issues)} bug(s) in {title}: {issues[0][:80]}")
+        fix_system = (
+            "You are a senior app developer. Fix every listed bug in this single-file "
+            "offline HTML app. Reply with the complete corrected HTML file only, "
+            "starting with <!DOCTYPE html> and ending with </html>. No markdown, no "
+            "explanation. Keep every working feature; inline CSS and JavaScript "
+            "only; no external URLs; save data with localStorage."
+        )
+        fix_user = ("Bugs to fix:\n- " + "\n- ".join(issues[:10]) + "\n\n"
+                    f"Plan to keep:\n{str(plan.get('plan_text') or '')[:1200]}\n\n"
+                    f"HTML file:\n{html}")
+        try:
+            raw = providers.assistant_chat_system(fix_system, fix_user, temperature=0.2,
+                                                  max_tokens=16000, timeout=420)
+            candidate = _salvage_html(raw) or ""
+            if candidate and len(candidate) > 1500:
+                html = candidate
+                report["fixed"].extend(issues[:10])
+            else:
+                log("fix reply had no usable HTML; keeping the previous file")
+                break
+        except Exception as e:  # noqa: BLE001
+            log(f"fix skipped: {str(e)[:160]}")
+            break
+    else:
+        report["clean"] = not static_problems(html)
+    return html, report
+
+
+def make_local_app(idea: str) -> int:
+    """Build one app from a plan with Free Claude Code.
+
+    Steps: think (plan) -> make (write) -> check -> fix. The output stays in
+    paid/_local/<slug>/ and is not added to the public catalog. The cloud API
+    is never called. A small working scaffold is saved only when the model
+    gives no usable HTML at all.
+    """
+    plan = plan_app_with_ai(idea)
+    title = str(plan.get("title") or _local_idea_parts(idea)[0])
+    slug = str(plan.get("slug") or _local_idea_parts(idea)[1])
+    desc = str(plan.get("description") or _local_idea_parts(idea)[2])
+    html, source = write_app_with_ai(idea, plan)
+    if html:
+        html, report = check_and_fix_app(html, idea, plan)
+        if not report.get("clean"):
+            log("local builder: the app still has open issues after the fix rounds")
+    if not html:
+        source = "local-scaffold"
+        html = _local_fallback_html(title, desc, slug)
+        problems = html_looks_fine(html)
+        if problems:
+            log("local scaffold failed gates: " + "; ".join(problems))
+            return 1
+        log("saved a working local scaffold because the model output failed")
+
+    out = PAID_DIR / "_local" / slug
+    (out / "app").mkdir(parents=True, exist_ok=True)
+    (out / "app" / "index.html").write_text(html, encoding="utf-8")
+    concept = {
+        "title": title,
+        "slug": slug,
+        "tag": slug.split("-")[0],
+        "blurb": desc,
+        "tags": [w.lower().strip(".,") for w in desc.split()[:4]],
+        "tier": "full",
+        "source": source,
+        "base_slug": slug,
+        "version": "1.0.0",
+        "plan": str(plan.get("plan_text") or "")[:1200],
+    }
+    (out / "concept.json").write_text(json.dumps(concept, indent=2),
+                                    encoding="utf-8")
+    log(f"LOCAL_BUILD_OK: {title} -> {out.relative_to(ROOT)} "
+        f"({len(html)} bytes, source={source})")
+    log("Not added to the public catalog. Review and publish it separately.")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--make", metavar="IDEA", default=None,
+                    help="build one app locally from your plan with Free Claude Code")
     ap.add_argument("--remake", nargs="*", default=None, metavar="SLUG",
                     help="remake published paid apps; no slug means all of them")
     ap.add_argument("--feature", default="",
@@ -2219,6 +3185,8 @@ def main(argv=None):
     ap.add_argument("--version", default="",
                     help="version to stamp into a remake's installer")
     args = ap.parse_args(argv)
+    if args.make is not None:
+        return make_local_app(args.make)
     if args.remake is not None:
         return remake_apps(args.remake, feature=args.feature,
                            version=args.version or None)

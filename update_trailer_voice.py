@@ -38,7 +38,12 @@ def build() -> dict:
     if not lines:
         raise SystemExit("[trailervoice] the trailer script has no lines")
 
-    engine = "elevenlabs" if sv.have_eleven() else "edge tts"
+    if sv.have_cloudflare():
+        engine = f"cloudflare ({sv.CLOUDFLARE_TTS_MODEL})"
+    elif sv.have_eleven():
+        engine = "elevenlabs"
+    else:
+        engine = "edge tts"
     log(f"voice engine: {engine}")
 
     WORK.mkdir(parents=True, exist_ok=True)
@@ -57,6 +62,8 @@ def build() -> dict:
     if total <= 0:
         raise SystemExit("[trailervoice] every clip came back empty")
 
+    used = sorted({str(p.get("engine")) for p in parts if p.get("engine")})
+    engine = ", ".join(used) or engine
     out = {"parts": parts, "seconds": round(total, 2),
            "engine": engine, "lines": len(parts),
            "slug": script.get("slug") or ""}

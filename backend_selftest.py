@@ -38,7 +38,8 @@ KEYS = (
     "OPENROUTER_API_KEY", "GROQ_API_KEY", "OPENROUTER_CHAT_MODEL",
     "GROQ_CHAT_MODEL", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN",
     "CLOUDFLARE_AUTH_TOKEN", "CF_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
-    "CF_ACCOUNT_ID", "CLOUDFLARE_CHAT_MODEL",
+    "CF_ACCOUNT_ID", "CLOUDFLARE_CHAT_MODEL", "FREEBUFF_API_KEY",
+    "FREEBUFF_MODEL",
 )
 _saved = {k: os.environ.get(k) for k in KEYS}
 
@@ -47,8 +48,12 @@ def env(**kw):
     """A clean credential set plus exactly what this case needs."""
     for k in KEYS:
         os.environ.pop(k, None)
+    os.environ["SLINGSHOT_NO_FCC"] = "1"
     for k, v in kw.items():
         os.environ[k] = v
+
+
+real_fcc = providers._fcc_available
 
 
 def http_error(code: int, body: str) -> urllib.error.HTTPError:
@@ -81,6 +86,32 @@ check("an OpenRouter key alone still selects OpenRouter",
 check("and the base URL is OpenRouter's",
       base == providers.OPENROUTER_BASE, base)
 check("and the chains are the OpenRouter ones", chains is providers.OPENROUTER_CHAINS)
+
+env()
+providers._fcc_available = lambda: True
+name, base, key, chains = providers.compat()
+check("Free Claude Code is the primary backend", name == "fcc", name)
+check("and the base URL is the local FCC route",
+      base == providers.assistant_base(), base)
+check("and the chains are the FCC ones", chains is providers.FCC_CHAINS)
+for role in ("builder", "updater", "debug", "chat"):
+    check(f"FCC {role} uses the FCC default model",
+          providers.model_chain(role) == [providers.FCC_DEFAULT_MODEL],
+          str(providers.model_chain(role)))
+check("Free Claude Code has no vision model and asks for a vision lane",
+      providers.model_chain("vision") == [],
+      str(providers.model_chain("vision")))
+check("ai.backend() follows Free Claude Code",
+      ai.backend()[0] == providers.assistant_base(), ai.backend()[0])
+
+env(CLOUDFLARE_API_TOKEN="cfut_test",
+    CLOUDFLARE_ACCOUNT_ID="acct-test", OPENROUTER_API_KEY="sk-or-v1-test")
+check("Free Claude Code wins even when Cloudflare and OpenRouter keys are present",
+      providers.compat()[0] == "fcc", providers.compat()[0])
+check("an FCC primary still finds a Cloudflare vision model",
+      providers.model_chain("vision") == list(providers.CLOUDFLARE_CHAINS["vision"]),
+      str(providers.model_chain("vision")))
+providers._fcc_available = real_fcc
 
 env(CLOUDFLARE_API_TOKEN="cfut_test", CLOUDFLARE_ACCOUNT_ID="acct-test",
     OPENROUTER_API_KEY="sk-or-v1-test")

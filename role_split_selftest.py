@@ -29,6 +29,9 @@ def check(label, ok, detail=""):
 saved = os.environ.get("OPENROUTER_API_KEY")
 saved_cf = {k: os.environ.get(k) for k in
             ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID")}
+saved_fb = os.environ.pop("FREEBUFF_API_KEY", None)
+saved_fcc_off = os.environ.get("SLINGSHOT_NO_FCC")
+os.environ["SLINGSHOT_NO_FCC"] = "1"
 os.environ["OPENROUTER_API_KEY"] = "sk-or-v1-test"
 os.environ["CLOUDFLARE_API_TOKEN"] = "cfut-test"
 os.environ["CLOUDFLARE_ACCOUNT_ID"] = "acct-test"
@@ -72,6 +75,12 @@ finally:
             os.environ.pop(k, None)
         else:
             os.environ[k] = v
+    if saved_fb is not None:
+        os.environ["FREEBUFF_API_KEY"] = saved_fb
+    if saved_fcc_off is None:
+        os.environ.pop("SLINGSHOT_NO_FCC", None)
+    else:
+        os.environ["SLINGSHOT_NO_FCC"] = saved_fcc_off
 
 print("\nCALL SITES USE THE RIGHT ROLE\n")
 expect = {
@@ -189,8 +198,9 @@ check("connection check reports the remaining OpenRouter balance",
 check("connection check also verifies Cloudflare",
       "CLOUDFLARE_API_TOKEN" in conn and "Workers AI" in conn)
 roles_doc = (ROOT / "MODEL_ROLES.md").read_text(encoding="utf-8")
-check("the role document explains the Cloudflare primary and handoff",
-      "Cloudflare" in roles_doc and "handoff" in roles_doc)
+check("the role document explains the Free Claude Code primary and Cloudflare handoff",
+      "Free Claude Code" in roles_doc and "127.0.0.1:8082" in roles_doc
+      and "Cloudflare" in roles_doc and "handoff" in roles_doc)
 
 print()
 print("FAILURES:", fails if fails else "none")

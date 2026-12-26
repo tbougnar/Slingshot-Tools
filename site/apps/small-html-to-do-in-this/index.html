@@ -1,64 +1,291 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart To-Do</title>
 <style>
-body {font: 12px Arial; margin: 0; padding: 0;}
-.container {display: flex;flex-wrap: wrap;}
-.input-group {margin: 10px;}
-.input-group label {display: inline;}
-.input-group input {width: 100%;padding: 5px;}
-.input-group button {background: #4CAF50;color:white;padding: 10px;border:none;border-radius:5px;cursor:pointer;}
-.input-group button:hover {background: #45a049}
+:root { --bg: #1e293b; --card: #0f172a; --border: #334155; --text: #e2e8f0; --muted: #64748b; --accent: #6366f1; --danger: #f87171; --success: #4ade80; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+.container { max-width: 720px; margin: 0 auto; }
+h1 { font-size: 24px; margin-bottom: 8px; }
+.subtitle { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+input, select, button { font: inherit; border-radius: 8px; border: 1px solid var(--border); }
+input, select { background: var(--bg); color: var(--text); padding: 10px 12px; outline: none; }
+input:focus, select:focus { border-color: var(--accent); }
+button { background: var(--accent); color: #fff; border: 0; padding: 10px 16px; cursor: pointer; font-weight: 600; }
+button:hover { opacity: 0.9; }
+button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+button.danger { background: var(--danger); }
+.stats { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.stats strong { color: var(--text); }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.filter-btn { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 6px 12px; font-size: 12px; }
+.filter-btn.active { background: var(--accent); border-color: var(--accent); }
+.list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.task { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.task.done { opacity: 0.6; }
+.task.done .text { text-decoration: line-through; color: var(--muted); }
+.text { flex: 1; min-width: 120px; }
+.meta { font-size: 11px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.badge { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+.badge.high { background: #7f1d1d; color: #fca5a5; }
+.badge.medium { background: #78350f; color: #fcd34d; }
+.badge.low { background: #14532d; color: #86efac; }
+.badge.overdue { background: #7f1d1d; color: #fca5a5; }
+.badge.today { background: #1e3a8a; color: #93c5fd; }
+.task-actions { display: flex; gap: 6px; }
+.task-actions button { background: transparent; border: 0; color: var(--muted); padding: 4px; font-size: 14px; cursor: pointer; }
+.task-actions button:hover { color: var(--text); }
+.empty { color: var(--muted); text-align: center; padding: 24px; }
+.ai-suggest { font-size: 12px; color: var(--accent); margin-top: 8px; cursor: pointer; }
+.ai-suggest:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>Small Html To-do In This</h1>
-  <p>Enter tasks here. Save with localStorage.</p>
-  <div class="input-group">
-    <label>Task:</label>
-    <input type="text" id="taskInput">
+  <h1>Smart To-Do</h1>
+  <p class="subtitle">Local, fast, no cloud. Type "tomorrow", "next Monday", or "in 3 days" for due dates.</p>
+
+  <div class="card">
+    <div class="row">
+      <input id="taskInput" placeholder="What needs to be done?" style="flex:2" />
+      <select id="prioritySelect">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+      <input id="dueDate" placeholder="due date (tomorrow, in 3 days...)" style="flex:1" />
+      <input id="category" placeholder="category" style="width:100px" />
+      <button onclick="addTask()">Add</button>
+    </div>
+    <div class="ai-suggest" onclick="suggestTasks()">✨ Suggest tasks based on your patterns</div>
   </div>
-  <div class="input-group">
-    <button onclick="addTask()">Add</button>
+
+  <div class="card">
+    <div class="stats">
+      <span><strong id="statTotal">0</strong> total</span>
+      <span><strong id="statOpen">0</strong> open</span>
+      <span><strong id="statDone">0</strong> done</span>
+      <span><strong id="statOverdue">0</strong> overdue</span>
+    </div>
   </div>
-  <div class="input-group">
-    <button onclick="viewTasks()">View</button>
+
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+    <button class="filter-btn" data-filter="open" onclick="setFilter('open')">Open</button>
+    <button class="filter-btn" data-filter="done" onclick="setFilter('done')">Done</button>
+    <button class="filter-btn" data-filter="overdue" onclick="setFilter('overdue')">Overdue</button>
+    <button class="filter-btn" data-filter="today" onclick="setFilter('today')">Today</button>
+    <input id="searchInput" placeholder="Search tasks..." style="flex:1; min-width:120px;" oninput="render()" />
   </div>
-  <div id="taskList"></div>
+
+  <ul class="list" id="taskList"></ul>
+  <div class="empty" id="empty" style="display:none">No tasks match. Add one above!</div>
 </div>
 
 <script>
-localStorageValue = localStorage.getItem('tasks');
-if (localStorageValue) tasks = JSON.parse(localStorageValue);
-document.getElementById('taskInput').value = tasks || '';
+const $ = id => document.getElementById(id);
+let tasks = (() => { try { return JSON.parse(localStorage.getItem('tasks')||'[]'); } catch { return []; } })();
+let filter = 'all';
 
-function saveTask(task) {
-  localStorage.setItem('tasks', JSON.stringify(tasks));
+function save() { localStorage.setItem('tasks', JSON.stringify(tasks)); }
+
+// Natural language date parser
+function parseDate(str) {
+  if (!str) return null;
+  str = str.trim().toLowerCase();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  // ISO date
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  if (str === 'today') return fmt(today);
+  if (str === 'tomorrow') { const d = new Date(today); d.setDate(d.getDate()+1); return fmt(d); }
+  if (str === 'yesterday') { const d = new Date(today); d.setDate(d.getDate()-1); return fmt(d); }
+  // in N days/weeks
+  let m = str.match(/^in (\d+) (day|days|week|weeks)$/);
+  if (m) { const d = new Date(today); d.setDate(d.getDate() + (m[1]* (m[2].startsWith('w')?7:1))); return fmt(d); }
+  // next weekday
+  m = str.match(/^next (\w+)$/);
+  if (m && days.includes(m[1])) {
+    const target = days.indexOf(m[1]);
+    const d = new Date(today);
+    let diff = target - d.getDay();
+    if (diff <= 0) diff += 7;
+    d.setDate(d.getDate() + diff);
+    return fmt(d);
+  }
+  // this weekday
+  m = str.match(/^this (\w+)$/);
+  if (m && days.includes(m[1])) {
+    const target = days.indexOf(m[1]);
+    const d = new Date(today);
+    let diff = target - d.getDay();
+    if (diff < 0) diff += 7;
+    d.setDate(d.getDate() + diff);
+    return fmt(d);
+  }
+  // weekday name alone -> next occurrence
+  if (days.includes(str)) {
+    const target = days.indexOf(str);
+    const d = new Date(today);
+    let diff = target - d.getDay();
+    if (diff <= 0) diff += 7;
+    d.setDate(d.getDate() + diff);
+    return fmt(d);
+  }
+  return null;
 }
+
+function fmt(d) { return d.toISOString().slice(0,10); }
+function today() { return fmt(new Date()); }
+
+function isOverdue(t) { return t.dueDate && !t.done && t.dueDate < today(); }
+function isToday(t) { return t.dueDate === today(); }
+
+function priorityWeight(p) { return { high:0, medium:1, low:2 }[p] ?? 1; }
 
 function addTask() {
-  const input = document.getElementById('taskInput');
-  if (input.value.trim()) {
-    tasks.push(input.value);
-    input.value = '';
-    saveTask(input.value);
+  const text = $('taskInput').value.trim();
+  if (!text) return;
+  const dueRaw = $('dueDate').value.trim();
+  const due = parseDate(dueRaw) || (dueRaw.match(/^\d{4}-\d{2}-\d{2}$/) ? dueRaw : null);
+  tasks.push({
+    text, done: false,
+    priority: $('prioritySelect').value,
+    dueDate: due,
+    category: $('category').value.trim() || null,
+    created: Date.now()
+  });
+  $('taskInput').value = '';
+  $('dueDate').value = '';
+  $('category').value = '';
+  save(); render();
+}
+
+function toggleTask(i) { tasks[i].done = !tasks[i].done; if (tasks[i].done) tasks[i].doneAt = Date.now(); save(); render(); }
+function deleteTask(i) { tasks.splice(i,1); save(); render(); }
+function editTask(i) {
+  const t = tasks[i];
+  const nt = prompt('Edit task:', t.text);
+  if (nt !== null && nt.trim()) { t.text = nt.trim(); save(); render(); }
+}
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  render();
+}
+
+function render() {
+  const search = $('searchInput').value.toLowerCase();
+  let list = tasks.filter(t => {
+    if (search && !t.text.toLowerCase().includes(search) && !(t.category||'').toLowerCase().includes(search)) return false;
+    if (filter === 'open' && t.done) return false;
+    if (filter === 'done' && !t.done) return false;
+    if (filter === 'overdue' && !isOverdue(t)) return false;
+    if (filter === 'today' && !isToday(t)) return false;
+    return true;
+  });
+  // Smart sort: overdue first, then by priority, then by due date
+  list.sort((a,b) => {
+    const oa = isOverdue(a) ? 0 : 1;
+    const ob = isOverdue(b) ? 0 : 1;
+    if (oa !== ob) return oa - ob;
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    const pa = priorityWeight(a.priority), pb = priorityWeight(b.priority);
+    if (pa !== pb) return pa - pb;
+    if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+    if (a.dueDate) return -1;
+    if (b.dueDate) return 1;
+    return 0;
+  });
+
+  const ul = $('taskList');
+  ul.innerHTML = '';
+  if (list.length === 0) { $('empty').style.display = 'block'; }
+  else { $('empty').style.display = 'none'; }
+
+  list.forEach(t => {
+    const i = tasks.indexOf(t);
+    const li = document.createElement('li');
+    li.className = 'task' + (t.done ? ' done' : '');
+    const text = document.createElement('span');
+    text.className = 'text';
+    text.textContent = t.text;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + t.priority;
+    badge.textContent = t.priority;
+    meta.appendChild(badge);
+    if (t.category) {
+      const cat = document.createElement('span');
+      cat.className = 'badge';
+      cat.style.background = '#312e81'; cat.style.color = '#c4b5fd';
+      cat.textContent = t.category;
+      meta.appendChild(cat);
+    }
+    if (t.dueDate) {
+      const due = document.createElement('span');
+      due.className = 'badge ' + (isOverdue(t) ? 'overdue' : (isToday(t) ? 'today' : ''));
+      due.textContent = isOverdue(t) ? 'overdue: ' + t.dueDate : (isToday(t) ? 'today' : t.dueDate);
+      meta.appendChild(due);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'task-actions';
+    const toggleBtn = document.createElement('button');
+    toggleBtn.textContent = t.done ? '↩' : '✓';
+    toggleBtn.title = t.done ? 'Undo' : 'Mark done';
+    toggleBtn.onclick = () => toggleTask(i);
+    const editBtn = document.createElement('button');
+    editBtn.textContent = '✎';
+    editBtn.title = 'Edit';
+    editBtn.onclick = () => editTask(i);
+    const delBtn = document.createElement('button');
+    delBtn.textContent = '×';
+    delBtn.title = 'Delete';
+    delBtn.onclick = () => deleteTask(i);
+    actions.append(toggleBtn, editBtn, delBtn);
+    li.append(text, meta, actions);
+    ul.appendChild(li);
+  });
+
+  // Stats
+  const total = tasks.length;
+  const done = tasks.filter(t => t.done).length;
+  const open = total - done;
+  const overdue = tasks.filter(isOverdue).length;
+  $('statTotal').textContent = total;
+  $('statOpen').textContent = open;
+  $('statDone').textContent = done;
+  $('statOverdue').textContent = overdue;
+}
+
+// Simple pattern-based suggestions (local, no API)
+function suggestTasks() {
+  const categories = [...new Set(tasks.map(t => t.category).filter(Boolean))];
+  const common = ['Buy groceries', 'Call dentist', 'Pay bills', 'Exercise 30 min', 'Review emails', 'Plan week', 'Clean desk'];
+  const suggestions = common.filter(s => !tasks.some(t => t.text.toLowerCase() === s.toLowerCase()));
+  if (suggestions.length === 0) { alert('No new suggestions. You are on top of things!'); return; }
+  const pick = suggestions.slice(0, 3);
+  if (confirm('Add these suggested tasks?\n\n' + pick.join('\n'))) {
+    pick.forEach(s => tasks.push({ text: s, done: false, priority: 'medium', dueDate: null, category: null, created: Date.now() }));
+    save(); render();
   }
 }
 
-function viewTasks() {
-  const list = document.getElementById('taskList');
-  list.innerHTML = '';
-  if (tasks.length === 0) {
-    list.innerHTML = 'No tasks saved';
-  } else {
-    tasks.forEach((task, index) => {
-      const div = document.createElement('div');
-      div.textContent = task;
-      list.appendChild(div);
-    });
-  }
-}
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement === $('taskInput')) addTask();
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('searchInput').focus(); }
+});
+
+// Init
+render();
 </script>
 </body>
 </html>

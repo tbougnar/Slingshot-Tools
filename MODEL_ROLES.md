@@ -3,60 +3,80 @@
 `providers.py` is the only place that decides which model may do which job.
 Callers pass a role; they do not get to choose an arbitrary model id.
 
-Cloudflare Workers AI is the primary backend. The older OpenRouter models are
-**kept as the secondary lane**: when a Cloudflare model is deprecated, blocked
-on the free plan, or hits a daily/neuron limit, the next candidate receives a
-short handoff containing the catalog diff, private build snippets and build-log
-tail. It continues that work instead of starting the job over. No key is ever
-printed or written into a tracked file.
+**Current order:** **Free Claude Code** (`fcc`, the local AI gateway on this PC,
+`127.0.0.1:8082` only) is the primary text backend. Its server (`fcc-server`)
+holds the free provider keys in `~/.fcc/.env` (Gemini, Groq, Mistral,
+OpenRouter) and its Admin UI picks the model and the fallback list. The same
+server powers `fcc-pi`. The dashboard, app maker and role calls reach it
+through `fcc_cli.py` (`providers.assistant_*`, `providers.fcc_chat`). No API
+key is needed in the dashboard or in `slingshot_tools/.env`.
 
-| Role | Primary model | Secondary model(s) | Purpose |
-|---|---|---|---|
-| `builder` | `@cf/qwen/qwen2.5-coder-32b-instruct` | OpenRouter `qwen/qwen3-coder` | Writes and remakes apps. |
-| `updater` | `@cf/openai/gpt-oss-20b`, Gemma 4 26B, Mistral Small 3.1 | Ernie, Nemotron ×2, Ling | Writes update wording and trailer lines only. |
-| `debug` | Llama 3.3 70B, Qwen 3.8 27B, GPT-OSS-120B, GLM-4.7-Flash, Llama 3.2 3B | The remaining OpenRouter free models | Diagnoses and patches. Never writes a new app or an update. |
-| `chat` | The same lightweight Cloudflare models | The same OpenRouter chat models | Ordinary copy and text jobs. |
-| `vision` | Llama 4 Scout, Mistral Small 3.1 | OpenRouter vision models | Design-gate screenshot review. |
+If Free Claude Code is not installed, the next lane is Cloudflare Workers AI
+(free allocation) as the handoff; then the older OpenRouter models as the last
+handoff lane. Cloudflare Workers AI also
+owns the vision roles because the FCC text route has no vision model. No key is
+ever printed or written into a tracked file.
 
-## Live-check result (2026-11-29)
+| Role | Primary (Free Claude Code) | Secondary (Cloudflare) | Last lane (OpenRouter) | Purpose |
+|---|---|---|---|---|
+| `builder` | FCC default model | `@cf/qwen/qwen2.5-coder-32b-instruct` | `qwen/qwen3-coder` | Writes and remakes apps. |
+| `updater` | FCC default model | GPT-OSS-20B, Gemma 4 26B, Mistral Small 3.1 | Ernie, Nemotron ×2, Ling | Writes update wording and trailer lines only. |
+| `debug` | FCC default model | Llama 3.3 70B, Qwen 3.8 27B, GPT-OSS-120B, GLM-4.7-Flash, Llama 3.2 3B | Remaining OpenRouter free models | Diagnoses and patches. Never writes a new app or an update. |
+| `chat` | FCC default model | The same Cloudflare text models | The same OpenRouter chat models | Ordinary copy and text jobs. |
+| `vision` | — (text only) | Llama 4 Scout, Mistral Small 3.1 | OpenRouter vision models | Design-gate screenshot review. |
 
-The supplied account was probed with one tiny completion per model. These
-Cloudflare ids **work**: Qwen2.5-Coder 32B, GPT-OSS-120B/20B, Gemma 4 26B,
-Llama 3.3 70B Fast, Llama 4 Scout, Llama 3.2 3B, Qwen 3.8 27B, Mistral Small
-3.1, GLM-4.7-Flash and Moondream 3.1 (vision only).
+`providers.assistant_model()` reports the model that the FCC server is using
+right now (from `GET http://127.0.0.1:8082/`). `FCC_MODEL` can pin a different
+FCC id for the `chat` role. `SLINGSHOT_NO_FCC=1` turns the FCC lane off (used
+by the selftests).
 
-These were **not usable** on this free-plan account and are not wired in:
+## Start and configure Free Claude Code
 
-- `@cf/qwen/qwen3-30b-a3b-fp8`, DeepSeek R1 Distill 32B, QwQ 32B — deprecated
-- `@cf/deepseek-ai/deepseek-v4.1-flash-1017`, GLM-5.3 — paid-plan only
-- `@cf/meta/llama-3.1-8b-instruct-fp8`, `@cf/google/gemma-4-31b-it` — deprecated/not allowed
+- Start the server: `fcc-server` (or open the Owners Monitor; it starts the
+  server hidden when it is not running).
+- Start the terminal client: `~/Downloads/free_claude_code-6.20.1/.venv/bin/fcc-pi`.
+- Admin UI: <http://127.0.0.1:8082/admin> (providers, keys, model, fallbacks).
+- The server accepts local connections only and listens on `127.0.0.1:8082`.
+- OpenAI-compatible route: `POST http://127.0.0.1:8082/v1/chat/completions`.
+  Proxy auth is off by default.
 
-Qwen2.5-Coder 32B was chosen as the developer because it is the only live
-coding-specialised model on this account and it followed the exact HTML/localStorage
-instruction cleanly. GPT-OSS-120B also followed it, but Qwen is the faster and
-cheaper code model. GPT-OSS-20B is the update maker: quick, coherent, and it
-does not spend the whole reply on reasoning.
+## Why Cloudflare is still present
 
-## Why OpenRouter is still present
+Cloudflare Workers AI is the fallback for text and the only vision lane. It
+also powers the video narration: `shorts_voice.py` and `update_trailer_voice.py`
+use Workers AI TTS (`@cf/deepgram/aura-1` by default, 10,000 free neurons per
+day on the Workers Free plan) before ElevenLabs and Edge TTS. Cloudflare's
+third-party text-to-video models (Seedance, Pixverse, etc.) need AI Gateway
+credits loaded, so the free pipeline renders frames locally with Pillow/ffmpeg
+and uses Cloudflare for script text and voice.
 
-It is not the primary builder any more, but deleting it would delete the
-fallback. The secondary models were also taught what the previous model did
-through `providers.handoff_brief()`. The paid OpenRouter builder is only
-reached after Cloudflare's own chain is spent, so no paid credit is used while
-Cloudflare still has capacity. Groq is never selected.
+For AI video clips:
+- **Bing Video Creator Standard**: 10 free Fast videos per day, then unlimited
+  Standard videos at no cost (slower queue). It makes 8-second vertical clips
+  with audio and needs a personal Microsoft account. It has no official API,
+  so use it manually; its terms describe it as entertainment use and attach
+  C2PA content credentials.
+- **Google Flow**: best free quality, 50 free credits per day (about five
+  Veo 3.1 Lite clips or 16 seconds of Omni Flash), not unlimited.
+- **Wan 2.2 local** (Apache 2.0): truly unlimited and commercial-use allowed,
+  but needs a strong NVIDIA GPU. This PC has Intel HD Graphics 620 and 12 GB
+  RAM, so local generation is not practical here.
+- **Pollinations / Cloudflare video**: not free and unlimited; they need a
+  positive balance or paid credits.
 
 ## Secrets
 
-Set these in GitHub Actions:
+Only the fallback lanes use GitHub Actions secrets:
 
 ```bash
 gh secret set CLOUDFLARE_API_TOKEN --repo tbougnar/Slingshot-Tools
 gh variable set CLOUDFLARE_ACCOUNT_ID --body <account-id> --repo tbougnar/Slingshot-Tools
 ```
 
-The account id is not secret; the token is. If the token was pasted into a
-chat, rotate it in the Cloudflare dashboard before relying on it. Keep
-`OPENROUTER_API_KEY` as the secondary lane, not as the primary.
+Keep `OPENROUTER_API_KEY` as the last fallback, not as the primary. Groq is
+never selected as a pipeline lane by `providers.py`. The FCC keys stay in
+`~/.fcc/.env`, managed by the FCC Admin UI; never copy them into a tracked
+file.
 
 ## Rebuilding the sold apps
 

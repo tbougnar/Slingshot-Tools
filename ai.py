@@ -1,8 +1,9 @@
 """One HTTP path for the AI calls that still use an OpenAI-shaped transport.
 
-Cloudflare Workers AI is selected first when its token and account id are
-present. Its OpenAI-compatible endpoint is used here; providers.py remains the
-authority for role chains and for the secondary OpenRouter handoff.
+Free Claude Code (local 127.0.0.1:8082) is selected first when it is
+installed, then Cloudflare Workers AI when its token and account id are
+present. Both expose OpenAI-compatible endpoints; providers.py remains the
+authority for role chains and for the secondary fallback lanes.
 """
 from __future__ import annotations
 
@@ -12,6 +13,15 @@ import os
 
 def backend() -> tuple[str, str]:
     """(base, key) for the primary backend. No Groq fallback."""
+    try:
+        import fcc_cli
+        import providers
+        if providers._fcc_available():
+            if fcc_cli.status() is None:
+                fcc_cli.start_server()
+            return f"{fcc_cli.BASE}/v1", fcc_cli.TOKEN
+    except Exception:  # noqa: BLE001
+        pass
     token, account = "", ""
     try:
         import providers

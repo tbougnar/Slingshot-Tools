@@ -109,11 +109,139 @@ def _get(url: str, headers: dict, timeout: int = 60) -> dict:
         return json.loads(_read(r).decode("utf-8", "replace"))
 
 
+try:
+    import fcc_cli
+except Exception:  # noqa: BLE001
+    fcc_cli = None  # type: ignore[assignment]
+
+
+def _fcc_available() -> bool:
+    """True when the local Free Claude Code server can be used on this PC."""
+    if (os.environ.get("SLINGSHOT_NO_FCC") or "").strip().lower() in ("1", "true", "yes"):
+        return False
+    try:
+        return bool(fcc_cli and fcc_cli.available())
+    except Exception:  # noqa: BLE001
+        return False
+
+# The Owners Monitor chat and app maker use Free Claude Code, the local AI
+# gateway on this PC (127.0.0.1:8082 only). Its free provider keys live in
+# ~/.fcc/.env and are managed in its Admin UI. No key is needed here.
+DEFAULT_TIMEOUT = 45
+
+
+def _load_env_file() -> None:
+    """Read simple KEY=VALUE lines from slingshot_tools/.env once."""
+    env_file = ROOT / ".env"
+    try:
+        for raw in env_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
+    except OSError:
+        pass
+
+
+_load_env_file()
+
+
+def assistant_base() -> str:
+    return f"{(os.environ.get('FCC_BASE_URL') or FCC_BASE).strip().rstrip('/')}/v1"
+
+
+def _fcc_status() -> dict | None:
+    try:
+        return fcc_cli.status() if fcc_cli else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def assistant_model() -> str:
+    st = _fcc_status() or {}
+    model = str(st.get("model") or "").strip()
+    if model:
+        return model
+    return (os.environ.get("FCC_MODEL") or FCC_DEFAULT_MODEL).strip() or FCC_DEFAULT_MODEL
+
+
+def assistant_models() -> list[str]:
+    return [assistant_model()]
+
+
+def ai_status(timeout: float = 5.0) -> dict:
+    """Status for the dashboard AI chip. Free Claude Code runs on this PC."""
+    status = {
+        "provider": "free-claude-code",
+        "backend": "fcc",
+        "model": assistant_model(),
+        "url": fcc_cli.BASE if fcc_cli else "http://127.0.0.1:8082",
+        "state": "offline",
+        "ready": False,
+        "loaded": False,
+        "message": "Free Claude Code is not running. Start it with fcc-server.",
+        "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    st = _fcc_status()
+    if st is None and fcc_cli is not None and _fcc_available():
+        try:
+            if fcc_cli.start_server():
+                st = fcc_cli.status()
+        except Exception:  # noqa: BLE001
+            st = None
+    if isinstance(st, dict):
+        provider = str(st.get("provider") or "local")
+        model = str(st.get("model") or assistant_model())
+        status.update(state="ready", ready=True, loaded=True, model=model,
+                      provider_name=provider, version="Free Claude Code",
+                      message=(f"Free Claude Code is ready on this PC "
+                               f"({provider} / {model}). No API key needed."))
+    return status
+
+
+def assistant_chat(messages: list[dict], temperature: float = 0.2,
+                   max_tokens: int | None = 1200,
+                   timeout: int | None = None) -> str:
+    """Ask Free Claude Code (local server) with the full message list."""
+    if fcc_cli is None or not fcc_cli.available():
+        raise RuntimeError("Free Claude Code is not installed. Start it with fcc-server.")
+    system = "\n\n".join(
+        str(m.get("content") or "") for m in (messages or [])
+        if isinstance(m, dict) and m.get("role") == "system").strip()
+    user = "\n\n".join(
+        str(m.get("content") or "") for m in (messages or [])
+        if isinstance(m, dict) and m.get("role") != "system").strip()
+    if not user:
+        raise RuntimeError("Free Claude Code got an empty prompt")
+    wait = max(60, int(timeout or DEFAULT_TIMEOUT))
+    return fcc_cli.ask(user, system=system, timeout=wait, max_tokens=max_tokens)
+
+
+def assistant_chat_system(system: str, user: str, temperature: float = 0.2,
+                          max_tokens: int | None = 1200,
+                          timeout: int | None = None) -> str:
+    """One system message plus one user message to Free Claude Code."""
+    return assistant_chat(
+        [{"role": "system", "content": system},
+         {"role": "user", "content": user}],
+        temperature=temperature, max_tokens=max_tokens, timeout=timeout)
+
+
 # -------------------------------------------------------------- backends
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 GROQ_BASE = "https://api.groq.com/openai/v1"  # legacy only; never selected
 CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4"
 CLOUDFLARE_OPENAI_BASE = f"{CLOUDFLARE_API_BASE}/accounts/{{account}}/ai/v1"
+
+# Free Claude Code (FCC) is the local AI gateway on this PC. Its server listens
+# on 127.0.0.1:8082 only. FCC picks the provider and model from the free keys
+# saved in ~/.fcc/.env, so one model id here is enough.
+FCC_BASE = (os.environ.get("FCC_BASE_URL") or "http://127.0.0.1:8082").rstrip("/")
+FCC_DEFAULT_MODEL = "free-claude-code"
 
 # Live-checked on 2026-11-29 against the supplied Cloudflare account. The
 # newer Qwen A3B, DeepSeek and GLM-5 ids are either deprecated or paid-plan
@@ -176,6 +304,13 @@ OPENROUTER_CHAINS = {
                "particle-ai/particle-1:free"),
 }
 GROQ_CHAINS = {role: () for role in CLOUDFLARE_CHAINS}
+FCC_CHAINS = {
+    "builder": (FCC_DEFAULT_MODEL,),
+    "updater": (FCC_DEFAULT_MODEL,),
+    "debug": (FCC_DEFAULT_MODEL,),
+    "chat": (FCC_DEFAULT_MODEL,),
+    "vision": (),  # the text route only; vision stays on Cloudflare/OpenRouter
+}
 ROLES = ("builder", "updater", "debug", "chat", "vision")
 
 
@@ -247,10 +382,13 @@ def cloudflare_chat(model: str, system: str, user: str, temperature: float,
 def compat() -> tuple[str, str, str, dict]:
     """Primary backend: (name, base, key, chains).
 
-    Cloudflare wins whenever both credential pieces exist. OpenRouter remains
-    the secondary lane and is reached by chat()/vision() after a Cloudflare
-    limit or model refusal, never by changing this choice silently.
+    Free Claude Code (local 127.0.0.1:8082) wins whenever it is installed.
+    Cloudflare Workers AI stays the next choice and still owns vision;
+    OpenRouter remains the last handoff lane. A provider is selected only when
+    it is configured.
     """
+    if _fcc_available():
+        return "fcc", assistant_base(), "freecc", FCC_CHAINS
     token, account = cloudflare_credential()
     if token and account:
         return "cloudflare", cloudflare_base(), token, CLOUDFLARE_CHAINS
@@ -262,8 +400,8 @@ def compat() -> tuple[str, str, str, dict]:
 
 def configured() -> bool:
     """True when a primary backend can actually be reached."""
-    return cloudflare_available() or bool(
-        (os.environ.get("OPENROUTER_API_KEY") or "").strip())
+    return (_fcc_available() or cloudflare_available()
+            or bool((os.environ.get("OPENROUTER_API_KEY") or "").strip()))
 
 
 def model_chain(role: str = "chat") -> list[str]:
@@ -273,11 +411,18 @@ def model_chain(role: str = "chat") -> list[str]:
     copy jobs must never replace the developer, an update maker, a debugger or
     a vision model.
     """
-    _, _, _, chains = compat()
+    name, _, _, chains = compat()
+    if role == "vision" and name == "fcc":
+        token, account = cloudflare_credential()
+        if token and account:
+            return list(CLOUDFLARE_CHAINS["vision"])
+        if openrouter_available():
+            return list(OPENROUTER_CHAINS["vision"])
+        return []
     chain = list(chains.get(role) or chains["chat"])
     if role == "chat":
-        name = compat()[0]
         var = ("CLOUDFLARE_CHAT_MODEL" if name == "cloudflare"
+               else "FCC_MODEL" if name == "fcc"
                else "OPENROUTER_CHAT_MODEL")
         pinned = (os.environ.get(var) or "").strip()
         if pinned:
@@ -416,6 +561,26 @@ def openrouter_chat(model: str, system: str, user: str, temperature: float,
     return choices[0]["message"].get("content") or ""
 
 
+# -------------------------------------------------------- free claude code
+
+def fcc_available() -> bool:
+    return _fcc_available()
+
+
+def fcc_models() -> list[str]:
+    st = _fcc_status() or {}
+    model = str(st.get("model") or "").strip()
+    return [model] if model else [FCC_DEFAULT_MODEL]
+
+
+def fcc_chat(model: str, system: str, user: str, temperature: float,
+             max_tokens: int) -> str:
+    """Send a role request through the local Free Claude Code server."""
+    if fcc_cli is None or not fcc_cli.available():
+        raise RuntimeError("Free Claude Code is not installed. Start it with fcc-server.")
+    return fcc_cli.ask(user, system=system, timeout=TIMEOUT, max_tokens=max_tokens)
+
+
 def cerebras_available() -> bool:
     return bool((os.environ.get("CEREBRAS_API_KEY") or "").strip())
 
@@ -441,8 +606,9 @@ def cerebras_chat(model: str, system: str, user: str, temperature: float,
 
 
 # ---------------------------------------------------------------- registry
-# Order matters: Cloudflare is the primary, OpenRouter is the handoff lane.
+# Order matters: Free Claude Code first, Cloudflare next, OpenRouter last.
 PROVIDERS = [
+    ("fcc", fcc_available, fcc_models, fcc_chat),
     ("cloudflare", cloudflare_available, cloudflare_models, cloudflare_chat),
     ("openrouter", openrouter_available, openrouter_models, openrouter_chat),
 ]
@@ -578,21 +744,29 @@ def _with_handoff(system: str, user: str, handoff: str | None,
 
 
 def _secondary_candidates(role: str, primary: str):
-    """OpenRouter models that may take over after a Cloudflare failure.
+    """Models that may take over after the primary lane fails.
 
-    A lane with no budget must be able to say so. SLINGSHOT_NO_SECONDARY=1
-    keeps a free Cloudflare lane from quietly spending OpenRouter credit when
-    the free model is unavailable.
+    Free Claude Code falls back to Cloudflare (free allocation) and then
+    OpenRouter; Cloudflare falls back to OpenRouter. SLINGSHOT_NO_SECONDARY=1
+    keeps a free lane from quietly spending OpenRouter credit when the free
+    model is unavailable.
     """
     if os.environ.get("SLINGSHOT_NO_SECONDARY", "").strip() in ("1", "true", "yes"):
         return []
-    if primary != "cloudflare":
+    if primary not in ("fcc", "cloudflare"):
         return []
+    out: list[tuple[str, object, str]] = []
+    if primary == "fcc":
+        token, account = cloudflare_credential()
+        if token and account:
+            out.extend(("cloudflare", cloudflare_chat, m)
+                       for m in CLOUDFLARE_CHAINS.get(role, ()))
     entry = _by_name("openrouter")
-    if not entry or not entry[1]():
-        return []
-    return [("openrouter", entry[3], m)
-            for m in OPENROUTER_CHAINS.get(role, OPENROUTER_CHAINS["chat"])]
+    if entry and entry[1]():
+        out.extend(("openrouter", entry[3], m)
+                   for m in OPENROUTER_CHAINS.get(role,
+                                                   OPENROUTER_CHAINS["chat"]))
+    return out
 
 
 def chat(model: str, system: str, user: str, temperature: float = 0.2,
@@ -660,6 +834,19 @@ def vision(model: str, system: str, user: str, image_png: bytes,
         name, base, key, _ = compat()
     except SystemExit as e:
         raise RuntimeError(str(e) or "no model provider is configured") from None
+    if name == "fcc":
+        # The FCC text route has no vision model; use Cloudflare/OpenRouter.
+        token, account = cloudflare_credential()
+        if token and account:
+            name = "cloudflare"
+            base = f"{CLOUDFLARE_API_BASE}/accounts/{account}/ai/run"
+            key = token
+        elif openrouter_available():
+            name = "openrouter"
+            base = OPENROUTER_BASE
+            key = os.environ["OPENROUTER_API_KEY"].strip()
+        else:
+            raise RuntimeError("Free Claude Code has no vision provider configured")
     b64 = base64.b64encode(image_png).decode("ascii")
     data_url = f"data:image/png;base64,{b64}"
     chain = model_chain(role)
@@ -733,6 +920,63 @@ def vision(model: str, system: str, user: str, image_png: bytes,
                         break
                     time.sleep(_rate_limit_wait(attempt))
     raise RuntimeError(last or "no reply")
+
+
+# ------------------------------------------------------------------ tools
+def bash_exec(command: str, timeout: int = 30) -> dict:
+    """Run a bash command and return stdout/stderr and the exit code."""
+    try:
+        result = subprocess.run(
+            ["bash", "-c", command],
+            capture_output=True, text=True, timeout=timeout,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        return {
+            "returncode": result.returncode,
+            "stdout": result.stdout,
+            "stderr": result.stderr,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"returncode": -1, "stdout": "", "stderr": str(exc)}
+
+
+def read_file(path: str) -> str:
+    """Read a file as UTF-8 text and return its contents."""
+    p = Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"File not found: {path}")
+    return p.read_text(encoding="utf-8")
+
+
+def write_file(path: str, content: str) -> None:
+    """Write text to a file, creating parent directories if needed."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(content, encoding="utf-8")
+
+
+def search_query(query: str, limit: int = 5) -> list[dict]:
+    """Query DuckDuckGo instant answers and return a list of results."""
+    import urllib.parse
+    url = "https://api.duckduckgo.com/?q=" + urllib.parse.quote(query) + "&format=json&no_html=1"
+    try:
+        d = _get(url, {})
+    except Exception:  # noqa: BLE001
+        return []
+    results = []
+    if d.get("AbstractText"):
+        results.append({
+            "title": d.get("Heading", ""),
+            "snippet": d.get("AbstractText", ""),
+            "url": d.get("AbstractURL", ""),
+        })
+    for r in (d.get("RelatedTopics") or [])[:limit]:
+        if isinstance(r, dict) and "Text" in r:
+            results.append({
+                "title": r.get("Text", "")[:80],
+                "snippet": r.get("Text", ""),
+                "url": r.get("FirstURL", ""),
+            })
+    return results[:limit]
 
 
 if __name__ == "__main__":

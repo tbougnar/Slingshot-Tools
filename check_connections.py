@@ -159,6 +159,24 @@ def _live_backend() -> tuple[str, str, str, str]:
     return "", "", "", ""
 
 
+def check_fcc() -> bool | None:
+    """Probe the local Free Claude Code server. None means it is not installed."""
+    try:
+        import fcc_cli
+    except Exception:  # noqa: BLE001
+        return None
+    if not fcc_cli.available():
+        return None
+    st = fcc_cli.status()
+    if st is None and fcc_cli.start_server():
+        st = fcc_cli.status()
+    if not isinstance(st, dict):
+        return bad("Free Claude Code", "the local server is not running",
+                   "start it with fcc-server, or open the Owners Monitor")
+    return ok("Free Claude Code",
+              f"local server ready ({st.get('provider')} / {st.get('model')})")
+
+
 def check_cloudflare() -> bool | None:
     """Probe the primary backend. None means it is not configured at all."""
     token = (os.environ.get("CLOUDFLARE_API_TOKEN")
@@ -224,15 +242,17 @@ def check_cloudflare() -> bool | None:
 
 
 def check_model() -> bool:
+    fcc = check_fcc()
+    if fcc is not None:
+        return fcc
     cloudflare = check_cloudflare()
     if cloudflare is not None:
         return cloudflare
     name, key, url, keys_page = _live_backend()
     if not name:
-        return bad("model", "no backend key is set",
-                   "gh secret set OPENROUTER_API_KEY --repo "
-                   "tbougnar/Slingshot-Tools (Groq's GROQ_API_KEY still works "
-                   "as a fallback)")
+        return bad("model", "no backend is set",
+                   "start Free Claude Code (fcc-server), or set up "
+                   "Cloudflare Workers AI")
     var = MODEL_BACKENDS[name][0]
     if not require_real(name, key,
                         f"gh secret set {var} --repo tbougnar/Slingshot-Tools"):

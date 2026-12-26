@@ -1,16 +1,17 @@
 """Speak the narration, and report where each line starts and ends.
 
-Two engines, in order:
+Three engines, in order:
 
+- Cloudflare Workers AI TTS (Aura by default), when Cloudflare credentials exist
 - ElevenLabs, using a clone of our own voice, when an API key is set
 - Edge TTS, which needs no account and no key
 
 The fallback is not decoration. A pipeline that runs unattended cannot depend
-on a paid quota, so if ElevenLabs is out of credits, rate limited, or simply
-down, the Short still gets made with a good voice rather than not made at all.
+on a paid quota, so if Cloudflare hits its daily neuron cap, or ElevenLabs is
+out of credits, the Short still gets made with a good voice.
 
-Word timings come from the synthesiser itself, so captions land on the words
-rather than on a guess. ElevenLabs reports those in the alignment endpoint.
+Cloudflare TTS does not return word timings, so captions are spread across the
+measured clip length. ElevenLabs reports its alignment timings.
 """
 from __future__ import annotations
 
@@ -29,6 +30,11 @@ import edge_tts
 ROOT = Path(__file__).resolve().parent
 
 API = "https://api.elevenlabs.io/v1"
+CLOUDFLARE_API = "https://api.cloudflare.com/client/v4"
+CLOUDFLARE_TTS_MODEL = (os.environ.get("CLOUDFLARE_TTS_MODEL", "").strip()
+                        or "@cf/deepgram/aura-1")
+CLOUDFLARE_TTS_SPEAKER = (os.environ.get("CLOUDFLARE_TTS_SPEAKER", "").strip()
+                          or "asteria")
 
 # en-GB-SoniaNeural is the most natural free voice available. Rate is nudged
 # up because a Short that runs long loses people before the price lands.
@@ -55,6 +61,20 @@ def key() -> str:
 
 def have_eleven() -> bool:
     return bool(key() and ELEVEN_VOICE_ID)
+
+
+def cloudflare_credentials() -> tuple[str, str]:
+    token = (os.environ.get("CLOUDFLARE_API_TOKEN")
+             or os.environ.get("CLOUDFLARE_AUTH_TOKEN")
+             or os.environ.get("CF_API_TOKEN") or "").strip()
+    account = (os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+               or os.environ.get("CF_ACCOUNT_ID") or "").strip()
+    return token, account
+
+
+def have_cloudflare() -> bool:
+    token, account = cloudflare_credentials()
+    return bool(token and account)
 
 
 def seconds(path: Path) -> float:
@@ -158,6 +178,51 @@ def list_voices(search: str = "") -> list[dict]:
     return []
 
 
+# ------------------------------------------------------------- cloudflare
+
+def _cloudflare_speak(line: str, dest: Path) -> list[dict]:
+    """One line through Cloudflare Workers AI TTS.
+
+    Aura answers with raw MP3 bytes (content-type audio/mpeg); MeloTTS answers
+    with JSON holding base64 MP3. The content type decides how to read it, not
+    the model name alone.
+    """
+    import base64
+
+    token, account = cloudflare_credentials()
+    url = f"{CLOUDFLARE_API}/accounts/{account}/ai/run/{CLOUDFLARE_TTS_MODEL}"
+    if "melotts" in CLOUDFLARE_TTS_MODEL.lower():
+        payload = {"prompt": line, "lang": "en"}
+    else:
+        payload = {"text": line, "encoding": "mp3",
+                   "speaker": CLOUDFLARE_TTS_SPEAKER}
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode("utf-8"), method="POST",
+        headers={"Authorization": f"Bearer {token}",
+                 "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        ctype = (r.headers.get("Content-Type") or "").lower()
+        raw = r.read()
+
+    if "json" in ctype or raw[:1] in (b"{", b"["):
+        d = json.loads(raw.decode("utf-8", "replace"))
+        result = d.get("result") if isinstance(d, dict) else None
+        b64 = None
+        if isinstance(result, dict):
+            b64 = result.get("audio") or result.get("audio_base64")
+        elif isinstance(result, str):
+            b64 = result
+        if not b64:
+            raise RuntimeError(f"Cloudflare TTS returned no audio: {str(d)[:200]}")
+        raw = base64.b64decode(b64)
+
+    if not raw or len(raw) < 512:
+        raise RuntimeError("Cloudflare TTS returned no audio")
+    dest.write_bytes(raw)
+    dur = seconds(dest)
+    return _words_from_text(line, dur)
+
+
 # ------------------------------------------------------------- elevenlabs
 
 def _eleven_speak(line: str, dest: Path) -> list[dict]:
@@ -248,6 +313,24 @@ def _words_from_text(line: str, dur: float) -> list[dict]:
 
 def speak_line(line: str, dest: Path, index: int) -> dict:
     """One line, on whichever engine is available."""
+    if have_cloudflare():
+        try:
+            marks = _cloudflare_speak(line, dest)
+            dur = seconds(dest)
+            if not dest.exists() or dest.stat().st_size < 512:
+                raise RuntimeError("no audio came back")
+            if not marks:
+                marks = _words_from_text(line, dur)
+            marks = [{"offset": round(m["offset"], 3), "text": m["text"]}
+                     for m in marks]
+            return {"file": dest.name, "offset": marks, "text": line,
+                    "seconds": dur or (marks[-1]["offset"] + 0.4),
+                    "engine": "cloudflare"}
+        except SystemExit:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log(f"cloudflare failed on line {index + 1} ({str(e)[:60]}), "
+                f"trying the next voice")
     if have_eleven():
         try:
             marks = _eleven_speak(line, dest)
@@ -265,13 +348,16 @@ def speak_line(line: str, dest: Path, index: int) -> dict:
                 marks = [{"offset": round(m["offset"], 3), "text": m["text"]}
                          for m in marks]
             return {"file": dest.name, "offset": marks, "text": line,
-                    "seconds": dur or (marks[-1]["offset"] + 0.4)}
+                    "seconds": dur or (marks[-1]["offset"] + 0.4),
+                    "engine": "elevenlabs"}
         except SystemExit:
             raise
         except Exception as e:  # noqa: BLE001
             log(f"elevenlabs failed on line {index + 1} ({str(e)[:60]}), "
                 f"using the fallback voice")
-    return asyncio.run(_edge_one(line, dest, index))
+    got = asyncio.run(_edge_one(line, dest, index))
+    got["engine"] = "edge tts"
+    return got
 
 
 def main() -> int:
@@ -280,7 +366,12 @@ def main() -> int:
         raise SystemExit("[voice] run shorts_script.py first")
     script = json.loads(script_path.read_text(encoding="utf-8"))
 
-    engine = "elevenlabs" if have_eleven() else "edge tts"
+    if have_cloudflare():
+        engine = f"cloudflare ({CLOUDFLARE_TTS_MODEL})"
+    elif have_eleven():
+        engine = "elevenlabs"
+    else:
+        engine = "edge tts"
     if not have_eleven() and key():
         log("an API key is set but no ELEVENLABS_VOICE_ID, so the clone has "
             "not been made yet")
@@ -315,6 +406,8 @@ def main() -> int:
         at += dur + gap
 
     total = round(at - gap, 2)
+    used = sorted({str(p.get("engine")) for p in parts if p.get("engine")})
+    engine = ", ".join(used) or engine
     dest = ROOT / "data" / "shorts_voice.json"
     dest.write_text(json.dumps({"voice": engine, "parts": parts,
                                 "seconds": total, "gap": gap},

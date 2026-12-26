@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T14:32:02.943794+00:00",
+  "updated": "2026-12-26T14:33:52.604345+00:00",
   "status": "pending_manual_upload",
   "items": [
     {
@@ -161,6 +161,66 @@
       "status": "queued_for_github",
       "created": "2026-12-15T19:30:47.417942+00:00",
       "queued_at": "2026-12-15T19:31:23.571546+00:00"
+    },
+    {
+      "id": "sec-62733820",
+      "severity": "high",
+      "title": "Possible Google API key",
+      "file": "data/google_drive_queue.json",
+      "snippet": "AIzaSyD-1234567890abcdefghijklmnop",
+      "status": "queued_for_github",
+      "created": "2026-12-26T14:33:52.235918+00:00",
+      "queued_at": "2026-12-26T14:33:52.602055+00:00"
+    },
+    {
+      "id": "sec-78518729",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "data/google_drive_queue.json",
+      "snippet": "TOKEN = '__DASHBOARD_TOKEN__'",
+      "status": "queued_for_github",
+      "created": "2026-12-26T14:33:52.236874+00:00",
+      "queued_at": "2026-12-26T14:33:52.602132+00:00"
+    },
+    {
+      "id": "sec-89062219",
+      "severity": "high",
+      "title": "Possible Google API key",
+      "file": "data/manager_queue.json",
+      "snippet": "AIzaSyD-1234567890abcdefghijklmnop",
+      "status": "queued_for_github",
+      "created": "2026-12-26T14:33:52.249162+00:00",
+      "queued_at": "2026-12-26T14:33:52.602153+00:00"
+    },
+    {
+      "id": "sec-95152872",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "data/manager_queue.json",
+      "snippet": "TOKEN = '__DASHBOARD_TOKEN__'",
+      "status": "queued_for_github",
+      "created": "2026-12-26T14:33:52.249454+00:00",
+      "queued_at": "2026-12-26T14:33:52.602165+00:00"
+    },
+    {
+      "id": "sec-83525589",
+      "severity": "high",
+      "title": "Possible Google API key",
+      "file": "data/security_github_queue.json",
+      "snippet": "AIzaSyD-1234567890abcdefghijklmnop",
+      "status": "queued_for_github",
+      "created": "2026-12-26T14:33:52.249545+00:00",
+      "queued_at": "2026-12-26T14:33:52.602177+00:00"
+    },
+    {
+      "id": "sec-32883855",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "data/security_github_queue.json",
+      "snippet": "TOKEN = '__DASHBOARD_TOKEN__'",
+      "status": "queued_for_github",
+      "created": "2026-12-26T14:33:52.249830+00:00",
+      "queued_at": "2026-12-26T14:33:52.602189+00:00"
     }
   ],
   "note": "Local queue for Google Drive handoff. No Google credentials are stored in this repo."

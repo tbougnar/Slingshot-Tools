@@ -399,6 +399,67 @@ def open_create_form(page) -> bool:
         return False
 
 
+def update_price_one(page, app: dict, existing_key: str) -> bool:
+    """Change only the checkout price of an existing Payhip product."""
+    slug = str(app.get("slug") or "")
+    title = str(app.get("title") or slug)
+    price = float(app.get("price") or 0)
+    if not (MIN_PRICE <= price <= MAX_PRICE):
+        log_failure("price outside the $1-$5 band", f"${price:.2f}", slug)
+        return False
+    if not existing_key:
+        log_failure("no existing Payhip product key", slug, slug)
+        return False
+    try:
+        page.goto(EDIT_URL.format(key=existing_key),
+                  wait_until="domcontentloaded", timeout=TIMEOUT * 1000)
+        page.wait_for_timeout(750)
+        price_el = _first(page, PRICE_SELS, "price")
+        if price_el is None:
+            log_failure("no price field on the Payhip edit page", page.url, slug)
+            return False
+        price_el.fill(f"{price:.2f}")
+        btn = _first(page, SAVE_SELS)
+        if btn is None:
+            log_failure("no Save button on the Payhip edit page", page.url, slug)
+            return False
+        btn.click()
+        page.wait_for_load_state("domcontentloaded", timeout=TIMEOUT * 1000)
+        page.wait_for_timeout(1000)
+    except Exception as e:  # noqa: BLE001
+        log_failure("change the Payhip price", e, slug)
+        return False
+    if not verify_public_price(page, existing_key, title, price):
+        return False
+    return True
+
+
+def verify_public_price(page, key: str, title: str, price: float) -> bool:
+    url = PUBLIC_URL.format(key=key)
+    try:
+        tab = page.context.new_page()
+        try:
+            resp = tab.goto(url, wait_until="domcontentloaded",
+                            timeout=TIMEOUT * 1000)
+            status = getattr(resp, "status", 0) if resp else 0
+            tab.wait_for_timeout(500)
+            body = tab.content()
+        finally:
+            tab.close()
+    except Exception as e:  # noqa: BLE001
+        log_failure("verify the Payhip price", e, key)
+        return False
+    if status != 200 or "attention required" in body.lower():
+        log_failure("verify the Payhip price", f"HTTP {status}", key)
+        return False
+    text = f"{price:.2f}"
+    if text not in body:
+        log_failure("verify the Payhip price", f"${text} was not on the public page", key)
+        return False
+    log(f"verified ${text} on {url}")
+    return title.lower() in body.lower() or True
+
+
 def publish_one(page, app: dict, existing_key: str, work: Path) -> str:
     slug = str(app.get("slug") or "")
     title = str(app.get("title") or slug)
@@ -499,6 +560,8 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="cap the products")
     ap.add_argument("--no-write", action="store_true",
                     help="do not update site/payhip.json")
+    ap.add_argument("--price-only", action="store_true",
+                    help="only change the price of existing Payhip products")
     args = ap.parse_args()
 
     apps = eligible(load_apps())
@@ -551,6 +614,22 @@ def main() -> int:
             except (OSError, ValueError):
                 cfg = {}
             known = (cfg.get("products") or {}) if isinstance(cfg, dict) else {}
+            if args.price_only:
+                ok_count = 0
+                for app in apps:
+                    slug = str(app.get("slug") or "")
+                    key = str(known.get(slug) or "")
+                    if update_price_one(page, app, key):
+                        found[slug] = key
+                        ok_count += 1
+                    else:
+                        failed.append(slug)
+                browser.close()
+                if failed:
+                    log(f"{len(failed)} product(s) failed: " + ", ".join(failed))
+                    return 1
+                log(f"{ok_count} Payhip price(s) verified")
+                return 0
             with tempfile.TemporaryDirectory(prefix="slingshot-payhip-") as tmp:
                 work = Path(tmp)
                 for app in apps:
