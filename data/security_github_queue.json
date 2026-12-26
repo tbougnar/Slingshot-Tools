@@ -1,0 +1,165 @@
+{
+  "updated": "2026-12-26T14:32:02.942966+00:00",
+  "items": [
+    {
+      "id": "sec-9026002",
+      "severity": "high",
+      "title": "Possible Google API key",
+      "file": "auditlog_selftest.py",
+      "snippet": "AIzaSyD-1234567890abcdefghijklmnop",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:46.672795+00:00",
+      "queued_at": "2026-12-26T14:31:38.814710+00:00"
+    },
+    {
+      "id": "sec-61171673",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "backend_selftest.py",
+      "snippet": "API_KEY=\"gsk_test\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:46.674639+00:00",
+      "queued_at": "2026-12-26T14:31:38.814720+00:00"
+    },
+    {
+      "id": "sec-1077828",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "check.ps1",
+      "snippet": "API_KEY=\"sk-or-v1-...\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:46.936330+00:00",
+      "queued_at": "2026-12-26T14:31:38.814724+00:00"
+    },
+    {
+      "id": "sec-82033395",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "check_connections.py",
+      "snippet": "token=\"):\n            cookie = part.split(\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:46.939706+00:00",
+      "queued_at": "2026-12-26T14:31:38.814727+00:00"
+    },
+    {
+      "id": "sec-20980666",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "groq_live_check.py",
+      "snippet": "secret = \"OPENROUTER_API_KEY\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.128055+00:00",
+      "queued_at": "2026-12-26T14:31:38.814730+00:00"
+    },
+    {
+      "id": "sec-72533694",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "itch_browser_probe.py",
+      "snippet": "token=\"):\n            return part.split(\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.134480+00:00",
+      "queued_at": "2026-12-26T14:31:38.814733+00:00"
+    },
+    {
+      "id": "sec-63319097",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "itch_probe.py",
+      "snippet": "token=\"):\n            return part.split(\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.138667+00:00",
+      "queued_at": "2026-12-26T14:31:38.814736+00:00"
+    },
+    {
+      "id": "sec-42493219",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "itch_publish.py",
+      "snippet": "token=\"):\n            return part.split(\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.141961+00:00",
+      "queued_at": "2026-12-26T14:31:38.814739+00:00"
+    },
+    {
+      "id": "sec-78114483",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "learning_day_scan.py",
+      "snippet": "token=\" in str(a.get(\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.164378+00:00",
+      "queued_at": "2026-12-26T14:31:38.814742+00:00"
+    },
+    {
+      "id": "sec-99107139",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "make_dashboard.py",
+      "snippet": "TOKEN = '__DASHBOARD_TOKEN__'",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.183672+00:00",
+      "queued_at": "2026-12-26T14:31:38.814745+00:00"
+    },
+    {
+      "id": "sec-9484426",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "open_private_dashboard.py",
+      "snippet": "token=\" + token\n\n\ndef install_autostart() -> Path:\n    \"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.199211+00:00",
+      "queued_at": "2026-12-26T14:31:38.814747+00:00"
+    },
+    {
+      "id": "sec-68104080",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "paypal.py",
+      "snippet": "secret = \"slingshot-dev\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.211000+00:00",
+      "queued_at": "2026-12-26T14:31:38.814750+00:00"
+    },
+    {
+      "id": "sec-50232612",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "selftest_audit.py",
+      "snippet": "token=\",\n                   \"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.273424+00:00",
+      "queued_at": "2026-12-26T14:31:38.814752+00:00"
+    },
+    {
+      "id": "sec-20183154",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "shorts_auth.py",
+      "snippet": "TOKEN = \"https://oauth2.googleapis.com/token\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.278739+00:00",
+      "queued_at": "2026-12-26T14:31:38.814755+00:00"
+    },
+    {
+      "id": "sec-41545090",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "update_shell_selftest.py",
+      "snippet": "secret = \"test-only-secret\"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.378477+00:00",
+      "queued_at": "2026-12-26T14:31:38.814758+00:00"
+    },
+    {
+      "id": "sec-21953759",
+      "severity": "med",
+      "title": "Possible hardcoded secret",
+      "file": "worker_releases.py",
+      "snippet": "token=\", 1)[-1][:6] for url in urls.values()\n            if \"",
+      "status": "queued_for_github",
+      "created": "2026-12-15T19:30:47.417942+00:00",
+      "queued_at": "2026-12-15T19:31:23.571546+00:00"
+    }
+  ]
+}
