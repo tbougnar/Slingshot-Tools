@@ -1,5 +1,27 @@
 [
   {
+    "slug": "lifeos",
+    "base_slug": "lifeos",
+    "title": "LifeOS",
+    "tier": "basic",
+    "tag": "lifeos",
+    "blurb": "LifeOS: a modern offline web app with task list, calendar, personal finance, reminders, notes and documents, assistant, search, settings, local saving. Clean dark and light UI, wor",
+    "tags": [
+      "lifeos"
+    ],
+    "url": "https://tbougnar.github.io/Slingshot-Tools/apps/lifeos/",
+    "download": "",
+    "price": 0.0,
+    "free": true,
+    "differences": [],
+    "published": true,
+    "badge": "New",
+    "date": "2026-12-26",
+    "price_source": "free web app",
+    "price_reason": "built and published from Owners Monitor",
+    "version": "1.0.0"
+  },
+  {
     "slug": "small-html-to-do-in-this",
     "base_slug": "small-html-to-do-in-this",
     "title": "Small Html To-do In This",
