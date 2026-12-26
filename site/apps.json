@@ -1,5 +1,27 @@
 [
   {
+    "slug": "primary-school-shift-and-staff-planner",
+    "base_slug": "primary-school-shift-and-staff-planner",
+    "title": "Primary School Shift And Staff Planner",
+    "tier": "basic",
+    "tag": "primary",
+    "blurb": "Primary School Shift And Staff Planner: an offline web app built and published from Owners Monitor.",
+    "tags": [
+      "primary"
+    ],
+    "url": "https://tbougnar.github.io/Slingshot-Tools/apps/primary-school-shift-and-staff-planner/",
+    "download": "",
+    "price": 0.0,
+    "free": true,
+    "differences": [],
+    "published": true,
+    "badge": "New",
+    "date": "2026-12-26",
+    "price_source": "free web app",
+    "price_reason": "built and published from Owners Monitor",
+    "version": "1.0.0"
+  },
+  {
     "slug": "lifeos",
     "base_slug": "lifeos",
     "title": "LifeOS",
